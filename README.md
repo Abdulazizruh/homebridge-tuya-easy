@@ -61,6 +61,9 @@ These follow Tuya's published standard functions for each kind. They are marked 
 
 Battery sensors and devices behind a Zigbee or Bluetooth hub cannot be reached on the home network: they need **Local first, cloud as a fallback** in step 1 of the settings. Cameras, locks and infrared remotes are listed as not supported yet.
 
+The settings page says how each device is reached at this moment: **Connected** on the home network, **Connected · cloud** through Tuya's cloud.
+<p align="center"><img src="assets/screenshots/via-cloud.png" width="320" alt="Devices reached through the cloud, each marked Connected · cloud"></p>
+
 ## Setup
 
 1. In Homebridge, open **Plugins**, search for **Tuya Easy** and install it. Run it as a **child bridge**.
