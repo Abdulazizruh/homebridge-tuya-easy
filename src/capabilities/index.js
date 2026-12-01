@@ -176,7 +176,7 @@ export function describeDevice(record) {
     }
   }
   if (parts.length && Object.keys(readings).length) {
-    parts.push({ key: 'readings', type: 'readings', label: 'Power readings', readings });
+    parts.push({ key: 'readings', type: 'readings', label: 'Power readings', readings, kinds: Object.keys(readings) });
   }
   let reason = null;
   if (!parts.length) {

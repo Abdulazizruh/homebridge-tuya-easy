@@ -173,6 +173,10 @@ test('power readings go to Eve\'s characteristics with the device\'s own scale, 
   made[0].press({ 17: 20 });
   made[0].press({ 17: 20 });
   assert.equal(acc.context.totalKWh, 0.04);
+  // Asked for its state, the device repeats the last amount: not counted again.
+  made[0].answer();
+  made[0].answer();
+  assert.equal(acc.context.totalKWh, 0.04);
   platform.stop();
 
   // Unticked: no readings on the tile, and the device is not asked for them.

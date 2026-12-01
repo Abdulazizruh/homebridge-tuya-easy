@@ -8,6 +8,8 @@
 import { EventEmitter } from 'node:events';
 import TuyAPI from 'tuyapi';
 
+/** The Tuya command a device uses for a report of its own (a change, or an amount of energy used). */
+const STATUS_REPORT = 8;
 const RETRY_STEPS_MS = [2_000, 5_000, 10_000, 30_000, 60_000];
 /** Tried in turn when the device has not announced its version (for example across a VLAN). */
 const VERSIONS = ['3.3', '3.4', '3.5', '3.1'];
@@ -123,8 +125,8 @@ export class DeviceLink extends EventEmitter {
       return; // a key of the wrong length: nothing to retry until the settings change
     }
     this.device = dev;
-    dev.on('data', (data) => this.#onData(dev, data));
-    dev.on('dp-refresh', (data) => this.#onData(dev, data));
+    dev.on('data', (data, command) => this.#onData(dev, data, command === STATUS_REPORT));
+    dev.on('dp-refresh', (data) => this.#onData(dev, data, false));
     dev.on('error', (err) => { this.log?.debug?.(`[${this.name}] ${err?.message ?? err}`); });
     dev.on('disconnected', () => {
       if (this.device === dev) {
@@ -167,12 +169,15 @@ export class DeviceLink extends EventEmitter {
     this.#schedule(wait);
   }
 
-  #onData(dev, data) {
+  #onData(dev, data, own = false) {
     if (this.device !== dev || !data || typeof data !== 'object' || !data.dps || typeof data.dps !== 'object') {
       return;
     }
-    // Every report as the device sent it: an amount of energy used may repeat the same figure.
-    this.emit('report', data.dps);
+    // What the device says of its own accord (not its answer to a question): an amount of energy
+    // used is sent once this way, while an answer repeats the last amount every time it is asked.
+    if (own) {
+      this.emit('report', data.dps);
+    }
     const changed = {};
     for (const [dp, value] of Object.entries(data.dps)) {
       if (this.state[dp] !== value) {

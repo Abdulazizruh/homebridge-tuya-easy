@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.1.0-beta.4
+
+Energy used is counted correctly. Nothing to set, and your settings are kept.
+
+- **Energy used (kWh) was counted several times over**: every time the plug was asked for its readings it repeated the last amount, and each repeat was added. Only the amounts the plug sends of its own accord are counted now. The count starts again from zero with this version.
+- **The options of a plug say which readings it reports** (watts, volts, amps, energy used): a plug that does not measure volts or amps shows none in Eve.
+
+**بالعربية**
+
+يُحسب الاستهلاك الآن حسابًا صحيحًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **كان الاستهلاك (kWh) يُحسب مكررًا**: في كل مرة يُسأل المقبس عن قراءاته يعيد آخر كمية، وكانت كل إعادة تُضاف. تُحسب الآن الكميات التي يرسلها المقبس من نفسه فقط. ويبدأ العدّ من الصفر مع هذا الإصدار.
+- **خيارات المقبس تذكر القراءات التي يرسلها** (الواط، الفولت، الأمبير، الاستهلاك): المقبس الذي يخلو من قياس الفولت أو الأمبير تغيب قراءتهما عنه في Eve.
+
 ## 0.1.0-beta.3
 
 A device that does not connect now says why, in the log and on the settings page. Nothing to set, and your settings are kept.

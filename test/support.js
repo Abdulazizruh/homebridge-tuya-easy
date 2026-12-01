@@ -53,21 +53,26 @@ export class FakeTuya extends EventEmitter {
     }
     this.connected = true;
     this.emit('connected');
-    queueMicrotask(() => this.emit('data', { dps: { ...this.dps } }));
+    queueMicrotask(() => this.emit('data', { dps: { ...this.dps } }, 10));
     return true;
   }
 
   async set({ data }) {
     this.sent.push(data);
     Object.assign(this.dps, data);
-    queueMicrotask(() => this.emit('data', { dps: { ...data } }));
+    queueMicrotask(() => this.emit('data', { dps: { ...data } }, 7));
     return { dps: data };
   }
 
   /** A change made at the device itself. */
   press(dps) {
     Object.assign(this.dps, dps);
-    this.emit('data', { dps });
+    this.emit('data', { dps }, 8);
+  }
+
+  /** The device's answer to a question: everything it holds, the last energy amount included. */
+  answer() {
+    this.emit('data', { dps: { ...this.dps } }, 10);
   }
 
   drop() {

@@ -106,6 +106,11 @@ export class DeviceAccessory {
   #readingsSetup() {
     const eve = eveCharacteristics(this.api.hap);
     const host = this.services.get(this.parts[0]?.key);
+    // Counted afresh from 0.1.0-beta.4: before it, each answer to a question was added again.
+    if (this.accessory.context.energyCount !== 2) {
+      this.accessory.context.energyCount = 2;
+      this.accessory.context.totalKWh = 0;
+    }
     const kinds = [['power', eve.Consumption], ['voltage', eve.Voltage], ['current', eve.ElectricCurrent], ['energy', eve.TotalConsumption]];
     this.readingChars = [];
     for (const service of this.services.values()) {
