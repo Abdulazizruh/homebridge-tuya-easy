@@ -111,6 +111,8 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 Some settings live in the device itself and have no place in Apple Home: what a plug does when power returns, its indicator light, its child lock, its timer (set it in minutes, see the time left, stop it) and how long its auto-off waits. When your account says a device has one, it shows in that device's **Options** with the device's own choices, and is sent through your account like the Tuya app does.
 
+<p align="center"><img src="assets/screenshots/own-settings.png" width="300" alt="A plug's own settings: after a power cut, the indicator light, the child lock, the timer and the auto-off time"></p>
+
 ## A report for support
 
 **A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
