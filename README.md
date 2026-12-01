@@ -55,7 +55,7 @@ These follow Tuya's published standard functions for each kind. They are marked 
 | Fan (and its light) | Fan with speed, swing and direction |
 | Curtain, blind, window | Window covering with position ("reverse" in its options if open and closed are the wrong way round) |
 | Garage door | Garage door opener |
-| Air purifier | Air purifier with speed and auto/manual, and air quality where it measures it |
+| Air purifier | Child lock, and the filter's life with a change notice when the device gives it as a percent. Air purifier with speed and auto/manual, and air quality where it measures it |
 | Humidifier, dehumidifier | Humidifier/dehumidifier with the humidity to keep |
 | Water valve, irrigation | Valve |
 | Sensors: door, motion, presence, leak, gas, smoke, CO, CO2, temperature, humidity, light, PM2.5 | The matching HomeKit sensor, with battery level |
@@ -109,7 +109,7 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 ## The device's own settings
 
-Some settings live in the device itself and have no place in Apple Home: what a plug does when power returns, its indicator light, its child lock. When your account says a device has one, it shows in that device's **Options** with the device's own choices, and is sent through your account like the Tuya app does.
+Some settings live in the device itself and have no place in Apple Home: what a plug does when power returns, its indicator light, its child lock, its timer (set it in minutes, see the time left, stop it) and how long its auto-off waits. When your account says a device has one, it shows in that device's **Options** with the device's own choices, and is sent through your account like the Tuya app does.
 
 ## A report for support
 

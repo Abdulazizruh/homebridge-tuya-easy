@@ -177,7 +177,14 @@ export function describeDevice(record) {
     kind = 'air';
     trial = true;
     const speed = find(['fan_speed_enum', 'speed']);
-    parts.push({ key: 'purifier', type: 'purifier', label: null, code: use('switch'), mode: has('mode') ? choice('mode') : null, speed: speed ? (typeOf(speed) === 'Integer' ? number(speed) : choice(speed)) : null });
+    parts.push({ key: 'purifier', type: 'purifier', label: null, code: use('switch'), mode: has('mode') ? choice('mode') : null, speed: speed ? (typeOf(speed) === 'Integer' ? number(speed) : choice(speed)) : null,
+      lock: typeOf('child_lock') === 'Boolean' && has('child_lock') ? use('child_lock') : null });
+    // The filter's life, only when the device gives it as a percent left: days left are not turned
+    // into a percent by guessing.
+    const life = find(['filter', 'filter_life']);
+    if (life && typeOf(life) === 'Integer' && Number(spec(life).max ?? 100) <= 100) {
+      parts.push({ key: 'filter', type: 'filter', label: 'Filter', life: number(life), reset: typeOf('filter_reset') === 'Boolean' && functions.filter_reset ? use('filter_reset') : null });
+    }
   } else if ((category === 'jsq' || category === 'cs') && has('switch')) {
     kind = 'air';
     trial = true;
@@ -438,6 +445,28 @@ export function inchingState(value) {
     on ||= (bytes[i] & 1) === 1;
   }
   return on;
+}
+
+/** The auto-off time in seconds (of the first switch), or null when the value is of another shape. */
+export function inchingSeconds(value) {
+  if (inchingState(value) === null) {
+    return null;
+  }
+  const bytes = Buffer.from(value, 'base64');
+  return bytes.readUInt16BE(1);
+}
+
+/** The same value with another auto-off time for every switch; null when it cannot be read. */
+export function inchingWithSeconds(value, seconds) {
+  const s = Math.round(Number(seconds));
+  if (inchingState(value) === null || !Number.isFinite(s) || s < 1 || s > 65535) {
+    return null;
+  }
+  const bytes = Buffer.from(value, 'base64');
+  for (let i = 0; i < bytes.length; i += 3) {
+    bytes.writeUInt16BE(s, i + 1);
+  }
+  return bytes.toString('base64');
 }
 
 export function inchingWith(value, on) {

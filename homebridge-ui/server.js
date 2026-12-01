@@ -5,7 +5,7 @@ import { describeDevice } from '../src/capabilities/index.js';
 import { rememberNames } from '../src/names.js';
 import { scanNetwork } from '../src/scan.js';
 import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
-import { settingsOf, settingValue } from '../src/deviceSettings.js';
+import { settingShown, settingsOf, settingValue } from '../src/deviceSettings.js';
 import { buildReport } from '../src/diagnostics.js';
 import { manualFields } from '../src/capabilities/templates.js';
 import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
@@ -307,7 +307,7 @@ class UiServer extends HomebridgePluginUiServer {
         return { settings: [] };
       }
       const [now] = await this.#cloud().status([id]);
-      return { online: now?.online !== false, settings: settings.map((s) => ({ ...s, value: now?.status?.[s.code] ?? null })) };
+      return { online: now?.online !== false, settings: settings.map((s) => ({ ...s, value: settingShown(s, now?.status?.[s.code]) })) };
     } catch (err) {
       return this.fail(err);
     }
@@ -316,12 +316,17 @@ class UiServer extends HomebridgePluginUiServer {
   async deviceSetting({ id, code, value } = {}) {
     try {
       const record = this.#records().devices?.[id];
-      const send = settingValue(record, code, value);
+      const cloud = this.#cloud();
+      // The auto-off time is changed in place: what the device holds now is read first.
+      const now = code === 'switch_inching' ? (await cloud.status([id]))[0]?.status?.[code] ?? null : null;
+      const send = settingValue(record, code, value, now);
       if (send === undefined) {
-        throw Object.assign(new Error('This device does not have that setting.'), { code: 'bad_setting' });
+        throw Object.assign(new Error(code === 'switch_inching' && now === null
+          ? 'The auto-off setting could not be read from the device. Set it once in the Tuya app, then try again.'
+          : 'This device does not have that setting, or the value is outside what it accepts.'), { code: 'bad_setting' });
       }
-      await this.#cloud().commands(id, [{ code, value: send }]);
-      return { ok: true, code, value: send };
+      await cloud.commands(id, [{ code, value: send }]);
+      return { ok: true, code };
     } catch (err) {
       return this.fail(err);
     }

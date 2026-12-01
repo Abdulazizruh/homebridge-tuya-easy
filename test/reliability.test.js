@@ -246,3 +246,59 @@ test('a device\'s own settings are offered only when the account lists them, wit
   assert.equal(settingValue(plug, 'switch_1', true), undefined, 'not a setting');
   assert.deepEqual(settingsOf({ functions: {} }), []);
 });
+
+test('a plug\'s timer and auto-off time: seconds within what the device accepts, the auto-off changed in place', async () => {
+  const { settingsOf, settingValue, settingShown } = await import('../src/deviceSettings.js');
+  const { inchingSeconds, inchingState } = await import('../src/capabilities/index.js');
+  const plug = { functions: {
+    switch_1: { type: 'Boolean', values: '{}' },
+    countdown_1: { type: 'Integer', values: '{"unit":"s","min":0,"max":86400,"scale":0,"step":1}' },
+    countdown: { type: 'Integer', values: '{"unit":"min","min":0,"max":540}' },
+    switch_inching: { type: 'String', values: '{}' },
+  } };
+  const kinds = settingsOf(plug).map((s) => [s.code, s.type]);
+  assert.deepEqual(kinds, [['countdown_1', 'timer'], ['switch_inching', 'inching']], 'a timer counted in minutes is left alone');
+  assert.equal(settingValue(plug, 'countdown_1', 1800), 1800);
+  assert.equal(settingValue(plug, 'countdown_1', 0), 0, 'zero stops the timer');
+  assert.equal(settingValue(plug, 'countdown_1', 90000), undefined);
+  assert.equal(settingValue(plug, 'countdown_1', ''), undefined);
+  // Auto-off: one switch, turned on, 5 seconds → 30 seconds, the on bit kept.
+  const now = Buffer.from([1, 0, 5]).toString('base64');
+  assert.deepEqual(settingShown({ type: 'inching' }, now), { on: true, seconds: 5 });
+  const next = settingValue(plug, 'switch_inching', 30, now);
+  assert.equal(inchingSeconds(next), 30);
+  assert.equal(inchingState(next), true);
+  assert.equal(settingValue(plug, 'switch_inching', 30, null), undefined, 'not changed when it cannot be read');
+  assert.equal(settingValue(plug, 'switch_inching', 0, now), undefined);
+});
+
+test('an air purifier: child lock in Apple Home, and the filter\'s life when the device gives it as a percent', async () => {
+  const { describeDevice } = await import('../src/capabilities/index.js');
+  const base = { id: 'kj000000000000000001', localKey: 'k'.repeat(16), category: 'kj', name: 'Purifier', sub: false };
+  const fn = (codes) => ({ functions: Object.fromEntries(Object.entries(codes).map(([c, [, type, values]]) => [c, { type, values: JSON.stringify(values ?? {}) }])), dpMap: Object.fromEntries(Object.entries(codes).map(([c, [dp]]) => [c, { dp, local: true }])) });
+  const full = { ...base, ...fn({ switch: [1, 'Boolean'], child_lock: [7, 'Boolean'], filter: [5, 'Integer', { min: 0, max: 100, unit: '%' }], filter_reset: [11, 'Boolean'] }) };
+  const d = describeDevice(full);
+  assert.deepEqual(d.parts.map((p) => p.type), ['purifier', 'filter']);
+  assert.equal(d.parts[0].lock, 'child_lock');
+  assert.equal(d.parts[1].reset, 'filter_reset');
+  // Days left are not turned into a percent.
+  const days = { ...base, ...fn({ switch: [1, 'Boolean'], filter_days: [16, 'Integer', { min: 0, max: 1000, unit: 'day' }] }) };
+  assert.deepEqual(describeDevice(days).parts.map((p) => p.type), ['purifier']);
+
+  records.purifier = full;
+  const b = boot([{ id: full.id, name: 'Purifier' }], { deviceOptions: { [full.id]: { dps: { 1: true, 7: false, 5: 8 } } } });
+  delete records.purifier;
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service, Characteristic } = b.api.hap;
+  const acc = b.api.registered[0].accessory;
+  const filter = acc.services.find((s) => s.UUID === Service.FilterMaintenance.UUID);
+  await waitFor(() => filter.getCharacteristic(Characteristic.FilterLifeLevel).value === 8);
+  assert.equal(filter.getCharacteristic(Characteristic.FilterChangeIndication).value, 1, 'a filter nearly used up asks to be changed');
+  const purifier = acc.services.find((s) => s.UUID === Service.AirPurifier.UUID);
+  await purifier.getCharacteristic(Characteristic.LockPhysicalControls).handleSetRequest(1);
+  await filter.getCharacteristic(Characteristic.ResetFilterIndication).handleSetRequest(1);
+  await waitFor(() => b.made[0].sent.length === 2);
+  assert.deepEqual(b.made[0].sent, [{ 7: true }, { 11: true }]);
+  b.platform.stop();
+});

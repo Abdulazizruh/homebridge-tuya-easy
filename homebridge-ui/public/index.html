@@ -165,7 +165,10 @@
       diagTitle: 'A report for support', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
       diagMake: 'Make the report', diagCopy: 'Copy', diagSave: 'Save as a file', copied: 'Copied.',
       ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and sent through your account, like the Tuya app does. Not shown in Apple Home.', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
-      set_relay_status: 'When power returns', set_light_mode: 'Indicator light', set_child_lock: 'Child lock',
+      set_relay_status: 'When power returns', set_light_mode: 'Indicator light', set_child_lock: 'Child lock', set_countdown_set: 'Timer',
+      setTimer: 'Timer', setTimerPart: 'Timer, {n}', setLeft: 'Time left', setInching: 'Auto-off time', timerNote: 'When the time ends the switch changes over: on becomes off, off becomes on.',
+      timerOff: 'not running', timerLeft: '{t} left', minutes: 'minutes', seconds: 'seconds', setBtn: 'Set', stopBtn: 'Stop', againBtn: 'Read again', inchingOff: 'auto-off is not turned on', inchingOn: 'auto-off is on',
+      opt_cancel: 'Off',
       opt_power_off: 'Stay off', opt_power_on: 'Turn on', opt_last: 'As it was', opt_off: 'Off', opt_on: 'On', opt_memory: 'As it was', opt_relay: 'Follows the switch', opt_pos: 'Shows where the switch is', opt_none: 'Always off', opt_true: 'On', opt_false: 'Off', setDone: 'Set.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
@@ -211,7 +214,10 @@
       diagTitle: 'تقرير للدعم', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
       diagMake: 'أنشئ التقرير', diagCopy: 'نسخ', diagSave: 'احفظه ملفًا', copied: 'تم النسخ.',
       ownSettings: 'إعدادات الجهاز نفسه', ownNote: 'تُحفظ في الجهاز نفسه وتُرسل عبر حسابك كما يفعل تطبيق Tuya، وليس مكانها تطبيق المنزل.', ownAsk: 'جارٍ سؤال الجهاز…', ownOff: 'الجهاز غير متصل في الحساب، فيتعذر تغيير إعداداته الآن.',
-      set_relay_status: 'عند عودة الكهرباء', set_light_mode: 'ضوء المؤشر', set_child_lock: 'قفل الأطفال',
+      set_relay_status: 'عند عودة الكهرباء', set_light_mode: 'ضوء المؤشر', set_child_lock: 'قفل الأطفال', set_countdown_set: 'المؤقت',
+      setTimer: 'المؤقت', setTimerPart: 'المؤقت، {n}', setLeft: 'الوقت الباقي', setInching: 'مدة الإطفاء التلقائي', timerNote: 'عند انتهاء الوقت ينعكس المفتاح: المشتغل ينطفئ والمطفأ يشتغل.',
+      timerOff: 'متوقف', timerLeft: 'بقي {t}', minutes: 'دقيقة', seconds: 'ثانية', setBtn: 'اضبط', stopBtn: 'أوقف', againBtn: 'اقرأ من جديد', inchingOff: 'الإطفاء التلقائي غير مفعّل', inchingOn: 'الإطفاء التلقائي مفعّل',
+      opt_cancel: 'متوقف',
       opt_power_off: 'يبقى مطفأ', opt_power_on: 'يشتغل', opt_last: 'كما كان', opt_off: 'مطفأ', opt_on: 'مشتغل', opt_memory: 'كما كان', opt_relay: 'يتبع المفتاح', opt_pos: 'يدل على مكان المفتاح', opt_none: 'مطفأ دائمًا', opt_true: 'مفعّل', opt_false: 'معطّل', setDone: 'تم الضبط.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
@@ -543,19 +549,57 @@
       if (!$('te-o-own') || $('te-o-own').dataset.id !== id) { return; }
       if (got.online === false) { body.textContent = t('ownOff'); return; }
       body.classList.remove('te-muted');
+      const clock = (sec) => { const n = Math.max(0, Math.round(Number(sec) || 0)); const h = Math.floor(n / 3600); const m = Math.floor((n % 3600) / 60); const r = n % 60; return `${h ? `${h}:` : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(r).padStart(2, '0')}`; };
+      const row = (name, inner) => `<div class="te-row mt-1" style="align-items:center"><label style="min-width:150px;margin:0">${esc(name)}</label>${inner}</div>`;
+      const timerName = (code) => { const n = /_(\w+)$/.exec(code)?.[1]; return n ? t('setTimerPart').replace('{n}', n.replace(/^usb\d*$/, 'USB')) : t('setTimer'); };
+      let anyTimer = false;
       body.innerHTML = got.settings.map((s) => {
+        if (s.type === 'timer') {
+          anyTimer = true;
+          const left = Number(s.value) > 0 ? t('timerLeft').replace('{t}', `<span dir="ltr">${clock(s.value)}</span>`) : t('timerOff');
+          return row(timerName(s.code), `<input type="number" class="form-control" data-timer="${esc(s.code)}" min="1" max="${Math.floor(s.max / 60)}" placeholder="${t('minutes')}" style="max-width:110px" dir="ltr">
+            <button class="btn btn-outline-secondary btn-sm" data-timer-set="${esc(s.code)}">${t('setBtn')}</button>
+            ${Number(s.value) > 0 ? `<button class="btn btn-outline-secondary btn-sm" data-timer-stop="${esc(s.code)}">${t('stopBtn')}</button>` : ''}
+            <span class="te-muted">${left}</span>`);
+        }
+        if (s.type === 'info') {
+          return row(t('setLeft'), `<span>${Number(s.value) > 0 ? `<span dir="ltr">${esc(s.value)}</span> ${esc(s.unit === 'min' ? t('minutes') : s.unit)}` : t('timerOff')}</span>`);
+        }
+        if (s.type === 'inching') {
+          const known = s.value && s.value.seconds !== null;
+          return row(t('setInching'), `<input type="number" class="form-control" data-inching="${esc(s.code)}" min="${s.min}" max="${s.max}" value="${known ? s.value.seconds : ''}" placeholder="${t('seconds')}" style="max-width:110px" dir="ltr">
+            <button class="btn btn-outline-secondary btn-sm" data-inching-set="${esc(s.code)}">${t('setBtn')}</button>
+            <span class="te-muted">${t('seconds')}${known ? ` · ${t(s.value.on ? 'inchingOn' : 'inchingOff')}` : ''}</span>`);
+        }
         const options = s.type === 'bool' ? ['true', 'false'] : s.options;
-        return `<div class="te-row mt-1"><label style="min-width:150px;margin:0">${esc(label(`set_${s.code}`, s.code))}</label>
-          <select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" style="max-width:240px">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select></div>`;
-      }).join('');
-      body.querySelectorAll('[data-own]').forEach((el) => {
-        el.onchange = async () => {
-          el.disabled = true;
-          try {
-            await homebridge.request('/device-setting', { id, code: el.dataset.own, value: el.dataset.bool ? el.value === 'true' : el.value });
-            homebridge.toast.success(t('setDone'));
-          } catch (err) { homebridge.toast.error(errorText(err)); }
-          el.disabled = false;
+        return row(label(`set_${s.code}`, s.code), `<select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" style="max-width:240px">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select>`);
+      }).join('') + (anyTimer ? `<div class="te-muted mt-1">${t('timerNote')}</div>` : '') + `<div class="mt-1"><button class="btn btn-link btn-sm p-0" id="te-o-own-again">${t('againBtn')}</button></div>`;
+      const sendOwn = async (el, code, value) => {
+        el.disabled = true;
+        try {
+          await homebridge.request('/device-setting', { id, code, value });
+          homebridge.toast.success(t('setDone'));
+        } catch (err) { homebridge.toast.error(errorText(err)); }
+        el.disabled = false;
+      };
+      const again = () => { body.textContent = t('ownAsk'); body.classList.add('te-muted'); loadOwnSettings(); };
+      $('te-o-own-again').onclick = again;
+      body.querySelectorAll('[data-own]').forEach((el) => { el.onchange = () => sendOwn(el, el.dataset.own, el.dataset.bool ? el.value === 'true' : el.value); });
+      body.querySelectorAll('[data-timer-set]').forEach((el) => {
+        el.onclick = async () => {
+          const minutes = Number(body.querySelector(`[data-timer="${el.dataset.timerSet}"]`).value);
+          if (!(minutes > 0)) { return; }
+          await sendOwn(el, el.dataset.timerSet, Math.round(minutes * 60));
+          again();
+        };
+      });
+      body.querySelectorAll('[data-timer-stop]').forEach((el) => { el.onclick = async () => { await sendOwn(el, el.dataset.timerStop, 0); again(); }; });
+      body.querySelectorAll('[data-inching-set]').forEach((el) => {
+        el.onclick = async () => {
+          const seconds = Number(body.querySelector(`[data-inching="${el.dataset.inchingSet}"]`).value);
+          if (!(seconds > 0)) { return; }
+          await sendOwn(el, el.dataset.inchingSet, seconds);
+          again();
         };
       });
     } catch (err) {

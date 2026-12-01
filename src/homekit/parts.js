@@ -16,6 +16,9 @@ const scaled = (value, n, fallback = 0) => (Number.isFinite(Number(value)) && va
 const speedToPercent = (value, speed) => (speed.range ? choiceToPercent(value, speed.range) : levelToPercent(Number(value), speed));
 const percentToSpeed = (percent, speed) => (speed.range ? percentToChoice(percent, speed.range) : percentToLevel(percent, { min: Math.max(speed.min, 1), max: speed.max }));
 
+/** A filter with this much life left, or less, asks to be changed. */
+const FILTER_LOW_PERCENT = 10;
+
 /** The HomeKit service a part is. */
 export function serviceType(hap, part, parts) {
   const { Service } = hap;
@@ -29,6 +32,7 @@ export function serviceType(hap, part, parts) {
     case 'cover': return Service.WindowCovering;
     case 'garage': return Service.GarageDoorOpener;
     case 'purifier': return Service.AirPurifier;
+    case 'filter': return Service.FilterMaintenance;
     case 'humidifier': return Service.HumidifierDehumidifier;
     case 'valve': return Service.Valve;
     case 'battery': return Service.Battery;
@@ -236,6 +240,22 @@ export function wirePart(ctx, part, service) {
       });
       if (part.speed) {
         bind(C.RotationSpeed, () => (on() ? speedToPercent(read(part.speed.code, null), part.speed) : 0), (v) => (Number(v) > 0 ? send({ [part.speed.code]: percentToSpeed(Number(v), part.speed) }) : Promise.resolve()));
+      }
+      if (part.lock) {
+        bind(C.LockPhysicalControls, () => (read(part.lock, false) === true ? 1 : 0), (v) => send({ [part.lock]: v === 1 }));
+      }
+      break;
+    }
+
+    case 'filter': {
+      const left = () => {
+        const value = Number(read(part.life.code, part.life.max));
+        return Number.isFinite(value) ? clamp(Math.round((value / (part.life.max || 100)) * 100), 0, 100) : 100;
+      };
+      bind(C.FilterLifeLevel, left);
+      bind(C.FilterChangeIndication, () => (left() <= FILTER_LOW_PERCENT ? 1 : 0));
+      if (part.reset) {
+        service.getCharacteristic(C.ResetFilterIndication).onSet(() => send({ [part.reset]: true }));
       }
       break;
     }
