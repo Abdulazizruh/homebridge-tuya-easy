@@ -4,11 +4,29 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 0.2.1
 
-- **More kinds can be added by hand** (for a device that is not in the account): a switch with 2, 3 or 4 buttons, and as a trial a white light (warm to cool), a colour light and a curtain. They use the layout Tuya's own products of that kind most often have. Any other kind is added from the account, which knows the device's real data points.
+Recovery from faults, after a review of 0.2.0, and more kinds added by hand.
+
+- **A bridge started without internet reaches the cloud by itself when it is back.** Before, a first failure stopped every further try until a restart.
+- **What the cloud says late no longer undoes what the home network said.** While a device is reached at home, the cloud is listened to only for what it alone knows.
+- **A colour change is always answered.** Hue and saturation leave as one command; before, the first of the two requests was left waiting.
+- **Unlinking the account stops the cloud at once**, and a session that is ending no longer writes the account back. Linking again takes effect without a restart.
+- **Live updates from the cloud** count only once every subscription was accepted; a refused one is tried again, and one renewal timer is kept instead of one per reconnection.
+- **Energy is counted once** when the same report arrives both ways while the link moves between home and cloud.
+- **More kinds can be added by hand** (for a device that is not in the account): a switch with 2, 3 or 4 buttons, and as a trial a white light (warm to cool), a colour light and a curtain. Any other kind is added from the account, which knows the device's real data points.
+- The README says where power readings show (Eve and similar apps, not Apple's Home app) and what the kWh total leaves out.
 
 **بالعربية**
 
-- **أنواع أكثر تُضاف يدويًا** (لجهاز خارج الحساب): مفتاح بزرّين أو ثلاثة أو أربعة، وبصفة تجريبية إضاءة بيضاء (دافئة إلى باردة) وإضاءة ملونة وستارة. تعتمد التوزيع الأكثر شيوعًا في منتجات Tuya من كل نوع. وأي نوع آخر يُضاف من الحساب، فهو يعرف نقاط بيانات الجهاز الحقيقية.
+التعافي من الأعطال بعد مراجعة 0.2.0، وأنواع أكثر تُضاف يدويًا.
+
+- **الجسر الذي يبدأ دون إنترنت يصل إلى السحابة من نفسه حين يعود.** كان أول فشل يوقف كل محاولة لاحقة حتى إعادة التشغيل.
+- **ما تقوله السحابة متأخرًا لم يعد يُلغي ما قالته الشبكة المحلية.** ما دام الجهاز موصولًا محليًا، يُؤخذ من السحابة ما تعرفه هي وحدها فقط.
+- **تغيير اللون يُجاب دائمًا.** درجة اللون والتشبع يخرجان في أمر واحد، وكان أول الطلبين يبقى معلّقًا.
+- **إلغاء ربط الحساب يوقف السحابة فورًا**، والجلسة المنتهية لم تعد تعيد كتابة الحساب. وإعادة الربط تُطبَّق دون إعادة تشغيل.
+- **التحديثات الحية من السحابة** تُعتمد بعد قبول كل الاشتراكات فقط، والمرفوض منها يُعاد، ويبقى مؤقت تجديد واحد بدل مؤقت لكل إعادة اتصال.
+- **الطاقة تُحسب مرة واحدة** حين يصل التقرير نفسه من الطريقين في أثناء انتقال الاتصال بين المحلي والسحابة.
+- **أنواع أكثر تُضاف يدويًا** (لجهاز خارج الحساب): مفتاح بزرّين أو ثلاثة أو أربعة، وبصفة تجريبية إضاءة بيضاء (دافئة إلى باردة) وإضاءة ملونة وستارة. وأي نوع آخر يُضاف من الحساب، فهو يعرف نقاط بيانات الجهاز الحقيقية.
+- صفحة الإضافة توضح أين تظهر قراءات الطاقة (Eve وما يشبهه، وليس تطبيق المنزل من Apple) وما يخرج عن مجموع kWh.
 
 ## 0.2.0
 

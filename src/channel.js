@@ -41,7 +41,7 @@ export class DeviceChannel extends EventEmitter {
     this.holdUntil = 0;
 
     this.onLocalState = (state, changed) => this.#take(this.#codes(changed));
-    this.onLocalReport = (dps) => this.emit('report', this.#codes(dps));
+    this.onLocalReport = (dps) => this.emit('report', this.#codes(dps), 'local');
     this.onLocalOnline = () => this.#reach();
     this.onHubReport = (id, items) => {
       if (id !== this.id) {
@@ -54,10 +54,13 @@ export class DeviceChannel extends EventEmitter {
           codes[code] = item.value;
         }
       }
-      this.#take(codes);
-      // Heard on the home network too while that link is up: an amount of energy is counted once.
-      if (!this.local?.online && items.own !== false) {
-        this.emit('report', codes);
+      // The home network says first and last: while that link is up, what the cloud says about a
+      // value the device also reports at home is not taken (it can be older), only what the cloud
+      // alone knows. An amount of energy is counted once for the same reason.
+      const atHome = Boolean(this.local?.online);
+      this.#take(atHome ? Object.fromEntries(Object.entries(codes).filter(([code]) => !Number.isFinite(this.dps[code]))) : codes);
+      if (!atHome && items.own !== false) {
+        this.emit('report', codes, 'cloud');
       }
     };
     this.onHubChange = (id) => {

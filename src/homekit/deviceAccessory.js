@@ -12,6 +12,8 @@ import { serviceType, wirePart } from './parts.js';
 
 /** A link lost for less than this is not shown; after it the device shows "No Response". */
 export const OFFLINE_GRACE_MS = 20_000;
+/** The same amount of energy heard the other way within this long is the same report. */
+const ENERGY_TWICE_MS = 15_000;
 
 export class DeviceAccessory {
   /**
@@ -101,7 +103,7 @@ export class DeviceAccessory {
 
     this.onState = () => this.#show();
     this.onOnline = (online) => this.#reach(online);
-    this.onReport = (codes) => this.#energy(codes);
+    this.onReport = (codes, via) => this.#energy(codes, via);
     link.on('report', this.onReport);
     link.on('state', this.onState);
     link.on('online', this.onOnline);
@@ -139,10 +141,16 @@ export class DeviceAccessory {
   }
 
   /** Energy arrives as amounts used since the last report: added up here and kept with the accessory. */
-  #energy(codes) {
+  #energy(codes, via = 'local') {
     const r = this.readings?.energy;
     const amount = r ? Number(codes[r.code]) : NaN;
     if (!Number.isFinite(amount) || amount <= 0) {
+      return;
+    }
+    // The same report can arrive both ways when the link moves between home and cloud: counted once.
+    const last = this.lastEnergy;
+    this.lastEnergy = { amount, via, at: Date.now() };
+    if (last && last.via !== via && last.amount === amount && Date.now() - last.at < ENERGY_TWICE_MS) {
       return;
     }
     this.accessory.context.totalKWh = Math.round(((this.accessory.context.totalKWh ?? 0) + amount / r.divide) * 1000) / 1000;
@@ -245,6 +253,7 @@ export class DeviceAccessory {
 
   stop() {
     clearTimeout(this.graceTimer);
+    this.shows.forEach((show) => show.stop?.());
     this.link.off('state', this.onState);
     this.link.off('online', this.onOnline);
     this.link.off('report', this.onReport);

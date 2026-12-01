@@ -25,7 +25,7 @@ export class TuyaEasyPlatform {
    * @param {import('homebridge').Logging} log
    * @param {import('homebridge').PlatformConfig} config
    * @param {import('homebridge').API} api
-   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, graceMs?: number, configPath?: string, watch?: boolean}} [overrides] test seam
+   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, graceMs?: number, configPath?: string, watch?: boolean, needAccount?: boolean, holdMs?: number}} [overrides] test seam
    */
   constructor(log, config, api, overrides = {}) {
     this.log = log;
@@ -80,7 +80,7 @@ export class TuyaEasyPlatform {
     let account = null;
     if (mode !== 'local') {
       account = readJson(this.paths.account);
-      if (!account && !this.overrides.createHub) {
+      if (!account && (!this.overrides.createHub || this.overrides.needAccount)) {
         this.log.warn('The cloud was chosen as a fallback but the account is not linked: open the plugin settings and link it. Control is local until then.');
         mode = 'local';
       }
@@ -110,7 +110,12 @@ export class TuyaEasyPlatform {
       const { status, ...lasting } = record;
       plans.set(entry.id, { entry, record, name, described, reachable, mark: JSON.stringify([entry, lasting]) });
     }
-    return { mode, account, plans };
+    return { mode, account, plans, accountMark: mode === 'local' ? null : this.#accountMark(account) };
+  }
+
+  /** Which link of which account: the same through every renewal of its tokens. */
+  #accountMark(account) {
+    return account ? `${account.uid ?? ''}:${account.linkedAt ?? ''}` : null;
   }
 
   /** A warning about a device is said once, not at every change of the settings. */
@@ -122,15 +127,26 @@ export class TuyaEasyPlatform {
   }
 
   /** Opens everything a plan asks for: the cloud when chosen, the listener, then each device. */
-  #begin({ mode, account, plans }) {
+  #begin({ mode, account, plans, accountMark }) {
     this.mode = mode;
+    this.accountMark = accountMark;
     this.addresses = readJson(this.paths.addresses) ?? {};
     // The cloud, only when the owner chose it: as a fallback, or alone.
     if (mode !== 'local') {
       const wanted = [...plans.values()].map((p) => ({ id: p.entry.id, local: Object.keys(p.record.dpMap ?? {}).length > 0 && Object.values(p.record.dpMap).every((d) => d.local !== false) }));
       this.hubMark = [...plans.keys()].sort().join();
       this.hub = this.overrides.createHub?.(wanted) ?? new CloudHub({
-        cloud: new TuyaCloud(account, { onSession: (session) => { try { writeJson(this.paths.account, session); } catch { /* kept in memory */ } } }),
+        cloud: new TuyaCloud(account, {
+          // Renewed tokens are kept only while this is still the linked account: an account that
+          // was unlinked, or linked again, is not written back by a session that is ending.
+          onSession: (session) => {
+            try {
+              if (this.#accountMark(readJson(this.paths.account)) === accountMark) {
+                writeJson(this.paths.account, session);
+              }
+            } catch { /* kept in memory */ }
+          },
+        }),
         devices: wanted,
         log: this.log,
       });
@@ -232,8 +248,11 @@ export class TuyaEasyPlatform {
     this.config = config ?? {};
     const next = this.#plan();
     const hubMark = [...next.plans.keys()].sort().join();
-    if (next.mode !== this.mode || (next.mode !== 'local' && hubMark !== this.hubMark)) {
-      this.log.info('The settings changed how the devices are reached: every device is opened again.');
+    const relinked = next.accountMark !== this.accountMark;
+    if (next.mode !== this.mode || relinked || (next.mode !== 'local' && hubMark !== this.hubMark)) {
+      this.log.info(relinked && next.mode === this.mode
+        ? 'The linked account changed: the cloud is connected again with it, and every device is opened again.'
+        : 'The settings changed how the devices are reached: every device is opened again.');
       for (const id of [...this.devices.keys()]) {
         this.#close(id);
       }
@@ -299,7 +318,8 @@ export class TuyaEasyPlatform {
       wait.unref?.();
       this.timers.add(wait);
     };
-    this.watched = [configPath, this.paths.devices];
+    // The account too: unlinked or linked again in the settings page, the cloud follows at once.
+    this.watched = [configPath, this.paths.devices, this.paths.account];
     for (const file of this.watched) {
       fs.watchFile(file, { interval: 2000, persistent: false }, (now, before) => {
         if (now.mtimeMs !== before.mtimeMs && (file !== configPath || JSON.stringify(mine()) !== seen)) {

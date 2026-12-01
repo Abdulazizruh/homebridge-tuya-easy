@@ -52,6 +52,7 @@ export function wirePart(ctx, part, service) {
   const { read, send } = ctx;
   const on = () => read(part.code, false) === true;
   const shows = [];
+  const cleanups = [];
   /** A characteristic that is read from the device and, when `set` is given, written to it. */
   const bind = (kind, get, set = null) => {
     const characteristic = service.getCharacteristic(kind);
@@ -91,19 +92,35 @@ export function wirePart(ctx, part, service) {
       }
       if (part.colour) {
         // Apple Home sends hue and saturation one after the other: they leave together.
+        // Every request that was merged is answered by the one command: none is left waiting.
         let pending = null;
         let timer = null;
+        let waiters = [];
         const push = (change) => {
           pending = { ...(pending ?? colourNow() ?? { h: 0, s: 100, v: 100 }), ...change };
           clearTimeout(timer);
           return new Promise((resolve, reject) => {
+            waiters.push({ resolve, reject });
             timer = setTimeout(() => {
               const colour = pending;
+              const asked = waiters;
               pending = null;
-              send({ ...(part.mode ? { [part.mode]: 'colour' } : {}), [part.colour.code]: writeColour({ h: colour.h, s: colour.s, v: clamp(colour.v || 100, 1, 100) }, part.colour.v2) }).then(resolve, reject);
+              timer = null;
+              waiters = [];
+              send({ ...(part.mode ? { [part.mode]: 'colour' } : {}), [part.colour.code]: writeColour({ h: colour.h, s: colour.s, v: clamp(colour.v || 100, 1, 100) }, part.colour.v2) })
+                .then(() => asked.forEach((w) => w.resolve()), (err) => asked.forEach((w) => w.reject(err)));
             }, 120);
           });
         };
+        // The device was removed or its options changed before the command left.
+        cleanups.push(() => {
+          clearTimeout(timer);
+          const asked = waiters;
+          pending = null;
+          timer = null;
+          waiters = [];
+          asked.forEach((w) => w.reject(new Error('The device was closed before the command left.')));
+        });
         bind(C.Hue, () => (inColour() ? clamp(colourNow()?.h ?? 0, 0, 360) : 0), (v) => push({ h: Number(v) }));
         bind(C.Saturation, () => (inColour() ? clamp(colourNow()?.s ?? 0, 0, 100) : 0), (v) => push({ s: Number(v) }));
       }
@@ -289,5 +306,7 @@ export function wirePart(ctx, part, service) {
     default: // outlet, switch
       bind(C.On, on, (v) => send({ [part.code]: Boolean(v) }));
   }
-  return () => shows.forEach((show) => show());
+  const show = () => shows.forEach((one) => one());
+  show.stop = () => cleanups.forEach((clean) => clean());
+  return show;
 }

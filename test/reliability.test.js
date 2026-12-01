@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { DeviceChannel } from '../src/channel.js';
+import { CloudHub } from '../src/cloudHub.js';
+import { TuyaEasyPlatform } from '../src/platform.js';
+import { pluginPaths, readJson, writeJson } from '../src/storage.js';
+import { FakeHub, FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } from './support.js';
+
+class FakeMqtt extends EventEmitter {
+  constructor(refuse = false) { super(); this.refuse = refuse; this.ended = false; }
+  subscribe(topics, options, done) { done?.(null, topics.map(() => ({ qos: this.refuse ? 128 : 0 }))); }
+  end() { this.ended = true; }
+}
+const cloudOf = (extra = {}) => ({
+  async status(ids) { return ids.map((id) => ({ id, online: true, status: { switch_1: false } })); },
+  async commands() {},
+  async homes() { return [{ id: '77' }]; },
+  async messageConfig() { return { url: 'ssl://m:8883', clientId: 'c', username: 'u', password: 'p', expireTime: 7200, ownerTopic: 'o/{ownerId}', deviceTopic: 'd/{devId}' }; },
+  ...extra,
+});
+
+test('a bridge started without internet reaches the cloud by itself when it is back', async () => {
+  let up = false;
+  let asked = 0;
+  const cloud = cloudOf({ async status(ids) { asked += 1; if (!up) { throw new Error('no internet'); } return ids.map((id) => ({ id, online: true, status: {} })); } });
+  const hub = new CloudHub({ cloud, devices: [{ id: 'd1', local: true }], connect: () => new FakeMqtt(), pollMs: 20 });
+  await assert.rejects(hub.start(), /no internet/);
+  assert.equal(hub.ready, false);
+  await waitFor(() => asked >= 3);
+  up = true;
+  await waitFor(() => hub.ready && hub.isOnline('d1'));
+  hub.stop();
+});
+
+test('changes are counted on only when every subscription was accepted; a refused one is tried again', async () => {
+  const clients = [];
+  const hub = new CloudHub({ cloud: cloudOf(), devices: [{ id: 'd1', local: true }], connect: () => { const c = new FakeMqtt(clients.length === 0); clients.push(c); return c; } });
+  await hub.start();
+  await waitFor(() => clients.length === 1);
+  clients[0].emit('connect');
+  assert.equal(hub.live, false);
+  assert.equal(clients[0].ended, true);
+  await waitFor(() => clients.length === 2, 6000);
+  clients[1].emit('connect');
+  assert.equal(hub.live, true);
+  assert.equal(hub.timers.size, 1, 'only the asking timer is left; one renewal is kept apart');
+  hub.stop();
+});
+
+test('what the cloud says late does not undo what the home network said', () => {
+  const local = Object.assign(new EventEmitter(), { online: true, start() {}, stop() {} });
+  const hub = new FakeHub({ dev1: true });
+  hub.up();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'hybrid', dps: { switch_1: 1, countdown_1: null }, local, hub, holdMs: 0 });
+  const counted = [];
+  channel.on('report', (codes, via) => counted.push(via));
+  channel.start();
+  local.emit('state', { 1: true }, { 1: true });
+  assert.equal(channel.state.switch_1, true);
+  hub.report('dev1', [{ code: 'switch_1', value: false }, { code: 'countdown_1', value: 30 }]);
+  assert.equal(channel.state.switch_1, true, 'the older value from the cloud is not taken');
+  assert.equal(channel.state.countdown_1, 30, 'what only the cloud knows still is');
+  assert.deepEqual(counted, [], 'and it is not counted as the device\'s own report');
+  // With the home link down the cloud is the only word there is.
+  local.online = false; local.emit('online', false);
+  hub.report('dev1', [{ code: 'switch_1', value: false }]);
+  assert.equal(channel.state.switch_1, false);
+  assert.deepEqual(counted, ['cloud']);
+  channel.stop();
+});
+
+function boot(devices, { mode = 'local', hub = null, deviceOptions = {}, extra = {} } = {}) {
+  const storage = tmpDir();
+  const api = makeApi(storage);
+  const paths = pluginPaths(storage);
+  writeJson(paths.devices, { devices: Object.fromEntries(Object.values(records).map((r) => [r.id, r])), savedAt: 1 });
+  const made = [];
+  const seen = Object.fromEntries(Object.values(records).map((r, i) => [r.id, { id: r.id, ip: `192.168.1.${40 + i}`, version: '3.3' }]));
+  const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode, devices };
+  const platform = new TuyaEasyPlatform(quietLog, config, api, {
+    createScanner: () => new FakeScanner(seen),
+    createDevice: (options) => { const d = new FakeTuya(options, deviceOptions[options.id] ?? {}); made.push(d); return d; },
+    createHub: hub ? () => hub : undefined,
+    graceMs: 40,
+    holdMs: 15,
+    ...extra,
+  });
+  return { api, platform, made, paths, config, storage };
+}
+
+test('hue and saturation leave as one command, and both requests are answered', async () => {
+  const b = boot([{ id: records.bulb.id, name: 'Lamp' }], { deviceOptions: { [records.bulb.id]: { dps: { 20: true, 21: 'colour', 24: '000003e803e8' } } } });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service, Characteristic } = b.api.hap;
+  const light = b.api.registered[0].accessory.services.find((s) => s.UUID === Service.Lightbulb.UUID);
+  const settled = [];
+  const hue = light.getCharacteristic(Characteristic.Hue).handleSetRequest(120).then(() => settled.push('hue'));
+  const saturation = light.getCharacteristic(Characteristic.Saturation).handleSetRequest(50).then(() => settled.push('saturation'));
+  await Promise.race([Promise.all([hue, saturation]), new Promise((r, reject) => setTimeout(() => reject(new Error('a request was left waiting')), 2000))]);
+  assert.deepEqual(settled.sort(), ['hue', 'saturation']);
+  assert.equal(b.made[0].sent.length, 1);
+  b.platform.stop();
+});
+
+test('energy heard both ways while the link moves is counted once', async () => {
+  const meter = { ...records.plug, id: 'plug0000000000000008',
+    statusRange: { ...records.plug.statusRange, add_ele: { type: 'Integer', values: '{"scale":3}' } },
+    dpMap: { ...records.plug.dpMap, add_ele: { dp: 17, local: true } } };
+  records.meter2 = meter;
+  const hub = new FakeHub({ [meter.id]: true });
+  const b = boot([{ id: meter.id, name: 'Kitchen Boiler' }], { mode: 'hybrid', hub });
+  delete records.meter2;
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const device = b.platform.devices.get(meter.id);
+  const total = () => device.accessory.context.totalKWh;
+  const energy = device.handler.readings?.energy;
+  assert.ok(energy, 'the test plug reports energy');
+  device.link.emit('report', { [energy.code]: 5 }, 'local');
+  const once = total();
+  assert.ok(once > 0);
+  device.link.emit('report', { [energy.code]: 5 }, 'cloud');
+  assert.equal(total(), once, 'the same report by the other way');
+  device.link.emit('report', { [energy.code]: 5 }, 'cloud');
+  assert.ok(total() > once, 'a next report the same way is a new amount');
+  b.platform.stop();
+});
+
+test('unlinking the account stops the cloud at once, and its ending session does not write the account back', async () => {
+  const storage = tmpDir();
+  const configPath = path.join(storage, 'config.json');
+  const plug = { id: records.plug.id, name: 'Kitchen Boiler' };
+  const hubs = [];
+  const b = (() => {
+    const api = makeApi(storage);
+    const paths = pluginPaths(storage);
+    writeJson(paths.devices, { devices: { [records.plug.id]: records.plug }, savedAt: 1 });
+    writeJson(paths.account, { endpoint: 'https://x', refreshToken: 'r', accessToken: 'a', uid: 'u1', linkedAt: 1 });
+    const block = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'hybrid', devices: [plug] };
+    fs.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+    const platform = new TuyaEasyPlatform(quietLog, block, api, {
+      createScanner: () => new FakeScanner({ [records.plug.id]: { id: records.plug.id, ip: '192.168.1.40', version: '3.3' } }),
+      createDevice: (options) => new FakeTuya(options),
+      createHub: () => { const h = new FakeHub({ [records.plug.id]: true }); hubs.push(h); return h; },
+      configPath, needAccount: true, graceMs: 40, holdMs: 15,
+    });
+    return { platform, paths, block };
+  })();
+  await b.platform.start();
+  assert.equal(b.platform.mode, 'hybrid');
+  assert.equal(hubs.length, 1);
+  await new Promise((r) => setTimeout(r, 50));
+  fs.rmSync(b.paths.account);
+  await waitFor(() => b.platform.hub === null && hubs[0].ready === false, 8000);
+  assert.equal(b.platform.accountMark, null);
+  // Linked again (another link of the account): the cloud comes back with it, without a restart.
+  writeJson(b.paths.account, { endpoint: 'https://x', refreshToken: 'r2', accessToken: 'a2', uid: 'u1', linkedAt: 2 });
+  await waitFor(() => hubs.length === 2 && b.platform.hub === hubs[1], 8000);
+  assert.equal(b.platform.accountMark, 'u1:2');
+  b.platform.stop();
+});

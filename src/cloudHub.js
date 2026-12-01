@@ -36,6 +36,7 @@ export class CloudHub extends EventEmitter {
     this.failures = 0;
     this.timers = new Set();
     this.stopped = true;
+    this.renewTimer = null; // one at a time: a reconnection replaces it
   }
 
   isOnline(id) {
@@ -44,8 +45,7 @@ export class CloudHub extends EventEmitter {
 
   async start() {
     this.stopped = false;
-    await this.refresh();
-    this.#listen().catch(() => {});
+    // Set going before the first answer: a start without internet is tried again by itself.
     const poll = setInterval(() => {
       // Asked for only while changes do not arrive by themselves.
       if (!this.live) {
@@ -54,6 +54,8 @@ export class CloudHub extends EventEmitter {
     }, this.pollMs);
     poll.unref?.();
     this.timers.add(poll);
+    this.#listen().catch(() => {});
+    await this.refresh();
   }
 
   stop() {
@@ -63,6 +65,8 @@ export class CloudHub extends EventEmitter {
       clearInterval(timer);
     }
     this.timers.clear();
+    clearTimeout(this.renewTimer);
+    this.renewTimer = null;
     this.#hangUp();
     this.#setReady(false);
   }
@@ -129,6 +133,8 @@ export class CloudHub extends EventEmitter {
     if (this.stopped) {
       return;
     }
+    clearTimeout(this.renewTimer);
+    this.renewTimer = null;
     this.#hangUp();
     let config;
     let homes;
@@ -148,17 +154,37 @@ export class CloudHub extends EventEmitter {
       if (this.client !== client) {
         return;
       }
-      this.live = true;
-      this.failures = 0;
       const topics = homes.map((h) => config.ownerTopic.replace('{ownerId}', h.id));
       for (const d of this.devices) {
         topics.push(`${config.deviceTopic.replace('{devId}', d.id)}${d.local ? '/pen' : '/sta'}`);
       }
-      for (let i = 0; i < topics.length; i += 20) {
-        client.subscribe(topics.slice(i, i + 20), { qos: 0 }, () => {});
+      // Changes are counted on only once every subscription was accepted; until then, and if one
+      // is refused, the state keeps being asked for.
+      let waiting = Math.ceil(topics.length / 20);
+      const done = (err, granted) => {
+        if (this.client !== client) {
+          return;
+        }
+        if (err || (Array.isArray(granted) && granted.some((g) => g.qos === 128))) {
+          this.log?.debug?.(`Cloud messages: subscription refused${err ? ` (${err.message})` : ''}`);
+          this.#hangUp();
+          this.#again();
+          return;
+        }
+        waiting -= 1;
+        if (waiting <= 0) {
+          this.live = true;
+          this.failures = 0;
+          // What changed while nothing was heard.
+          this.refresh().catch(() => {});
+        }
+      };
+      if (!topics.length) {
+        done(null, []);
       }
-      // What changed while nothing was heard.
-      this.refresh().catch(() => {});
+      for (let i = 0; i < topics.length; i += 20) {
+        client.subscribe(topics.slice(i, i + 20), { qos: 0 }, done);
+      }
     });
     client.on('message', (topic, payload) => {
       if (this.client === client) {
@@ -173,9 +199,9 @@ export class CloudHub extends EventEmitter {
       }
     });
     // Renewed a minute before the credentials end.
-    const renew = setTimeout(() => { this.timers.delete(renew); this.#listen().catch(() => {}); }, Math.max(60, (config.expireTime || 7200) - 60) * 1000);
-    renew.unref?.();
-    this.timers.add(renew);
+    clearTimeout(this.renewTimer);
+    this.renewTimer = setTimeout(() => { this.#listen().catch(() => {}); }, Math.max(60, (config.expireTime || 7200) - 60) * 1000);
+    this.renewTimer.unref?.();
   }
 
   #message(payload) {
