@@ -60,6 +60,10 @@ Battery sensors and devices behind a Zigbee or Bluetooth hub cannot be reached o
    3. **Bring my devices**: the plugin reads your devices from the account, then listens for each on your home network. Tick the ones you want, rename them if you like, and press **Add the ticked devices**.
 3. Restart the child bridge and add it to Apple Home with its own code.
 
+Where the two things are in the Tuya or Smart Life app: the **User Code** at the bottom of *Account and Security*, and the scan button at the top of the *Me* tab.
+<p align="center"><img src="assets/screenshots/user-code.png" width="260" alt="The User Code line at the bottom of Account and Security in the Tuya app"></p>
+<p align="center"><img src="assets/screenshots/scan-button.png" width="320" alt="The scan button at the top of the Me tab in the Tuya app"></p>
+
 The settings page once the account is linked and the devices are added: each device with its address on your network and whether it is connected.
 <p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="The settings page with the account linked and the devices connected"></p>
 

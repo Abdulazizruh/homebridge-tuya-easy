@@ -55,6 +55,10 @@
    3. **جلب أجهزتي**: تقرأ الإضافة أجهزتك من الحساب ثم تبحث عن كل جهاز على شبكة بيتك. حدّد ما تريد وعدّل الأسماء إن أحببت، ثم اضغط **أضف الأجهزة المحددة**.
 3. أعد تشغيل الجسر الفرعي وأضفه إلى تطبيق المنزل برمزه الخاص.
 
+مكان الاثنين في تطبيق Tuya أو Smart Life: **User Code** في أسفل صفحة *Account and Security*، وزر المسح في أعلى تبويب *Me*.
+<p align="center"><img src="assets/screenshots/user-code.png" width="260" alt="سطر User Code في أسفل صفحة Account and Security في تطبيق Tuya"></p>
+<p align="center"><img src="assets/screenshots/scan-button.png" width="320" alt="زر المسح في أعلى تبويب Me في تطبيق Tuya"></p>
+
 صفحة الإعدادات بعد ربط الحساب وإضافة الأجهزة: كل جهاز مع عنوانه على شبكتك وحالة اتصاله.
 <p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="صفحة الإعدادات بعد ربط الحساب واتصال الأجهزة"></p>
 
