@@ -198,7 +198,10 @@ export class DeviceLink extends EventEmitter {
       return 'it has not announced itself on this network (is it on the same network as Homebridge?)';
     }
     if (p.kind === 'refused') {
-      return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${p.message}`;
+      const plain = /EHOSTUNREACH|ENETUNREACH/.test(p.message) ? 'this computer cannot reach that address at all: the device is not answering on the network (asleep, isolated by the Wi-Fi, or blocked)'
+        : /ECONNREFUSED/.test(p.message) ? 'the device refused the connection'
+          : /ETIMEDOUT|timed out|timeout/i.test(p.message) ? 'the device did not answer in time' : null;
+      return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${plain ? `${plain} (${p.message})` : p.message}`;
     }
     return `the connection at ${p.ip} (protocol ${p.version}) was closed by the device`;
   }

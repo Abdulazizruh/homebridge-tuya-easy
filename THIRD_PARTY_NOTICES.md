@@ -8,7 +8,17 @@
 ## tuya-device-sharing-sdk
 
 - https://github.com/tuya/tuya-device-sharing-sdk — MIT License, Copyright (c) 2023 Tuya
-- `src/tuyaCloud.js` is a JavaScript port of its account link by scanned code (`tuya_sharing/user.py`), its request signing and encryption (`tuya_sharing/customerapi.py`) and the requests that list homes and devices (`tuya_sharing/home.py`, `tuya_sharing/device.py`). Not bundled.
+- `src/tuyaCloud.js` is a JavaScript port of its account link by scanned code (`tuya_sharing/user.py`), its request signing and encryption (`tuya_sharing/customerapi.py`) and the requests that list homes and devices and send commands (`tuya_sharing/home.py`, `tuya_sharing/device.py`); `src/cloudHub.js` follows its use of the message service (`tuya_sharing/mq.py`). Not bundled.
+
+## @homebridge-plugins/homebridge-tuya
+
+- https://github.com/homebridge-plugins/homebridge-tuya — MIT License, Copyright (c) the homebridge-tuya-platform contributors
+- No code is copied. `src/capabilities/index.js` uses the same Tuya standard function codes and device categories it lists for each kind of device (which code is the power, the mode, the set temperature and so on).
+
+## MQTT.js
+
+- https://github.com/mqttjs/MQTT.js — MIT License
+- Used at runtime as the unmodified npm package `mqtt`, to listen to Tuya's message service when the cloud is chosen as a fallback.
 
 ## Home Assistant
 

@@ -96,6 +96,6 @@ test('a device that does not connect says why', async () => {
   refused.link.start();
   await waitFor(() => refused.link.problem);
   assert.deepEqual(refused.link.problem, { kind: 'refused', ip: '10.0.0.5', version: '3.4', message: 'connection timed out' });
-  assert.match(refused.link.problemText(), /found at 10\.0\.0\.5 \(protocol 3\.4\) but the connection failed: connection timed out/);
+  assert.match(refused.link.problemText(), /found at 10\.0\.0\.5 \(protocol 3\.4\) but the connection failed: the device did not answer in time \(connection timed out\)/);
   refused.link.stop();
 });

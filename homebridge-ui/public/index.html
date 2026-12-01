@@ -13,6 +13,7 @@
   /* A choice to make stands out from the notes around it. */
   .te-pick, .te-pick:focus { background-color: #fff8db !important; color: #0b57b0 !important; font-weight: 600; border: 2px solid #f1c75a !important; border-radius: 8px; }
   .te-pick option { color: #0b57b0; background: #fff; }
+  select.te-pick { max-width: 100%; }
   .te-tick { display: inline-block; font-size: .8rem; font-weight: 600; color: #0b57b0; background: #fff8db; border: 2px solid #f1c75a; border-radius: 6px; padding: 0 6px; margin: 2px 0; }
   .te-step { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,.15); }
   .te-step:last-child { border-bottom: 0; }
@@ -56,7 +57,7 @@
   <div class="te-card">
     <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
     <select class="form-control te-pick" id="te-mode" aria-label="mode"></select>
-    <div class="te-muted mt-2" data-t="modeNote"></div>
+    <div class="te-muted mt-2" id="te-mode-note"></div>
   </div>
 
   <div id="te-after-mode" style="display:none">
@@ -118,10 +119,12 @@
     en: {
       title: 'Tuya Easy', subtitle: 'Local control on your home network',
       modeTitle: 'How your devices are reached', modeChoose: 'Choose…',
-      modeLocal: 'Local only: fastest, works when the internet is down',
-      modeHybrid: 'Local first, cloud as a fallback (in a later version)',
-      modeCloud: 'Cloud only (in a later version)',
-      modeNote: 'The account is used once to bring your devices; after that every command stays inside your home network.',
+      modeLocal: 'Local only',
+      modeHybrid: 'Local first, cloud as a fallback',
+      modeCloud: 'Cloud only',
+      modeNoteHybrid: 'Every device is reached on your home network when it can be. One that cannot (out of reach, behind a hub, or battery powered) goes through Tuya\'s cloud, a little slower.',
+      modeNoteCloud: 'Every command goes through Tuya\'s cloud and needs the internet. Choose this only when the devices are on another network.',
+      modeNote: 'Fastest, and it works when the internet is down. The account is used once to bring your devices; after that every command stays inside your home network.',
       linkTitle: 'Link your account, once',
       linkS1: 'Open the Tuya or Smart Life app on your phone:', linkPath: 'Me → Settings (gear) → Account and Security → User Code',
       linkS2: 'Type the User Code here and press the button.', linkS3: 'Scan the code that appears with the app (the scan button, top of the home page) and press Confirm.',
@@ -132,8 +135,8 @@
       bringNote: 'Names, rooms and local keys come from your account; then each device is looked for on your home network.',
       pgConnect: 'Account', pgBring: 'Devices', pgScan: 'Network', pgMatch: 'Match', pgOf: 'of',
       newDevices: 'Ready to add', addTicked: 'Add the ticked devices', nothingNew: 'Every device of the account is already added.',
-      stLocal: 'Found on the network', stMissing: 'Not on the network now', stHub: 'Works through a hub (later version)', stKind: 'Not supported yet',
-      stNoKey: 'No local key', stCloud: 'Cloud only (later version)', searchAgain: 'Search the network again', searching: 'Listening on the network…',
+      stLocal: 'Found on the network', stMissing: 'Not on the network now', stNeedsCloud: 'Needs the cloud as a fallback (choose it in step 1)', stViaCloud: 'Through the cloud', stKind: 'Not supported yet',
+      stNoKey: 'No local key', trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
       missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
       connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', bridgeOff: 'Bridge not running',
@@ -155,10 +158,12 @@
     ar: {
       title: 'Tuya Easy', subtitle: 'تحكم محلي على شبكة بيتك',
       modeTitle: 'طريقة الوصول إلى أجهزتك', modeChoose: 'اختر…',
-      modeLocal: 'محلي فقط: الأسرع، ويعمل عند انقطاع الإنترنت',
-      modeHybrid: 'محلي أولًا والسحابة بديل (في إصدار لاحق)',
-      modeCloud: 'سحابي فقط (في إصدار لاحق)',
-      modeNote: 'يُستخدم الحساب مرة واحدة لجلب أجهزتك، وبعدها يبقى كل أمر داخل شبكة بيتك.',
+      modeLocal: 'محلي فقط',
+      modeHybrid: 'محلي أولًا والسحابة بديل',
+      modeCloud: 'سحابي فقط',
+      modeNoteHybrid: 'يُتصل بكل جهاز على شبكة بيتك متى أمكن. والجهاز الذي يتعذر ذلك معه (بعيد عن الشبكة، أو خلف بوابة، أو يعمل ببطارية) يمر عبر سحابة Tuya بسرعة أقل قليلًا.',
+      modeNoteCloud: 'يمر كل أمر عبر سحابة Tuya ويحتاج الإنترنت. اختر هذا فقط إذا كانت الأجهزة على شبكة أخرى.',
+      modeNote: 'الأسرع، ويعمل عند انقطاع الإنترنت. يُستخدم الحساب مرة واحدة لجلب أجهزتك، وبعدها يبقى كل أمر داخل شبكة بيتك.',
       linkTitle: 'اربط حسابك مرة واحدة',
       linkS1: 'افتح تطبيق Tuya أو Smart Life على جوالك:', linkPath: 'Me ← Settings ← Account and Security ← User Code',
       linkS2: 'اكتب رمز المستخدم هنا واضغط الزر.', linkS3: 'امسح الرمز الذي يظهر من التطبيق (زر المسح أعلى الصفحة الرئيسية) ثم اضغط تأكيد.',
@@ -169,8 +174,8 @@
       bringNote: 'تأتي الأسماء والغرف والمفاتيح المحلية من حسابك، ثم يُبحث عن كل جهاز على شبكة بيتك.',
       pgConnect: 'الحساب', pgBring: 'الأجهزة', pgScan: 'الشبكة', pgMatch: 'المطابقة', pgOf: 'من',
       newDevices: 'جاهزة للإضافة', addTicked: 'أضف الأجهزة المحددة', nothingNew: 'كل أجهزة الحساب مضافة.',
-      stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stHub: 'يعمل عبر بوابة (إصدار لاحق)', stKind: 'غير مدعوم بعد',
-      stNoKey: 'بدون مفتاح محلي', stCloud: 'سحابي فقط (إصدار لاحق)', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
+      stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stNeedsCloud: 'يحتاج السحابة بديلًا (اخترها في الخطوة 1)', stViaCloud: 'عبر السحابة', stKind: 'غير مدعوم بعد',
+      stNoKey: 'بدون مفتاح محلي', trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
       missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
       connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', bridgeOff: 'الجسر متوقف',
@@ -205,7 +210,7 @@
   config.platform = 'TuyaEasy';
   config.name ??= 'Tuya Easy';
   config.devices = Array.isArray(config.devices) ? config.devices : [];
-  let status = { account: { linked: false }, devices: [], online: [], problems: {}, bridgeRunning: false };
+  let status = { account: { linked: false }, devices: [], online: [], cloud: [], problems: {}, bridgeRunning: false };
   let linkRun = null; // {token, svg, userCode, startedAt, expired}
   let bringRun = null; // {stage, done, total}
   let scanning = false;
@@ -225,13 +230,12 @@
 
   function statusPill(d) {
     if (d.reason === 'unsupported_kind') { return `<span class="te-pill">${t('stKind')}</span>`; }
-    if (d.reason === 'through_hub') { return `<span class="te-pill">${t('stHub')}</span>`; }
-    if (d.reason === 'no_key') { return `<span class="te-pill te-bad">${t('stNoKey')}</span>`; }
-    if (d.reason === 'cloud_only') { return `<span class="te-pill">${t('stCloud')}</span>`; }
+    if (d.cloudOnly) { return config.mode === 'local' ? `<span class="te-pill te-warn">${t('stNeedsCloud')}</span>` : `<span class="te-pill te-ok">${t('stViaCloud')}</span>`; }
     return d.ip ? `<span class="te-pill te-ok">${t('stLocal')}</span> <span class="te-muted" dir="ltr">${esc(d.ip)}</span>` : `<span class="te-pill te-warn">${t('stMissing')}</span>`;
   }
   const partLabel = (p) => (p.label ? p.label.replace(/^Switch/, t('partSwitch')).replace(/^Light/, t('partLight')).replace(/^Auto Off/, t('partInching')) : t('whole'));
-  const kindOf = (d) => `${d.kind === 'outlet' ? t('kOutlet') : d.kind === 'light' ? t('kLight') : d.kind === 'switch' ? t('kSwitch') : t('kOther')}`;
+  const KIND = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', fan: 'kFan', cover: 'kCover', climate: 'kClimate', air: 'kAir', sensor: 'kSensor', valve: 'kValve', other: 'kOther' };
+  const kindOf = (d) => `${t(KIND[d.kind] ?? 'kOther')}${d.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}`;
 
   function renderLink() {
     const box = $('te-link');
@@ -329,7 +333,7 @@
     if (bringRun) { box.innerHTML = progressHtml(); return; }
     const added = new Set(config.devices.map((d) => d.id));
     const fresh = status.devices.filter((d) => !added.has(d.id));
-    const usable = fresh.filter((d) => d.parts.length && !['through_hub', 'no_key', 'cloud_only'].includes(d.reason));
+    const usable = fresh.filter((d) => d.parts.length && (config.mode !== 'local' || !d.cloudOnly));
     const rest = fresh.filter((d) => !usable.includes(d));
     for (const d of usable) {
       if (!picks.has(d.id)) { picks.set(d.id, { use: true, name: d.remembered ?? d.name }); }
@@ -376,19 +380,19 @@
   function renderMine() {
     const known = new Map(status.devices.map((d) => [d.id, d]));
     $('te-mine-card').style.display = config.devices.length ? '' : 'none';
-    const groups = { outlet: [], light: [], switch: [], other: [] };
+    const groups = Object.fromEntries(Object.keys(KIND).map((k) => [k, []]));
     for (const entry of config.devices) {
       const d = known.get(entry.id);
       (groups[d?.kind ?? 'other'] ?? groups.other).push({ entry, d });
     }
-    const title = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', other: 'kOther' };
+    const title = KIND;
     let html = '';
     for (const [kind, list] of Object.entries(groups)) {
       if (!list.length) { continue; }
       html += `<div class="te-group"><div class="te-group-title"><span>${t(title[kind])}</span><span dir="ltr">${list.length}</span></div>`;
       html += list.map(({ entry, d }) => {
         const live = status.online.includes(entry.id);
-        const pill = !status.bridgeRunning ? `<span class="te-pill">${t('bridgeOff')}</span>` : live ? `<span class="te-pill te-ok">${t('connected')}</span>`
+        const pill = !status.bridgeRunning ? `<span class="te-pill">${t('bridgeOff')}</span>` : live ? `<span class="te-pill te-ok">${t(status.cloud?.includes(entry.id) ? 'viaCloud' : 'connected')}</span>`
           : changed ? `<span class="te-pill te-warn">${t('atRestart')}</span>` : `<span class="te-pill te-bad">${t('notReach')}</span>`;
         const prob = !live && status.bridgeRunning ? status.problems?.[entry.id] : null;
         const why = !prob ? '' : `<div class="te-alert-warn mt-2">${prob.kind === 'unheard' ? t('whyUnheard') : (prob.kind === 'refused' ? t('whyRefused') : t('whyDropped')).replace('{ip}', `<span dir="ltr">${esc(prob.ip)}</span>`).replace('{v}', `<span dir="ltr">${esc(prob.version)}</span>`)}${prob.message ? `<div class="te-muted" dir="ltr">${esc(prob.message)}</div>` : ''}</div>`;
@@ -401,12 +405,14 @@
           body = `<div class="te-inline">
             <label class="mb-1">${t('name')}</label><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto">
             ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true : feats[p.key] !== false) ? 'checked' : ''}> <span style="flex:1">${p.type === 'readings' ? `${t('partReadings')}<div><strong>${t('readHas')}</strong> ${(p.kinds ?? []).map((k) => t(`rk_${k}`)).join(lang === 'ar' ? '، ' : ', ')}</div><div class="te-muted">${t('readNote')}</div>` : p.trial ? `${esc(partLabel(p))} <span class="te-pill te-warn">${t('trial')}</span><div class="te-muted">${t('inchNote')}</div>` : `<span class="te-row"><span dir="auto">${esc(entry.name ?? d.name)}</span><input type="text" class="form-control form-control-sm" style="max-width:150px" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}"></span>`}</span></label>`).join('')}<div class="te-muted">${t('labelNote')}</div></div>` : ''}
+            ${d?.kind === 'cover' ? `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}> <span>${t('reversed')}</span></label>` : ''}
+            ${d?.trial ? `<div class="te-alert-warn mt-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
             <details class="mt-2"><summary>${t('advanced')}</summary><div class="te-muted">${t('advNote')}</div>
               <div class="te-row mt-1"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" value="${esc(entry.host ?? '')}" style="max-width:190px">
               <select class="form-control" id="te-o-ver" style="max-width:120px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details>
             <div class="te-row mt-2"><button class="btn btn-primary btn-sm" data-apply="${esc(entry.id)}">${t('apply')}</button><button class="btn btn-outline-secondary btn-sm" data-no="1">${t('cancel')}</button></div></div>`;
         }
-        return `<div class="te-dev"><div class="te-dev-head"><div class="te-grow"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>
+        return `<div class="te-dev"><div class="te-dev-head"><div class="te-grow"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>${d?.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}
           <div class="te-muted">${d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : ''}${d?.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
           ${pill}
           <button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}">${ICON.gear}<span>${t('options')}</span></button>
@@ -434,6 +440,7 @@
       const labels = {};
       box.querySelectorAll('[data-label]').forEach((c) => { const v = c.value.trim(); if (v !== c.dataset.default) { labels[c.dataset.label] = v; } });
       if (Object.keys(labels).length) { entry.labels = labels; } else { delete entry.labels; }
+      if ($('te-o-rev')) { if ($('te-o-rev').checked) { entry.reversed = true; } else { delete entry.reversed; } }
       const host = $('te-o-host').value.trim();
       const version = $('te-o-ver').value;
       if (host) { entry.host = host; } else { delete entry.host; }
@@ -467,7 +474,8 @@
     document.querySelectorAll('[data-ph]').forEach((el) => { el.placeholder = t(el.dataset.ph); });
     $('te-mode').innerHTML = `<option value="" ${config.mode ? '' : 'selected'} disabled>${t('modeChoose')}</option>
       <option value="local" ${config.mode === 'local' ? 'selected' : ''}>${t('modeLocal')}</option>
-      <option value="hybrid" disabled>${t('modeHybrid')}</option><option value="cloud" disabled>${t('modeCloud')}</option>`;
+      <option value="hybrid" ${config.mode === 'hybrid' ? 'selected' : ''}>${t('modeHybrid')}</option><option value="cloud" ${config.mode === 'cloud' ? 'selected' : ''}>${t('modeCloud')}</option>`;
+    $('te-mode-note').textContent = t(config.mode === 'hybrid' ? 'modeNoteHybrid' : config.mode === 'cloud' ? 'modeNoteCloud' : 'modeNote');
     $('te-m-type').innerHTML = `<option value="outlet">${t('tOutlet')}</option><option value="dimmer">${t('tDimmer')}</option>`;
     $('te-after-mode').style.display = config.mode ? '' : 'none';
     $('te-restart').style.display = changed ? '' : 'none';

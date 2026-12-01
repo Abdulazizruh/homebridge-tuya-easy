@@ -35,9 +35,15 @@ test('a dimmer is a light with its level and range', () => {
 });
 
 test('what is not covered yet says why and is not offered', () => {
-  const d = describeDevice(records.sensor);
+  const d = describeDevice(records.camera);
   assert.equal(d.supported, false);
   assert.equal(d.reason, 'unsupported_kind');
+  // A sensor behind a hub is known, but not reachable on the home network alone.
+  const s = describeDevice(records.sensor);
+  assert.equal(s.kind, 'sensor');
+  assert.equal(s.reason, 'through_hub');
+  assert.equal(s.cloudOnly, true);
+  assert.equal(s.supported, false);
   assert.equal(describeDevice({ ...records.plug, localKey: null }).reason, 'no_key');
   assert.equal(describeDevice({ ...records.plug, sub: true }).reason, 'through_hub');
 });

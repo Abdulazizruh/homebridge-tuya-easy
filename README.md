@@ -9,17 +9,18 @@
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/badge/node/22%20%7C%2024%20%7C%2026/green"></a>
 </p>
 
-Tuya and Smart Life plugs, switches and dimmers in Apple Home, controlled locally over your home network. [بالعربية](README.ar.md)
+Tuya and Smart Life devices in Apple Home, controlled locally over your home network, with Tuya's cloud as an optional fallback. [بالعربية](README.ar.md)
 
 | | |
 |---|---|
 | **No developer account** | **No Tuya IoT project, no Access ID, no trial to renew.** You link your own Tuya or Smart Life account once, by scanning a code with the app |
 | **Nothing typed per device** | The plugin brings your devices by itself: names, rooms, kinds, data points and the local key each one needs |
 | **Local control** | After the link, every command goes Apple Home → Homebridge → the device, directly on your home network. It keeps working when the internet is down |
+| **Cloud as a fallback, if you choose it** | A device that cannot be reached at home (out of reach, behind a Zigbee or Bluetooth hub, or battery powered) goes through Tuya's cloud instead of showing "No Response", and comes back to the home network by itself |
 | **Away from home** | With an Apple home hub at home (Apple TV, HomePod), like any Apple Home accessory |
 | **Its own space** | Its own child bridge, its own files and its own names. It never reads or writes another Tuya plugin's data unless you press the button that reads it |
 
-## What it shows in Apple Home (0.1)
+## What it shows in Apple Home
 
 | Device | In Apple Home |
 |---|---|
@@ -32,13 +33,29 @@ Tuya and Smart Life plugs, switches and dimmers in Apple Home, controlled locall
 A socket with a USB port in Apple Home: one round button for the socket, one for the USB port, and the optional auto-off switch.
 <p align="center"><img src="assets/screenshots/home-round-buttons.png" width="260" alt="A socket with a USB port in Apple Home, on round buttons"></p>
 
-Other kinds (sensors, air conditioners, curtains, devices behind a Zigbee or Bluetooth hub) are listed in the settings as not supported yet.
+### More kinds, as a trial (0.2)
+
+These follow Tuya's published standard functions for each kind. They are marked **Trial** in the settings until owners confirm them on real devices; if one does not behave, please [report it](https://github.com/Abdulazizruh/homebridge-tuya-easy/issues).
+
+| Device | In Apple Home |
+|---|---|
+| Colour and white bulbs, light strips | Light with brightness, warmth and colour |
+| Air conditioner, heater, thermostat | Heater/cooler: power, mode, set temperature, room temperature, fan steps, swing |
+| Fan (and its light) | Fan with speed, swing and direction |
+| Curtain, blind, window | Window covering with position ("reverse" in its options if open and closed are the wrong way round) |
+| Garage door | Garage door opener |
+| Air purifier | Air purifier with speed and auto/manual, and air quality where it measures it |
+| Humidifier, dehumidifier | Humidifier/dehumidifier with the humidity to keep |
+| Water valve, irrigation | Valve |
+| Sensors: door, motion, presence, leak, gas, smoke, CO, CO2, temperature, humidity, light, PM2.5 | The matching HomeKit sensor, with battery level |
+
+Battery sensors and devices behind a Zigbee or Bluetooth hub cannot be reached on the home network: they need **Local first, cloud as a fallback** in step 1 of the settings. Cameras, locks and infrared remotes are listed as not supported yet.
 
 ## Setup
 
 1. In Homebridge, open **Plugins**, search for **Tuya Easy** and install it. Run it as a **child bridge**.
 2. Open the plugin's settings. The page reads from top to bottom:
-   1. **How your devices are reached**: choose *Local only*.
+   1. **How your devices are reached**: choose *Local only*, or *Local first, cloud as a fallback* if you have battery sensors or devices behind a hub.
    2. **Link your account, once**: in the Tuya or Smart Life app open *Me → Settings → Account and Security → User Code*, type that code in the settings, press **Show the code to scan**, scan it with the app and confirm.
    3. **Bring my devices**: the plugin reads your devices from the account, then listens for each on your home network. Tick the ones you want, rename them if you like, and press **Add the ticked devices**.
 3. Restart the child bridge and add it to Apple Home with its own code.
@@ -74,11 +91,11 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 - The account link is the one Tuya offers to Home Assistant through its device-sharing service; this plugin uses it the same way. It is an unofficial project, not affiliated with Tuya.
 - A device's local key changes when the device is reset and paired again in the app. Press **Bring again** to fetch the new one.
-- 0.1 is a trial (beta) release. Local first with the cloud as a fallback, and more kinds of device, come in later versions; see the [changelog](CHANGELOG.md).
+- These are trial (beta) releases; see the [changelog](CHANGELOG.md).
 
 ## Thanks
 
-Built on [tuyapi](https://github.com/codetheweb/tuyapi) for the local protocol, and on the request format of Tuya's [tuya-device-sharing-sdk](https://github.com/tuya/tuya-device-sharing-sdk). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Built on [tuyapi](https://github.com/codetheweb/tuyapi) for the local protocol, on the request format of Tuya's [tuya-device-sharing-sdk](https://github.com/tuya/tuya-device-sharing-sdk), and on the function codes listed by [@homebridge-plugins/homebridge-tuya](https://github.com/homebridge-plugins/homebridge-tuya) for each kind of device. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

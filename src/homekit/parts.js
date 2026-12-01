@@ -1,0 +1,293 @@
+/**
+ * How each part of a device shows in Apple Home: which HomeKit service it is, and how its values
+ * go back and forth. A part reads and writes the device's function codes through `ctx`; whether a
+ * value travels on the home network or through the cloud is not its concern.
+ *
+ * Kinds beyond plugs, switches and dimmers follow Tuya's standard function codes and are a trial.
+ */
+import { choiceToPercent, levelToPercent, percentToChoice, percentToLevel, readColour, writeColour } from '../capabilities/index.js';
+
+const MIRED_WARM = 500;
+const MIRED_COOL = 140;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const scaled = (value, n, fallback = 0) => (Number.isFinite(Number(value)) && value !== null && value !== undefined && value !== '' ? Number(value) / n.divide : fallback);
+
+/** A speed that is a number or one of a list of named steps ↔ a HomeKit percent. */
+const speedToPercent = (value, speed) => (speed.range ? choiceToPercent(value, speed.range) : levelToPercent(Number(value), speed));
+const percentToSpeed = (percent, speed) => (speed.range ? percentToChoice(percent, speed.range) : percentToLevel(percent, { min: Math.max(speed.min, 1), max: speed.max }));
+
+/** The HomeKit service a part is. */
+export function serviceType(hap, part, parts) {
+  const { Service } = hap;
+  switch (part.type) {
+    case 'light': return Service.Lightbulb;
+    case 'outlet': return Service.Outlet;
+    // The auto-off switch takes the shape of the parts beside it, so the round buttons stay round.
+    case 'inching': return parts.some((p) => p.type === 'outlet') ? Service.Outlet : Service.Switch;
+    case 'climate': return Service.HeaterCooler;
+    case 'fan': return Service.Fanv2;
+    case 'cover': return Service.WindowCovering;
+    case 'garage': return Service.GarageDoorOpener;
+    case 'purifier': return Service.AirPurifier;
+    case 'humidifier': return Service.HumidifierDehumidifier;
+    case 'valve': return Service.Valve;
+    case 'battery': return Service.Battery;
+    case 'sensor':
+      return {
+        contact: Service.ContactSensor, motion: Service.MotionSensor, occupancy: Service.OccupancySensor, leak: Service.LeakSensor,
+        smoke: Service.SmokeSensor, co: Service.CarbonMonoxideSensor, co2: Service.CarbonDioxideSensor, temperature: Service.TemperatureSensor,
+        humidity: Service.HumiditySensor, airquality: Service.AirQualitySensor, light: Service.LightSensor,
+      }[part.sensor] ?? Service.ContactSensor;
+    default: return Service.Switch;
+  }
+}
+
+/**
+ * Wire one part to its service.
+ * @param {{hap: object, read: (code: string, fallback?: any) => any, send: (codes: object) => Promise<void>, options: object}} ctx
+ * @returns {() => void} shows the device's state on the service
+ */
+export function wirePart(ctx, part, service) {
+  const { Characteristic: C } = ctx.hap;
+  const { read, send } = ctx;
+  const on = () => read(part.code, false) === true;
+  const shows = [];
+  /** A characteristic that is read from the device and, when `set` is given, written to it. */
+  const bind = (kind, get, set = null) => {
+    const characteristic = service.getCharacteristic(kind);
+    characteristic.onGet(() => get());
+    if (set) {
+      characteristic.onSet((value) => set(value));
+    }
+    shows.push(() => {
+      const value = get();
+      if (value !== undefined && value !== null && !Number.isNaN(value)) {
+        characteristic.updateValue(value);
+      }
+    });
+    return characteristic;
+  };
+
+  switch (part.type) {
+    case 'light': {
+      const colourNow = () => (part.colour ? readColour(read(part.colour.code, null), part.colour.v2) : null);
+      const inColour = () => Boolean(part.colour) && (part.mode ? read(part.mode, 'white') === 'colour' : !part.bright);
+      bind(C.On, on, (v) => send({ [part.code]: Boolean(v) }));
+      if (part.bright || part.colour) {
+        bind(C.Brightness, () => (inColour() ? clamp(colourNow()?.v ?? 100, 1, 100) : levelToPercent(Number(read(part.bright.code, part.bright.max)), part.bright)), (v) => {
+          if (inColour()) {
+            const c = colourNow() ?? { h: 0, s: 0 };
+            return send({ [part.colour.code]: writeColour({ h: c.h, s: c.s, v: Number(v) }, part.colour.v2) });
+          }
+          return send({ [part.bright.code]: percentToLevel(Number(v), part.bright) });
+        });
+      }
+      if (part.temp) {
+        const span = Math.max(1, part.temp.max - part.temp.min);
+        bind(C.ColorTemperature, () => clamp(Math.round(MIRED_WARM - ((Number(read(part.temp.code, part.temp.min)) - part.temp.min) / span) * (MIRED_WARM - MIRED_COOL)), MIRED_COOL, MIRED_WARM), (v) => send({
+          ...(part.mode ? { [part.mode]: 'white' } : {}),
+          [part.temp.code]: Math.round(part.temp.min + ((MIRED_WARM - Number(v)) / (MIRED_WARM - MIRED_COOL)) * span),
+        })).setProps({ minValue: MIRED_COOL, maxValue: MIRED_WARM });
+      }
+      if (part.colour) {
+        // Apple Home sends hue and saturation one after the other: they leave together.
+        let pending = null;
+        let timer = null;
+        const push = (change) => {
+          pending = { ...(pending ?? colourNow() ?? { h: 0, s: 100, v: 100 }), ...change };
+          clearTimeout(timer);
+          return new Promise((resolve, reject) => {
+            timer = setTimeout(() => {
+              const colour = pending;
+              pending = null;
+              send({ ...(part.mode ? { [part.mode]: 'colour' } : {}), [part.colour.code]: writeColour({ h: colour.h, s: colour.s, v: clamp(colour.v || 100, 1, 100) }, part.colour.v2) }).then(resolve, reject);
+            }, 120);
+          });
+        };
+        bind(C.Hue, () => (inColour() ? clamp(colourNow()?.h ?? 0, 0, 360) : 0), (v) => push({ h: Number(v) }));
+        bind(C.Saturation, () => (inColour() ? clamp(colourNow()?.s ?? 0, 0, 100) : 0), (v) => push({ s: Number(v) }));
+      }
+      break;
+    }
+
+    case 'climate': {
+      const range = part.mode?.range ?? [];
+      const named = { cool: range.find((m) => /^(cold|cool)$/i.test(m)), heat: range.find((m) => /^(hot|heat)$/i.test(m)), auto: range.find((m) => /^auto$/i.test(m)) };
+      const T = C.TargetHeaterCoolerState;
+      // A unit with no named modes heats (heater, thermostat) or cools (air conditioner).
+      const valid = [named.auto && T.AUTO, named.heat && T.HEAT, named.cool && T.COOL].filter((v) => v !== undefined && v !== false);
+      const only = part.sub === 'ac' ? T.COOL : T.HEAT;
+      const target = () => {
+        const mode = part.mode ? String(read(part.mode.code, '')) : '';
+        return mode === named.cool ? T.COOL : mode === named.heat ? T.HEAT : mode === named.auto ? T.AUTO : (valid[0] ?? only);
+      };
+      bind(C.Active, () => (on() ? 1 : 0), (v) => send({ [part.code]: v === 1 }));
+      bind(C.CurrentHeaterCoolerState, () => {
+        if (!on()) {
+          return C.CurrentHeaterCoolerState.INACTIVE;
+        }
+        const now = target();
+        return now === T.COOL ? C.CurrentHeaterCoolerState.COOLING : now === T.HEAT ? C.CurrentHeaterCoolerState.HEATING : C.CurrentHeaterCoolerState.IDLE;
+      });
+      bind(T, target, (v) => {
+        const mode = v === T.COOL ? named.cool : v === T.HEAT ? named.heat : named.auto;
+        return mode && part.mode ? send({ [part.mode.code]: mode }) : Promise.resolve();
+      }).setProps({ validValues: valid.length ? valid : [only] });
+      const temp = part.current ?? part.target;
+      bind(C.CurrentTemperature, () => clamp(scaled(read(temp.code, null), temp, 0), -270, 100));
+      if (part.target) {
+        const props = { minValue: part.target.min / part.target.divide, maxValue: part.target.max / part.target.divide, minStep: Math.max(0.1, part.target.step / part.target.divide) };
+        const get = () => clamp(scaled(read(part.target.code, null), part.target, props.minValue), props.minValue, props.maxValue);
+        const set = (v) => send({ [part.target.code]: Math.round(Number(v) * part.target.divide) });
+        const kinds = valid.length ? valid : [only];
+        if (kinds.includes(T.COOL) || kinds.includes(T.AUTO)) {
+          bind(C.CoolingThresholdTemperature, get, set).setProps(props);
+        }
+        if (kinds.includes(T.HEAT) || kinds.includes(T.AUTO)) {
+          bind(C.HeatingThresholdTemperature, get, set).setProps(props);
+        }
+      }
+      if (part.fan) {
+        bind(C.RotationSpeed, () => speedToPercent(read(part.fan.code, null), part.fan), (v) => (Number(v) > 0 ? send({ [part.fan.code]: percentToSpeed(Number(v), part.fan) }) : Promise.resolve()));
+      }
+      if (part.swing) {
+        bind(C.SwingMode, () => (read(part.swing, false) === true ? 1 : 0), (v) => send({ [part.swing]: v === 1 }));
+      }
+      break;
+    }
+
+    case 'fan': {
+      bind(C.Active, () => (on() ? 1 : 0), (v) => send({ [part.code]: v === 1 }));
+      if (part.speed) {
+        bind(C.RotationSpeed, () => (on() ? speedToPercent(read(part.speed.code, null), part.speed) : 0), (v) => (Number(v) > 0 ? send({ [part.speed.code]: percentToSpeed(Number(v), part.speed) }) : Promise.resolve()));
+      }
+      if (part.swing) {
+        bind(C.SwingMode, () => (read(part.swing, false) === true ? 1 : 0), (v) => send({ [part.swing]: v === 1 }));
+      }
+      if (part.direction?.range.length >= 2) {
+        const [forward, reverse] = [part.direction.range.find((d) => /forward/i.test(d)) ?? part.direction.range[0], part.direction.range.find((d) => /reverse/i.test(d)) ?? part.direction.range[1]];
+        bind(C.RotationDirection, () => (String(read(part.direction.code, forward)) === reverse ? 1 : 0), (v) => send({ [part.direction.code]: v === 1 ? reverse : forward }));
+      }
+      break;
+    }
+
+    case 'cover': {
+      // Tuya counts most curtains from open (0) to closed (100); "Reversed" in the options turns that round.
+      const flip = (value) => (ctx.options.reversed === true ? value : 100 - value);
+      const named = part.control ? {
+        open: part.control.range.find((c) => /^(open|ZZ)$/i.test(c)) ?? 'open',
+        close: part.control.range.find((c) => /^(close|FZ)$/i.test(c)) ?? 'close',
+      } : null;
+      let asked = null;
+      const position = () => {
+        const from = part.position ?? part.target;
+        const raw = from ? Number(read(from.code, null)) : NaN;
+        if (Number.isFinite(raw)) {
+          return clamp(flip(Math.round(raw)), 0, 100);
+        }
+        const last = named ? String(read(part.control.code, '')) : '';
+        return asked ?? (last === named?.open ? 100 : 0);
+      };
+      bind(C.CurrentPosition, position);
+      bind(C.TargetPosition, () => asked ?? position(), (v) => {
+        asked = Number(v);
+        if (part.target && !(named && (asked === 0 || asked === 100))) {
+          return send({ [part.target.code]: clamp(flip(asked), part.target.min, part.target.max) });
+        }
+        return named ? send({ [part.control.code]: asked >= 50 ? named.open : named.close }) : send({ [part.target.code]: flip(asked) });
+      });
+      bind(C.PositionState, () => C.PositionState.STOPPED);
+      break;
+    }
+
+    case 'garage': {
+      const open = () => (part.contact ? read(part.contact, false) === true : on());
+      bind(C.TargetDoorState, () => (on() ? C.TargetDoorState.OPEN : C.TargetDoorState.CLOSED), (v) => send({ [part.code]: v === C.TargetDoorState.OPEN }));
+      bind(C.CurrentDoorState, () => (open() ? C.CurrentDoorState.OPEN : C.CurrentDoorState.CLOSED));
+      bind(C.ObstructionDetected, () => false);
+      break;
+    }
+
+    case 'purifier': {
+      const auto = part.mode?.range.find((m) => /^auto$/i.test(m));
+      const manual = part.mode?.range.find((m) => /^manual$/i.test(m));
+      bind(C.Active, () => (on() ? 1 : 0), (v) => send({ [part.code]: v === 1 }));
+      bind(C.CurrentAirPurifierState, () => (on() ? C.CurrentAirPurifierState.PURIFYING_AIR : C.CurrentAirPurifierState.INACTIVE));
+      bind(C.TargetAirPurifierState, () => (auto && String(read(part.mode.code, '')) === auto ? 1 : 0), (v) => {
+        const mode = v === 1 ? auto : manual;
+        return mode ? send({ [part.mode.code]: mode }) : Promise.resolve();
+      });
+      if (part.speed) {
+        bind(C.RotationSpeed, () => (on() ? speedToPercent(read(part.speed.code, null), part.speed) : 0), (v) => (Number(v) > 0 ? send({ [part.speed.code]: percentToSpeed(Number(v), part.speed) }) : Promise.resolve()));
+      }
+      break;
+    }
+
+    case 'humidifier': {
+      const State = C.CurrentHumidifierDehumidifierState;
+      const Target = C.TargetHumidifierDehumidifierState;
+      bind(C.Active, () => (on() ? 1 : 0), (v) => send({ [part.code]: v === 1 }));
+      bind(State, () => (on() ? (part.dry ? State.DEHUMIDIFYING : State.HUMIDIFYING) : State.INACTIVE));
+      bind(Target, () => (part.dry ? Target.DEHUMIDIFIER : Target.HUMIDIFIER), () => Promise.resolve())
+        .setProps({ validValues: [part.dry ? Target.DEHUMIDIFIER : Target.HUMIDIFIER] });
+      bind(C.CurrentRelativeHumidity, () => clamp(part.current ? scaled(read(part.current.code, null), part.current, 0) : 0, 0, 100));
+      if (part.target) {
+        bind(part.dry ? C.RelativeHumidityDehumidifierThreshold : C.RelativeHumidityHumidifierThreshold,
+          () => clamp(scaled(read(part.target.code, null), part.target, 0), 0, 100),
+          (v) => send({ [part.target.code]: clamp(Math.round(Number(v) * part.target.divide), part.target.min, part.target.max) }));
+      }
+      break;
+    }
+
+    case 'valve':
+      service.setCharacteristic(C.ValveType, C.ValveType.GENERIC_VALVE);
+      bind(C.Active, () => (on() ? 1 : 0), (v) => send({ [part.code]: v === 1 }));
+      bind(C.InUse, () => (on() ? 1 : 0));
+      break;
+
+    case 'battery': {
+      const level = () => {
+        const value = read(part.code, null);
+        return part.state ? ({ low: 10, middle: 50, high: 100 }[String(value)] ?? 100) : clamp(Math.round(Number(value) || 0), 0, 100);
+      };
+      bind(C.BatteryLevel, level);
+      bind(C.StatusLowBattery, () => (level() <= 15 ? 1 : 0));
+      bind(C.ChargingState, () => C.ChargingState.NOT_CHARGEABLE);
+      break;
+    }
+
+    case 'sensor': {
+      const detected = () => (part.on ?? [true]).some((v) => v === read(part.code, null) || String(v) === String(read(part.code, null)));
+      const value = () => (part.number ? scaled(read(part.code, null), part.number, 0) : 0);
+      switch (part.sensor) {
+        case 'contact': bind(C.ContactSensorState, () => (detected() ? 1 : 0)); break;
+        case 'motion': bind(C.MotionDetected, detected); break;
+        case 'occupancy': bind(C.OccupancyDetected, () => (detected() ? 1 : 0)); break;
+        case 'leak': bind(C.LeakDetected, () => (detected() ? 1 : 0)); break;
+        case 'smoke': bind(C.SmokeDetected, () => (detected() ? 1 : 0)); break;
+        case 'co':
+          bind(C.CarbonMonoxideDetected, () => (detected() ? 1 : 0));
+          if (part.level) { bind(C.CarbonMonoxideLevel, () => clamp(scaled(read(part.level.code, null), part.level, 0), 0, 100)); }
+          break;
+        case 'co2':
+          bind(C.CarbonDioxideDetected, () => (detected() ? 1 : 0));
+          if (part.level) { bind(C.CarbonDioxideLevel, () => clamp(scaled(read(part.level.code, null), part.level, 0), 0, 100000)); }
+          break;
+        case 'temperature': bind(C.CurrentTemperature, () => clamp(value(), -270, 100)); break;
+        case 'humidity': bind(C.CurrentRelativeHumidity, () => clamp(value(), 0, 100)); break;
+        case 'light': bind(C.CurrentAmbientLightLevel, () => clamp(value(), 0.0001, 100000)); break;
+        case 'airquality':
+          // Fine dust (PM2.5, µg/m³) as Apple Home's five steps.
+          bind(C.AirQuality, () => { const pm = value(); return pm <= 35 ? 1 : pm <= 75 ? 2 : pm <= 115 ? 3 : pm <= 150 ? 4 : 5; });
+          bind(C.PM2_5Density, () => clamp(value(), 0, 1000));
+          break;
+        default: break;
+      }
+      break;
+    }
+
+    default: // outlet, switch
+      bind(C.On, on, (v) => send({ [part.code]: Boolean(v) }));
+  }
+  return () => shows.forEach((show) => show());
+}

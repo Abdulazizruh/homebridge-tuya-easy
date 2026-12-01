@@ -100,6 +100,8 @@ class UiServer extends HomebridgePluginUiServer {
       kind: described.kind,
       parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), trial: Boolean(p.trial), kinds: p.kinds ?? null })),
       supported: described.supported,
+      trial: described.trial,
+      cloudOnly: described.cloudOnly,
       reason: described.reason,
       guessed: described.guessed,
       source: record.source ?? 'account',
@@ -122,6 +124,7 @@ class UiServer extends HomebridgePluginUiServer {
       broughtAt: saved.savedAt ?? null,
       bridgeRunning: bridgeRunning(this.paths),
       online: Array.isArray(running?.online) ? running.online : [],
+      cloud: Array.isArray(running?.cloud) ? running.cloud : [],
       problems: running?.problems && typeof running.problems === 'object' ? running.problems : {},
     };
   }

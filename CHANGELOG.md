@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.2.0-beta.1
+
+Every common kind of Tuya device, as a trial, and Tuya's cloud as an optional fallback. Your devices and settings are kept; nothing changes for plugs and dimmers unless you choose the fallback.
+
+- **Local first, cloud as a fallback (your choice in step 1).** A device that cannot be reached on your home network goes through Tuya's cloud instead of showing "No Response", and returns to the home network by itself when it answers there again. The log and the settings page say which way each device is reached. "Local only" stays as it was and never touches the cloud; "Cloud only" is there for devices on another network.
+- **Changes arrive by themselves through the cloud too**, by Tuya's message service, as in Home Assistant; if that service cannot be reached, the state is asked for every half minute.
+- **More kinds of device, marked Trial**: colour and white lights (warmth and colour), air conditioners, heaters and thermostats, fans, curtains and windows, garage doors, air purifiers, humidifiers and dehumidifiers, valves, and sensors (door, motion, presence, leak, gas, smoke, CO, CO2, temperature, humidity, light, PM2.5) with battery level. They follow Tuya's standard functions for each kind and have not been confirmed on real devices yet: please report what does not behave.
+- **Battery sensors and devices behind a Zigbee or Bluetooth hub** work with the cloud as a fallback; with "Local only" the settings say they need it.
+- **A curtain whose open and closed are the wrong way round** has a "reverse" tick in its options.
+- **Why a device is not reachable is said in plain words** (not answering on the network, refused, did not answer in time), with the system's own code after it.
+- **Plugs, switches and dimmers** behave as in 0.1; they are not marked Trial.
+
+**بالعربية**
+
+كل الأنواع الشائعة من أجهزة Tuya بصفة تجريبية، وسحابة Tuya بديلًا اختياريًا. تبقى أجهزتك وإعداداتك كما هي، ويبقى سلوك المقابس والمخفّتات كما هو إلا إذا اخترت البديل.
+
+- **محلي أولًا والسحابة بديل (باختيارك في الخطوة 1).** الجهاز الذي يتعذر الوصول إليه على شبكة بيتك يمر عبر سحابة Tuya بدل «لا يستجيب»، ويعود إلى الشبكة المحلية بنفسه عندما يجيب عليها من جديد. السجل وصفحة الإعدادات يذكران طريق الوصول إلى كل جهاز. وضع «محلي فقط» يبقى كما كان بعيدًا عن السحابة تمامًا، ووضع «سحابي فقط» للأجهزة الموجودة على شبكة أخرى.
+- **التغييرات تصل من نفسها عبر السحابة أيضًا** بخدمة الرسائل من Tuya كما في Home Assistant، وإذا تعذر الوصول إلى الخدمة تُسأل الحالة كل نصف دقيقة.
+- **أنواع أجهزة أخرى بوسم «تجريبي»**: الإضاءة الملونة والبيضاء (الدفء واللون)، والمكيفات والدفايات والثرموستات، والمراوح، والستائر والنوافذ، وأبواب الكراج، ومنقّيات الهواء، والمرطّبات ومزيلات الرطوبة، والصمامات، والحساسات (الباب، الحركة، الوجود، التسرب، الغاز، الدخان، CO، CO2، الحرارة، الرطوبة، الضوء، PM2.5) مع مستوى البطارية. هذه الأنواع مبنية على وظائف Tuya القياسية ولم تُؤكَّد بعد على أجهزة حقيقية، فأبلغ عمّا يتصرف بغير المتوقع.
+- **الحساسات التي تعمل ببطارية والأجهزة خلف بوابة Zigbee أو Bluetooth** تعمل مع السحابة بديلًا، ومع «محلي فقط» تذكر الإعدادات أنها تحتاجها.
+- **الستارة التي ينعكس فيها الفتح والإغلاق** لها خيار «اعكسهما» في خياراتها.
+- **سبب تعذر الوصول إلى الجهاز يُكتب بكلام مفهوم** (يتعذر الوصول إليه على الشبكة، رفض الاتصال، لم يجب في الوقت)، وبعده رمز النظام.
+- **المقابس والمفاتيح والمخفّتات** تعمل كما في 0.1، ودون وسم «تجريبي».
+
 ## 0.1.0-beta.4
 
 Energy used is counted correctly. Nothing to set, and your settings are kept.

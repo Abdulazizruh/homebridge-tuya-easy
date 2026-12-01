@@ -198,6 +198,41 @@ export class TuyaCloud {
     return this.#send('GET', path, params);
   }
 
+  async post(path, params = null, body = null) {
+    await this.#renewIfNeeded();
+    return this.#send('POST', path, params, body);
+  }
+
+  /** The state of the given devices as the cloud knows it: [{id, online, status: {code: value}}]. */
+  async status(ids) {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 20) {
+      const res = await this.get('/v1.0/m/life/ha/devices/detail', { devIds: ids.slice(i, i + 20).join(',') });
+      for (const item of res.result ?? []) {
+        out.push({
+          id: item.id,
+          online: Boolean(item.online),
+          status: Object.fromEntries((item.status ?? []).filter((s) => s && 'code' in s).map((s) => [s.code, s.value])),
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Send function codes to one device through the cloud. */
+  async commands(id, commands) {
+    await this.post(`/v1.1/m/thing/${id}/commands`, null, { commands });
+  }
+
+  /** Where to listen for the devices' own reports (Tuya's message service), with credentials that last about two hours. */
+  async messageConfig(linkId) {
+    const r = (await this.post('/v1.0/m/life/ha/access/config', null, { linkId })).result ?? {};
+    if (!r.url || !r.topic?.devId?.sub) {
+      throw new TuyaCloudError('Tuya gave no address for its message service.', 'no_messages');
+    }
+    return { url: r.url, clientId: r.clientId, username: r.username, password: r.password, expireTime: Number(r.expireTime) || 7200, ownerTopic: r.topic.ownerId?.sub ?? '', deviceTopic: r.topic.devId.sub };
+  }
+
   /** Homes of the account. */
   async homes() {
     const res = await this.get('/v1.0/m/life/users/homes');

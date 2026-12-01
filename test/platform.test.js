@@ -97,7 +97,7 @@ test('a device that stops answering shows "No Response" after the grace, and com
   made[0].drop();
   await new Promise((r) => setTimeout(r, 80));
   await assert.rejects(ch.handleGetRequest());
-  platform.devices.get(records.plug.id).link.createDevice = (options) => { const d = new FakeTuya(options, { dps: { 1: true } }); made.push(d); return d; };
+  platform.devices.get(records.plug.id).link.local.createDevice = (options) => { const d = new FakeTuya(options, { dps: { 1: true } }); made.push(d); return d; };
   await waitFor(() => made.at(-1).connected && made.length > 1, 8000);
   await waitFor(async () => (await ch.handleGetRequest().catch(() => null)) === true);
   platform.stop();
@@ -105,11 +105,12 @@ test('a device that stops answering shows "No Response" after the grace, and com
 
 test('a device without a key, or of a kind not covered yet, is left out and the log says why', async () => {
   quietLog.lines.length = 0;
-  const { api, platform } = boot([{ id: 'unknown0000000000000', name: 'Mystery' }, { id: records.sensor.id, name: 'Door' }]);
+  const { api, platform } = boot([{ id: 'unknown0000000000000', name: 'Mystery' }, { id: records.sensor.id, name: 'Door' }, { id: records.camera.id, name: 'Camera' }]);
   await platform.start();
   assert.equal(api.registered.length, 0);
-  assert.ok(quietLog.lines.some(([, m]) => /no local key yet/.test(m)));
-  assert.ok(quietLog.lines.some(([, m]) => /does not show in Apple Home yet/.test(m)));
+  assert.ok(quietLog.lines.some(([, m]) => /\[Mystery\] is not known yet/.test(m)));
+  assert.ok(quietLog.lines.some(([, m]) => /\[Door\] cannot be reached on the home network alone/.test(m)));
+  assert.ok(quietLog.lines.some(([, m]) => /\[Camera\] is of a kind this version does not show in Apple Home yet/.test(m)));
   platform.stop();
 });
 

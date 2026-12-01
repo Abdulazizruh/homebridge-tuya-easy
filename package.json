@@ -1,8 +1,8 @@
 {
   "name": "homebridge-tuya-easy",
   "displayName": "Tuya Easy",
-  "version": "0.1.0-beta.4",
-  "description": "No Tuya developer account, no keys typed by hand. Tuya and Smart Life plugs, switches and dimmers in Apple Home, controlled locally over your home network. Link your account once by scanning a code in the Tuya or Smart Life app; the plugin brings your devices, their names and their local keys by itself.",
+  "version": "0.2.0-beta.1",
+  "description": "No Tuya developer account, no keys typed by hand. Tuya and Smart Life devices in Apple Home, controlled locally over your home network, with Tuya's cloud as an optional fallback. Link your account once by scanning a code in the Tuya or Smart Life app; the plugin brings your devices, their names and their local keys by itself.",
   "type": "module",
   "main": "index.js",
   "license": "MIT",
@@ -33,6 +33,11 @@
     "switch",
     "dimmer",
     "light",
+    "air-conditioner",
+    "thermostat",
+    "fan",
+    "curtain",
+    "sensor",
     "تويا",
     "سمارت",
     "لايف",
@@ -61,6 +66,7 @@
   },
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.0",
+    "mqtt": "^5.17.0",
     "qrcode-svg": "^1.1.0",
     "tuyapi": "^7.7.1"
   },

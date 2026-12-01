@@ -17,9 +17,11 @@
       "mode": {
         "title": "How the devices are reached",
         "type": "string",
-        "description": "Chosen on the settings page. 0.1 offers local control on the home network.",
+        "description": "Chosen on the settings page.",
         "oneOf": [
-          { "title": "Local only (home network)", "enum": ["local"] }
+          { "title": "Local only (home network)", "enum": ["local"] },
+          { "title": "Local first, cloud as a fallback", "enum": ["hybrid"] },
+          { "title": "Cloud only", "enum": ["cloud"] }
         ]
       },
       "devices": {
@@ -66,6 +68,10 @@
               "type": "object",
               "description": "One tick per part of the device (for example switch_1, switch_usb1, light). A part set to false is not shown; a trial part (inching) is shown only when set to true.",
               "additionalProperties": { "type": "boolean" }
+            },
+            "reversed": {
+              "title": "Curtain: open and closed reversed",
+              "type": "boolean"
             },
             "labels": {
               "title": "Part labels",

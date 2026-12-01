@@ -148,3 +148,67 @@ records.boiler = {
   dpMap: { ...records.plug.dpMap, switch_inching: { dp: 44, local: true } },
   status: { switch_1: false, switch_inching: Buffer.from([1, 0x0e, 0x10]).toString('base64') },
 };
+
+records.camera = { id: 'cam00000000000000008', name: 'Camera', localKey: 'aaaabbbbccccdddd', category: 'sp', productName: 'Camera', sub: false, functions: { basic_flip: { type: 'Boolean', values: '{}' } }, statusRange: {}, dpMap: { basic_flip: { dp: 103, local: true } }, status: {} };
+
+/** Kinds added in 0.2, each as Tuya's standard functions describe it. */
+const fn = (type, values = {}) => ({ type, values: JSON.stringify(values) });
+const map = (pairs) => Object.fromEntries(Object.entries(pairs).map(([code, dp]) => [code, { dp, local: true }]));
+records.ac = {
+  id: 'ac000000000000000009', name: 'Guest AC', localKey: 'aaaabbbbccccdddd', category: 'kt', productName: 'Air Conditioner', sub: false,
+  functions: { switch: fn('Boolean'), mode: fn('Enum', { range: ['auto', 'cold', 'hot', 'wet', 'wind'] }), temp_set: fn('Integer', { min: 160, max: 300, scale: 1, step: 5 }), fan_speed_enum: fn('Enum', { range: ['low', 'mid', 'high'] }), switch_vertical: fn('Boolean') },
+  statusRange: { temp_current: fn('Integer', { min: -100, max: 500, scale: 1 }) },
+  dpMap: map({ switch: 1, temp_set: 2, temp_current: 3, mode: 4, fan_speed_enum: 5, switch_vertical: 6 }),
+  status: { switch: true, mode: 'cold', temp_set: 240, temp_current: 265, fan_speed_enum: 'mid', switch_vertical: false },
+};
+records.fan = {
+  id: 'fan00000000000000010', name: 'Ceiling Fan', localKey: 'aaaabbbbccccdddd', category: 'fs', productName: 'Fan', sub: false,
+  functions: { switch: fn('Boolean'), fan_speed_percent: fn('Integer', { min: 1, max: 100, scale: 0, step: 1 }), switch_horizontal: fn('Boolean'), fan_direction: fn('Enum', { range: ['forward', 'reverse'] }) },
+  statusRange: {}, dpMap: map({ switch: 1, fan_speed_percent: 3, switch_horizontal: 5, fan_direction: 8 }),
+  status: { switch: true, fan_speed_percent: 40, switch_horizontal: false, fan_direction: 'forward' },
+};
+records.curtain = {
+  id: 'cur00000000000000011', name: 'Living Curtain', localKey: 'aaaabbbbccccdddd', category: 'cl', productName: 'Curtain', sub: false,
+  functions: { control: fn('Enum', { range: ['open', 'stop', 'close'] }), percent_control: fn('Integer', { min: 0, max: 100, scale: 0, step: 1 }) },
+  statusRange: { percent_state: fn('Integer', { min: 0, max: 100, scale: 0 }) }, dpMap: map({ control: 1, percent_control: 2, percent_state: 3 }),
+  status: { control: 'stop', percent_control: 100, percent_state: 100 },
+};
+records.bulb = {
+  id: 'blb00000000000000012', name: 'Desk Lamp', localKey: 'aaaabbbbccccdddd', category: 'dj', productName: 'Bulb', sub: false,
+  functions: { switch_led: fn('Boolean'), work_mode: fn('Enum', { range: ['white', 'colour', 'scene'] }), bright_value_v2: fn('Integer', { min: 10, max: 1000, scale: 0 }), temp_value_v2: fn('Integer', { min: 0, max: 1000, scale: 0 }), colour_data_v2: fn('Json') },
+  statusRange: {}, dpMap: map({ switch_led: 20, work_mode: 21, bright_value_v2: 22, temp_value_v2: 23, colour_data_v2: 24 }),
+  status: { switch_led: true, work_mode: 'white', bright_value_v2: 500, temp_value_v2: 1000 },
+};
+records.climateSensor = {
+  id: 'ths00000000000000013', name: 'Bedroom Climate', localKey: null, category: 'wsdcg', productName: 'Temperature Sensor', sub: true,
+  functions: {}, statusRange: { va_temperature: fn('Integer', { min: -200, max: 600, scale: 1 }), va_humidity: fn('Integer', { min: 0, max: 100, scale: 0 }), battery_percentage: fn('Integer', { min: 0, max: 100 }) },
+  dpMap: {}, status: { va_temperature: 231, va_humidity: 48, battery_percentage: 12 },
+};
+
+/** A stand-in for the cloud side: says who is online, takes commands, passes on reports. */
+export class FakeHub extends EventEmitter {
+  constructor(online = {}) {
+    super();
+    this.setMaxListeners(0);
+    this.ready = false;
+    this.problem = null;
+    this.onlineById = new Map(Object.entries(online));
+    this.sent = [];
+    this.accept = true;
+  }
+
+  async start() { this.up(); }
+  stop() { this.ready = false; }
+  isOnline(id) { return this.onlineById.get(id) === true; }
+  up() { this.ready = true; this.emit('ready', undefined); }
+  down(problem = 'no internet') { this.ready = false; this.problem = problem; this.emit('ready', undefined); }
+  setOnline(id, online) { this.onlineById.set(id, online); this.emit('online', id); }
+  report(id, items) { this.emit('report', id, items); }
+
+  async send(id, commands) {
+    if (!this.accept) {
+      throw new Error('refused');
+    }
+    this.sent.push([id, commands]);
+  }
+}

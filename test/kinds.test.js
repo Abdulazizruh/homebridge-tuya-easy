@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { choiceToPercent, describeDevice, percentToChoice, readColour, writeColour } from '../src/capabilities/index.js';
+import { TuyaEasyPlatform } from '../src/platform.js';
+import { pluginPaths, writeJson } from '../src/storage.js';
+import { FakeHub, FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } from './support.js';
+
+function boot(devices, { mode = 'local', seen = {}, hub = null, deviceOptions = {} } = {}) {
+  const storage = tmpDir();
+  const api = makeApi(storage);
+  writeJson(pluginPaths(storage).devices, { devices: Object.fromEntries(Object.values(records).map((r) => [r.id, r])), savedAt: 1 });
+  const made = [];
+  const platform = new TuyaEasyPlatform(quietLog, { platform: 'TuyaEasy', name: 'Tuya Easy', mode, devices }, api, {
+    createScanner: () => new FakeScanner(seen),
+    createDevice: (options) => { const d = new FakeTuya(options, deviceOptions[options.id] ?? {}); made.push(d); return d; },
+    createHub: hub ? () => hub : undefined,
+    graceMs: 40,
+  });
+  return { api, platform, made };
+}
+const heard = (r) => ({ [r.id]: { id: r.id, ip: '192.168.1.50', version: '3.4' } });
+const local = async (record, dps) => {
+  const b = boot([{ id: record.id, name: record.name }], { seen: heard(record), deviceOptions: { [record.id]: { dps } } });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  await new Promise((r) => setTimeout(r, 5));
+  const acc = b.api.registered[0].accessory;
+  const { Service: S, Characteristic: C } = b.api.hap;
+  return { ...b, acc, S, C, sent: () => b.made[0].sent };
+};
+
+test('kinds beyond plugs, switches and dimmers are marked as a trial; the tried ones are not', () => {
+  for (const name of ['ac', 'fan', 'curtain', 'bulb', 'climateSensor']) {
+    assert.equal(describeDevice(records[name]).trial, true, name);
+  }
+  for (const name of ['plug', 'toaster', 'dimmer']) {
+    assert.equal(describeDevice(records[name]).trial, false, name);
+  }
+});
+
+test('an air conditioner: power, mode, set temperature with its scale, fan steps and swing', async () => {
+  const { acc, S, C, sent, platform } = await local(records.ac, { 1: true, 2: 240, 3: 265, 4: 'cold', 5: 'mid', 6: false });
+  const hc = acc.getServiceById(S.HeaterCooler, 'climate');
+  assert.equal(hc.displayName, 'Guest AC');
+  await waitFor(() => hc.getCharacteristic(C.CurrentTemperature).value === 26.5);
+  assert.equal(hc.getCharacteristic(C.TargetHeaterCoolerState).value, C.TargetHeaterCoolerState.COOL);
+  assert.equal(hc.getCharacteristic(C.CurrentHeaterCoolerState).value, C.CurrentHeaterCoolerState.COOLING);
+  assert.equal(hc.getCharacteristic(C.CoolingThresholdTemperature).value, 24);
+  assert.deepEqual(hc.getCharacteristic(C.CoolingThresholdTemperature).props.minValue, 16);
+  assert.equal(hc.getCharacteristic(C.RotationSpeed).value, 67);
+  await hc.getCharacteristic(C.CoolingThresholdTemperature).setValue(22.5);
+  await hc.getCharacteristic(C.TargetHeaterCoolerState).setValue(C.TargetHeaterCoolerState.HEAT);
+  await hc.getCharacteristic(C.RotationSpeed).setValue(100);
+  await hc.getCharacteristic(C.SwingMode).setValue(1);
+  await hc.getCharacteristic(C.Active).setValue(0);
+  await waitFor(() => sent().length === 5);
+  assert.deepEqual(sent(), [{ 2: 225 }, { 4: 'hot' }, { 5: 'high' }, { 6: true }, { 1: false }]);
+  platform.stop();
+});
+
+test('a fan: speed as a percent, swing and direction', async () => {
+  const { acc, S, C, sent, platform } = await local(records.fan, { 1: true, 3: 40, 5: false, 8: 'forward' });
+  const fan = acc.getServiceById(S.Fanv2, 'fan');
+  await waitFor(() => fan.getCharacteristic(C.RotationSpeed).value === 40);
+  await fan.getCharacteristic(C.RotationSpeed).setValue(75);
+  await fan.getCharacteristic(C.RotationDirection).setValue(1);
+  await waitFor(() => sent().length === 2);
+  assert.deepEqual(sent(), [{ 3: 75 }, { 8: 'reverse' }]);
+  platform.stop();
+});
+
+test('a curtain: Tuya counts from open to closed, Apple Home the other way; the ends use open and close', async () => {
+  const { acc, S, C, sent, platform } = await local(records.curtain, { 1: 'stop', 2: 100, 3: 100 });
+  const cover = acc.getServiceById(S.WindowCovering, 'cover');
+  await waitFor(() => cover.getCharacteristic(C.CurrentPosition).value === 0);
+  await cover.getCharacteristic(C.TargetPosition).setValue(30);
+  await cover.getCharacteristic(C.TargetPosition).setValue(100);
+  await waitFor(() => sent().length === 2);
+  assert.deepEqual(sent(), [{ 2: 70 }, { 1: 'open' }]);
+  platform.stop();
+});
+
+test('a colour bulb: warmth, and a colour sent in the form the home network uses', async () => {
+  const { acc, S, C, sent, platform } = await local(records.bulb, { 20: true, 21: 'white', 22: 500, 23: 1000 });
+  const light = acc.getServiceById(S.Lightbulb, 'light');
+  await waitFor(() => light.getCharacteristic(C.Brightness).value === 50);
+  assert.equal(light.getCharacteristic(C.ColorTemperature).value, 140); // coolest
+  await light.getCharacteristic(C.ColorTemperature).setValue(500);
+  light.getCharacteristic(C.Hue).setValue(120);
+  await light.getCharacteristic(C.Saturation).setValue(100);
+  await waitFor(() => sent().length === 2);
+  assert.deepEqual(sent()[0], { 21: 'white', 23: 0 });
+  assert.equal(sent()[1]['21'], 'colour');
+  assert.deepEqual(readColour(sent()[1]['24'], true), { h: 120, s: 100, v: 100 });
+  platform.stop();
+});
+
+test('a colour is read from either form and written in both', () => {
+  assert.deepEqual(readColour('007803e803e8', true), { h: 120, s: 100, v: 100 });
+  assert.deepEqual(readColour('{"h":120,"s":1000,"v":500}', true), { h: 120, s: 100, v: 50 });
+  assert.deepEqual(readColour('00ff000078ffff', false), { h: 120, s: 100, v: 100 });
+  assert.equal(readColour('nonsense', true), null);
+  const w = writeColour({ h: 120, s: 100, v: 50 }, true);
+  assert.equal(w.local, '007803e801f4');
+  assert.deepEqual(JSON.parse(w.cloud), { h: 120, s: 1000, v: 500 });
+  assert.equal(writeColour({ h: 120, s: 100, v: 100 }, false).local, '00ff000078ffff');
+});
+
+test('named steps and a percent go back and forth', () => {
+  assert.equal(choiceToPercent('mid', ['low', 'mid', 'high']), 67);
+  assert.equal(percentToChoice(67, ['low', 'mid', 'high']), 'mid');
+  assert.equal(percentToChoice(1, ['low', 'mid', 'high']), 'low');
+  assert.equal(percentToChoice(100, ['low', 'mid', 'high']), 'high');
+});
+
+test('a battery sensor behind a hub works through the cloud when it is chosen as a fallback', async () => {
+  const hub = new FakeHub({ [records.climateSensor.id]: true });
+  const { api, platform } = boot([{ id: records.climateSensor.id, name: 'Bedroom Climate' }], { mode: 'hybrid', hub });
+  await platform.start();
+  await new Promise((r) => setTimeout(r, 20));
+  const acc = api.registered[0].accessory;
+  const { Service: S, Characteristic: C } = api.hap;
+  assert.deepEqual(acc.services.filter((s) => s.subtype).map((s) => s.displayName).sort(), ['Bedroom Climate Battery', 'Bedroom Climate Humidity', 'Bedroom Climate Temperature']);
+  hub.report(records.climateSensor.id, [{ code: 'va_temperature', value: 254 }, { code: 'va_humidity', value: 51 }]);
+  assert.equal(Math.round(acc.getServiceById(S.TemperatureSensor, 'sensor_va_temperature').getCharacteristic(C.CurrentTemperature).value * 10) / 10, 25.4);
+  assert.equal(acc.getServiceById(S.HumiditySensor, 'sensor_va_humidity').getCharacteristic(C.CurrentRelativeHumidity).value, 51);
+  assert.equal(acc.getServiceById(S.Battery, 'battery').getCharacteristic(C.StatusLowBattery).value, 1);
+  platform.stop();
+});
+
+test('local first: a plug out of reach at home is switched through the cloud, and goes back to the home network by itself', async () => {
+  const hub = new FakeHub({ [records.plug.id]: true });
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], { mode: 'hybrid', hub, seen: heard(records.plug), deviceOptions: { [records.plug.id]: { reachable: false } } });
+  await b.platform.start();
+  const link = () => b.platform.devices.get(records.plug.id).link;
+  await waitFor(() => link().via === 'cloud');
+  const acc = b.api.registered[0].accessory;
+  const on = acc.getServiceById(b.api.hap.Service.Outlet, 'switch_1').getCharacteristic(b.api.hap.Characteristic.On);
+  await on.setValue(true);
+  await waitFor(() => hub.sent.length);
+  assert.deepEqual(hub.sent, [[records.plug.id, [{ code: 'switch_1', value: true }]]]);
+  // The cloud reports by data point for a device that also speaks on the home network.
+  hub.report(records.plug.id, [{ dpId: 1, value: false }]);
+  assert.equal(on.value, false);
+  // Back on the home network: the next command stays at home.
+  link().local.createDevice = (options) => { const d = new FakeTuya(options, { dps: { 1: false } }); b.made.push(d); return d; };
+  await waitFor(() => link().via === 'local', 8000);
+  await on.setValue(true);
+  await waitFor(() => b.made.at(-1).sent.length);
+  assert.deepEqual(b.made.at(-1).sent, [{ 1: true }]);
+  assert.equal(hub.sent.length, 1);
+  b.platform.stop();
+});
+
+test('in local-only mode the cloud is never used', async () => {
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], { mode: 'local', seen: heard(records.plug) });
+  await b.platform.start();
+  assert.equal(b.platform.hub, null);
+  assert.equal(b.platform.devices.get(records.plug.id).link.hub, null);
+  b.platform.stop();
+});
