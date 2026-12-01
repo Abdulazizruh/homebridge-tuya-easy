@@ -160,6 +160,7 @@ export class DeviceAccessory {
 
   #name(service, shown) {
     const { Characteristic } = this;
+    service.displayName = shown;
     service.setCharacteristic(Characteristic.Name, shown);
     if (Characteristic.ConfiguredName) {
       if (!service.testCharacteristic(Characteristic.ConfiguredName)) {

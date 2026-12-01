@@ -123,6 +123,7 @@ class UiServer extends HomebridgePluginUiServer {
       devices: Object.values(saved.devices ?? {}).map((r) => this.#summary(r, addresses, names)),
       broughtAt: saved.savedAt ?? null,
       bridgeRunning: bridgeRunning(this.paths),
+      live: running?.live === true,
       online: Array.isArray(running?.online) ? running.online : [],
       cloud: Array.isArray(running?.cloud) ? running.cloud : [],
       problems: running?.problems && typeof running.problems === 'object' ? running.problems : {},

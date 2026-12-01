@@ -4,6 +4,26 @@
 
 # homebridge-tuya-easy
 
+</div>
+
+<p align="center">
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy/beta"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
+<br>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="total downloads" src="https://badgen.net/npm/dt/homebridge-tuya-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/stargazers"><img alt="stars" src="https://badgen.net/github/stars/Abdulazizruh/homebridge-tuya-easy"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/issues"><img alt="open issues" src="https://badgen.net/github/open-issues/Abdulazizruh/homebridge-tuya-easy"></a>
+<a href="LICENSE"><img alt="license" src="https://badgen.net/npm/license/homebridge-tuya-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-tuya-easy"></a>
+<br>
+<a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-tuya-easy"></a>
+</p>
+
+<div dir="rtl">
+
 أجهزة Tuya و Smart Life في تطبيق المنزل من Apple، بتحكم محلي على شبكة بيتك، مع سحابة Tuya بديلًا اختياريًا. [English](README.md)
 
 | | |
@@ -54,6 +74,8 @@
    2. **اربط حسابك مرة واحدة**: في تطبيق Tuya أو Smart Life افتح *Me ← Settings ← Account and Security ← User Code*، واكتب الرمز في الإعدادات، ثم اضغط **أظهر رمز المسح** وامسحه من التطبيق وأكّد.
    3. **جلب أجهزتي**: تقرأ الإضافة أجهزتك من الحساب ثم تبحث عن كل جهاز على شبكة بيتك. حدّد ما تريد وعدّل الأسماء إن أحببت، ثم اضغط **أضف الأجهزة المحددة**.
 3. أعد تشغيل الجسر الفرعي وأضفه إلى تطبيق المنزل برمزه الخاص.
+
+بعد هذا التشغيل الأول، ما تغيّره في الإعدادات (اسم، أو جزء، أو جهاز تضيفه أو تحذفه، أو طريقة الوصول) يصل إلى تطبيق المنزل من نفسه خلال ثوانٍ. الجسر يبقى يعمل دون إعادة تشغيل، والأجهزة التي لم تغيّرها تبقى على اتصالها.
 
 مكان الاثنين في تطبيق Tuya أو Smart Life: **User Code** في أسفل صفحة *Account and Security*، وزر المسح في أعلى تبويب *Me*.
 <p align="center"><img src="assets/screenshots/user-code.png" width="260" alt="سطر User Code في أسفل صفحة Account and Security في تطبيق Tuya"></p>

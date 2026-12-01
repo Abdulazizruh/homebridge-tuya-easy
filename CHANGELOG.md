@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.2.0-beta.2
+
+Settings take effect without restarting the bridge.
+
+- **What you change in the settings reaches Apple Home by itself within a few seconds**: a name, a part ticked or unticked, a word for a part, readings, a device added or removed. The page says so after saving instead of asking for a restart.
+- **Devices you did not touch keep their connection.** Only the device whose options changed is opened again. Changing how devices are reached (local, fallback, cloud) opens all of them again, still without a restart.
+- **Devices brought again from the account** are picked up the same way.
+- A warning about a device (no key yet, needs the cloud) is written to the log once, not at every change.
+- The page shows where the User Code and the scan button are in the Tuya app (README).
+
+**بالعربية**
+
+الإعدادات تُطبَّق دون إعادة تشغيل الجسر.
+
+- **ما تغيّره في الإعدادات يصل إلى تطبيق المنزل من نفسه خلال ثوانٍ**: اسم، أو جزء تحدّده أو تلغيه، أو كلمة لجزء، أو القراءات، أو جهاز تضيفه أو تحذفه. وتذكر الصفحة ذلك بعد الحفظ بدل طلب إعادة التشغيل.
+- **الأجهزة التي لم تغيّرها تبقى على اتصالها.** يُعاد فتح الجهاز الذي تغيّرت خياراته وحده. وتغيير طريقة الوصول (محلي، بديل، سحابي) يعيد فتح الأجهزة كلها، ودون إعادة تشغيل أيضًا.
+- **الأجهزة التي تجلبها من الحساب مرة أخرى** تُلتقط بالطريقة نفسها.
+- التحذير عن جهاز (ينقصه المفتاح، أو يحتاج السحابة) يُكتب في السجل مرة واحدة، وليس مع كل تغيير.
+- صفحة الإضافة تعرض مكان User Code وزر المسح في تطبيق Tuya.
+
 ## 0.2.0-beta.1
 
 Every common kind of Tuya device, as a trial, and Tuya's cloud as an optional fallback. Your devices and settings are kept; nothing changes for plugs and dimmers unless you choose the fallback.

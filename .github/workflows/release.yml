@@ -1,6 +1,6 @@
 # Publishes to npm when a GitHub release is published.
 # Full releases go to "latest"; pre-releases go to "beta".
-# Requires the repository secret NPM_TOKEN (an npm automation token).
+# Signs in to npm by Trusted Publishing; the repository secret NPM_TOKEN is the fallback.
 name: Release
 on:
   release:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm install --no-audit --no-fund
       - run: npm run check && npm test
@@ -33,6 +33,12 @@ jobs:
             exit 1
           fi
           if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
-      - run: npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
+      # Trusted Publishing first (no stored secret; needs npm 11.5.1 or later, which Node 24 carries).
+      # Until the package has a trusted publisher on npmjs.com, the NPM_TOKEN secret is used instead.
+      - name: Publish
+        run: |
+          npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }} && exit 0
+          echo "Trusted Publishing did not go through; publishing with NPM_TOKEN." >&2
+          NODE_AUTH_TOKEN="$NPM_TOKEN" npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

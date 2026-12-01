@@ -110,7 +110,7 @@
     </details>
   </div>
 
-  <div class="te-note" id="te-restart" style="display:none"><span data-t="restartNote"></span></div>
+  <div class="te-note" id="te-restart" style="display:none"><span id="te-restart-text"></span></div>
 </div>
 
 <script>
@@ -139,7 +139,7 @@
       stNoKey: 'No local key', trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
       missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
-      connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', bridgeOff: 'Bridge not running',
+      connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', applying: 'Being applied', bridgeOff: 'Bridge not running',
       options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
       name: 'Name', shown: 'Shown in HomeKit', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
       advNote: 'Only when the device is on another network and cannot be heard. Otherwise leave empty.', ip: 'IP address', proto: 'Protocol',
@@ -148,6 +148,7 @@
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
+      appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
       saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.', labelPh: 'name alone', partReadings: 'Power readings', readHas: 'This device reports:', rk_power: 'watts', rk_voltage: 'volts', rk_current: 'amps', rk_energy: 'energy used (kWh)', hasReadings: 'power readings',
       readNote: 'Shown in the Eve app and other HomeKit apps that read them; Apple\'s Home app does not display power figures. Energy used is counted from when this is switched on.',
@@ -178,7 +179,7 @@
       stNoKey: 'بدون مفتاح محلي', trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
       missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
-      connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', bridgeOff: 'الجسر متوقف',
+      connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', applying: 'يُطبَّق الآن', bridgeOff: 'الجسر متوقف',
       options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
       name: 'الاسم', shown: 'يظهر في HomeKit', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
       advNote: 'فقط إذا كان الجهاز على شبكة أخرى ويتعذر سماعه. اتركه فارغًا في غير ذلك.', ip: 'عنوان IP', proto: 'البروتوكول',
@@ -187,6 +188,7 @@
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
+      appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
       saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء', readHas: 'يرسل هذا الجهاز:', rk_power: 'الواط', rk_voltage: 'الفولت', rk_current: 'الأمبير', rk_energy: 'الاستهلاك (kWh)', hasReadings: 'قراءات الكهرباء',
       readNote: 'تظهر في تطبيق Eve وتطبيقات HomeKit الأخرى التي تقرؤها؛ تطبيق المنزل من Apple يخلو من عرض أرقام الكهرباء. يبدأ عدّ الاستهلاك من لحظة تفعيل هذا الخيار.',
@@ -393,7 +395,7 @@
       html += list.map(({ entry, d }) => {
         const live = status.online.includes(entry.id);
         const pill = !status.bridgeRunning ? `<span class="te-pill">${t('bridgeOff')}</span>` : live ? `<span class="te-pill te-ok">${t(status.cloud?.includes(entry.id) ? 'viaCloud' : 'connected')}</span>`
-          : changed ? `<span class="te-pill te-warn">${t('atRestart')}</span>` : `<span class="te-pill te-bad">${t('notReach')}</span>`;
+          : changed ? `<span class="te-pill te-warn">${t(status.live ? 'applying' : 'atRestart')}</span>` : `<span class="te-pill te-bad">${t('notReach')}</span>`;
         const prob = !live && status.bridgeRunning ? status.problems?.[entry.id] : null;
         const why = !prob ? '' : `<div class="te-alert-warn mt-2">${prob.kind === 'unheard' ? t('whyUnheard') : (prob.kind === 'refused' ? t('whyRefused') : t('whyDropped')).replace('{ip}', `<span dir="ltr">${esc(prob.ip)}</span>`).replace('{v}', `<span dir="ltr">${esc(prob.version)}</span>`)}${prob.message ? `<div class="te-muted" dir="ltr">${esc(prob.message)}</div>` : ''}</div>`;
         const open = openDevice === entry.id;
@@ -479,6 +481,7 @@
     $('te-m-type').innerHTML = `<option value="outlet">${t('tOutlet')}</option><option value="dimmer">${t('tDimmer')}</option>`;
     $('te-after-mode').style.display = config.mode ? '' : 'none';
     $('te-restart').style.display = changed ? '' : 'none';
+    $('te-restart-text').textContent = t(status.bridgeRunning && status.live ? 'appliedNote' : 'restartNote');
     renderLink();
     renderBring();
     renderMine();

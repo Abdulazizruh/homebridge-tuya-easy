@@ -5,8 +5,17 @@
 <p align="center">
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy/beta"></a>
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
-<a href="LICENSE"><img alt="license" src="https://badgen.net/badge/license/MIT/blue"></a>
-<a href="https://nodejs.org"><img alt="node" src="https://badgen.net/badge/node/22%20%7C%2024%20%7C%2026/green"></a>
+<br>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="total downloads" src="https://badgen.net/npm/dt/homebridge-tuya-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/stargazers"><img alt="stars" src="https://badgen.net/github/stars/Abdulazizruh/homebridge-tuya-easy"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/issues"><img alt="open issues" src="https://badgen.net/github/open-issues/Abdulazizruh/homebridge-tuya-easy"></a>
+<a href="LICENSE"><img alt="license" src="https://badgen.net/npm/license/homebridge-tuya-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-tuya-easy"></a>
+<br>
+<a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-tuya-easy"></a>
 </p>
 
 Tuya and Smart Life devices in Apple Home, controlled locally over your home network, with Tuya's cloud as an optional fallback. [بالعربية](README.ar.md)
@@ -59,6 +68,8 @@ Battery sensors and devices behind a Zigbee or Bluetooth hub cannot be reached o
    2. **Link your account, once**: in the Tuya or Smart Life app open *Me → Settings → Account and Security → User Code*, type that code in the settings, press **Show the code to scan**, scan it with the app and confirm.
    3. **Bring my devices**: the plugin reads your devices from the account, then listens for each on your home network. Tick the ones you want, rename them if you like, and press **Add the ticked devices**.
 3. Restart the child bridge and add it to Apple Home with its own code.
+
+After that first start, what you change in the settings (a name, a part, a device added or removed, how devices are reached) reaches Apple Home by itself within a few seconds. The bridge is not restarted, and the devices you did not touch keep their connection.
 
 Where the two things are in the Tuya or Smart Life app: the **User Code** at the bottom of *Account and Security*, and the scan button at the top of the *Me* tab.
 <p align="center"><img src="assets/screenshots/user-code.png" width="260" alt="The User Code line at the bottom of Account and Security in the Tuya app"></p>

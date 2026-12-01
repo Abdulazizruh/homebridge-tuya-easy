@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import { describeDevice } from './capabilities/index.js';
 import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
@@ -23,7 +25,7 @@ export class TuyaEasyPlatform {
    * @param {import('homebridge').Logging} log
    * @param {import('homebridge').PlatformConfig} config
    * @param {import('homebridge').API} api
-   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, graceMs?: number}} [overrides] test seam
+   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, graceMs?: number, configPath?: string, watch?: boolean}} [overrides] test seam
    */
   constructor(log, config, api, overrides = {}) {
     this.log = log;
@@ -37,6 +39,10 @@ export class TuyaEasyPlatform {
     this.scanner = null;
     this.hub = null;
     this.stopping = false;
+    this.said = new Set();
+    this.mode = 'local';
+    this.addresses = {};
+    this.watched = [];
 
     api.on('didFinishLaunching', () => {
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
@@ -53,120 +59,254 @@ export class TuyaEasyPlatform {
 
   async start() {
     ensureDir(this.paths.root);
+    this.#begin(this.#plan());
+    this.#beat();
+    const beat = setInterval(() => this.#beat(), HEARTBEAT_MS);
+    beat.unref?.();
+    this.timers.add(beat);
+    this.#watch();
+  }
+
+  /** What the settings ask for now: how the devices are reached, and what each configured device is. */
+  #plan() {
     const entries = (Array.isArray(this.config.devices) ? this.config.devices : []).filter((d) => d && d.id && d.enabled !== false);
     const records = readJson(this.paths.devices)?.devices ?? {};
-    const addresses = readJson(this.paths.addresses) ?? {};
     try { rememberNames(this.paths.names, entries); } catch { /* names are best effort */ }
 
     if (!this.config.mode) {
       this.log.warn('Setup is not finished: open the plugin settings and choose how the devices are reached.');
     }
     let mode = MODES.includes(this.config.mode) ? this.config.mode : 'local';
+    let account = null;
+    if (mode !== 'local') {
+      account = readJson(this.paths.account);
+      if (!account && !this.overrides.createHub) {
+        this.log.warn('The cloud was chosen as a fallback but the account is not linked: open the plugin settings and link it. Control is local until then.');
+        mode = 'local';
+      }
+    }
 
-    // What each configured device is, before anything is connected.
-    const plans = [];
+    const plans = new Map();
     for (const entry of entries) {
       const record = records[entry.id];
       const name = entry.name || record?.name || shortId(entry.id);
       if (!record) {
-        this.log.warn(`[${name}] is not known yet: open the plugin settings and bring your devices from the account.`);
+        this.#say(`[${name}] is not known yet: open the plugin settings and bring your devices from the account.`);
         continue;
       }
       const described = describeDevice(record);
       if (!described.parts.length) {
-        this.log.warn(`[${name}] is of a kind this version does not show in Apple Home yet.`);
+        this.#say(`[${name}] is of a kind this version does not show in Apple Home yet.`);
         continue;
       }
-      plans.push({ entry, record, name, described });
-    }
-
-    // The cloud, only when the owner chose it: as a fallback, or alone.
-    if (mode !== 'local') {
-      const account = readJson(this.paths.account);
-      if (!account && !this.overrides.createHub) {
-        this.log.warn('The cloud was chosen as a fallback but the account is not linked: open the plugin settings and link it. Control is local until then.');
-        mode = 'local';
-      } else {
-        const wanted = plans.map((p) => ({ id: p.entry.id, local: Object.keys(p.record.dpMap ?? {}).length > 0 && Object.values(p.record.dpMap).every((d) => d.local !== false) }));
-        this.hub = this.overrides.createHub?.(wanted) ?? new CloudHub({
-          cloud: new TuyaCloud(account, { onSession: (session) => { try { writeJson(this.paths.account, session); } catch { /* kept in memory */ } } }),
-          devices: wanted,
-          log: this.log,
-        });
-        this.hub.start().catch((err) => this.log.warn(`The cloud could not be reached (${err.message}); it is tried again by itself. Devices on the home network are not affected.`));
-      }
-    }
-
-    if (mode !== 'cloud') {
-      this.scanner = this.overrides.createScanner?.() ?? new LanScanner({ log: this.log });
-      this.scanner.start();
-    }
-
-    const wantedUuids = new Set();
-    let gap = 0;
-    for (const { entry, record, name, described } of plans) {
       const reachable = Boolean(record.localKey) && !record.sub && Object.values(described.dps).some((dp) => Number.isFinite(dp));
       if (mode === 'local' && (!reachable || described.cloudOnly)) {
-        this.log.warn(!record.localKey
+        this.#say(!record.localKey
           ? `[${name}] has no local key yet: open the plugin settings and bring your devices from the account.`
           : `[${name}] cannot be reached on the home network alone (it works through a hub or the cloud): choose "Local first, cloud as a fallback" in the settings to use it.`);
         continue;
       }
-      const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
-      wantedUuids.add(uuid);
-      let accessory = this.cached.get(uuid);
-      const fresh = !accessory;
-      if (fresh) {
-        accessory = new this.api.platformAccessory(name, uuid, this.#category(described.kind));
-      }
-      const last = addresses[entry.id] ?? {};
-      const local = mode !== 'cloud' && reachable ? new DeviceLink({
-        id: entry.id,
-        key: record.localKey,
-        host: entry.host || last.ip || null,
-        version: entry.version || last.version || null,
-        name,
-        scanner: this.scanner,
+      // What the device was when it was brought, without the values it had at that moment.
+      const { status, ...lasting } = record;
+      plans.set(entry.id, { entry, record, name, described, reachable, mark: JSON.stringify([entry, lasting]) });
+    }
+    return { mode, account, plans };
+  }
+
+  /** A warning about a device is said once, not at every change of the settings. */
+  #say(text) {
+    if (!this.said.has(text)) {
+      this.said.add(text);
+      this.log.warn(text);
+    }
+  }
+
+  /** Opens everything a plan asks for: the cloud when chosen, the listener, then each device. */
+  #begin({ mode, account, plans }) {
+    this.mode = mode;
+    this.addresses = readJson(this.paths.addresses) ?? {};
+    // The cloud, only when the owner chose it: as a fallback, or alone.
+    if (mode !== 'local') {
+      const wanted = [...plans.values()].map((p) => ({ id: p.entry.id, local: Object.keys(p.record.dpMap ?? {}).length > 0 && Object.values(p.record.dpMap).every((d) => d.local !== false) }));
+      this.hubMark = [...plans.keys()].sort().join();
+      this.hub = this.overrides.createHub?.(wanted) ?? new CloudHub({
+        cloud: new TuyaCloud(account, { onSession: (session) => { try { writeJson(this.paths.account, session); } catch { /* kept in memory */ } } }),
+        devices: wanted,
         log: this.log,
-        createDevice: this.overrides.createDevice,
-        refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
-      }) : null;
-      const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub });
-      const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
-      local?.on('address', (address) => this.#keepAddress(entry.id, address));
-      local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
-      // The settings page shows who is connected: told at once, not at the next minute.
-      link.on('online', () => this.#beat());
-      link.on('via', (via) => {
-        this.log.info(`[${name}] now reached ${via === 'cloud' ? 'through the cloud' : 'on the home network'}.`);
-        this.#beat();
       });
-      if (fresh) {
-        this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-      } else {
-        this.api.updatePlatformAccessories([accessory]);
-      }
-      this.devices.set(entry.id, { link, handler, accessory, entry });
+      this.hub.start().catch((err) => this.log.warn(`The cloud could not be reached (${err.message}); it is tried again by itself. Devices on the home network are not affected.`));
+    }
+    if (mode !== 'cloud') {
+      this.scanner = this.overrides.createScanner?.() ?? new LanScanner({ log: this.log });
+      this.scanner.start();
+    }
+    let gap = 0;
+    for (const plan of plans.values()) {
       // Opened one after another, so a small computer is not asked for everything at once.
-      const timer = setTimeout(() => link.start(), gap);
-      timer.unref?.();
-      this.timers.add(timer);
+      this.#open(plan, gap);
       gap += START_GAP_MS;
     }
+    this.#prune();
+    const how = mode === 'local' ? 'on the home network; control is local' : mode === 'hybrid' ? 'on the home network first, the cloud as a fallback' : 'through the cloud';
+    this.log.info(`${this.devices.size} device${this.devices.size === 1 ? '' : 's'} ${how}.`);
+  }
 
-    // Accessories of devices removed from the settings.
-    const stale = [...this.cached.values()].filter((a) => !wantedUuids.has(a.UUID));
+  /** One device: its accessory, its link, and the two paired. */
+  #open({ entry, record, name, described, reachable, mark }, gap = 0) {
+    const mode = this.mode;
+    const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
+    let accessory = this.cached.get(uuid);
+    const fresh = !accessory;
+    if (fresh) {
+      accessory = new this.api.platformAccessory(name, uuid, this.#category(described.kind));
+      this.cached.set(uuid, accessory);
+    }
+    const last = this.addresses[entry.id] ?? {};
+    const local = mode !== 'cloud' && reachable ? new DeviceLink({
+      id: entry.id,
+      key: record.localKey,
+      host: entry.host || last.ip || null,
+      version: entry.version || last.version || null,
+      name,
+      scanner: this.scanner,
+      log: this.log,
+      createDevice: this.overrides.createDevice,
+      refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
+    }) : null;
+    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub });
+    const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
+    local?.on('address', (address) => this.#keepAddress(entry.id, address));
+    local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
+    // The settings page shows who is connected: told at once, not at the next minute.
+    link.on('online', () => this.#beat());
+    link.on('via', (via) => {
+      this.log.info(`[${name}] now reached ${via === 'cloud' ? 'through the cloud' : 'on the home network'}.`);
+      this.#beat();
+    });
+    if (fresh) {
+      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+    } else {
+      this.api.updatePlatformAccessories([accessory]);
+    }
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      link.start();
+    }, gap);
+    timer.unref?.();
+    this.timers.add(timer);
+    this.devices.set(entry.id, { link, handler, accessory, entry, mark, timer });
+  }
+
+  #close(id) {
+    const device = this.devices.get(id);
+    if (!device) {
+      return;
+    }
+    clearTimeout(device.timer);
+    this.timers.delete(device.timer);
+    device.handler.stop();
+    device.link.removeAllListeners();
+    device.link.stop();
+    this.devices.delete(id);
+  }
+
+  /** Accessories of devices that are no longer in the settings leave Apple Home. */
+  #prune() {
+    const kept = new Set([...this.devices.values()].map((d) => d.accessory.UUID));
+    const stale = [...this.cached.values()].filter((a) => !kept.has(a.UUID));
     if (stale.length) {
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
       stale.forEach((a) => this.cached.delete(a.UUID));
     }
+  }
 
-    const how = mode === 'local' ? 'on the home network; control is local' : mode === 'hybrid' ? 'on the home network first, the cloud as a fallback' : 'through the cloud';
-    this.log.info(`${this.devices.size} device${this.devices.size === 1 ? '' : 's'} ${how}.`);
+  /**
+   * The settings changed while the bridge runs: only what changed is opened again. A device whose
+   * options are as before keeps its connection; a change of how devices are reached opens all anew.
+   * @param {object} config this platform's block as it is now in config.json
+   */
+  apply(config) {
+    if (this.stopping) {
+      return;
+    }
+    this.config = config ?? {};
+    const next = this.#plan();
+    const hubMark = [...next.plans.keys()].sort().join();
+    if (next.mode !== this.mode || (next.mode !== 'local' && hubMark !== this.hubMark)) {
+      this.log.info('The settings changed how the devices are reached: every device is opened again.');
+      for (const id of [...this.devices.keys()]) {
+        this.#close(id);
+      }
+      this.scanner?.stop();
+      this.hub?.stop();
+      this.scanner = null;
+      this.hub = null;
+      this.#begin(next);
+      this.#beat();
+      return;
+    }
+    let changed = 0;
+    for (const id of [...this.devices.keys()]) {
+      if (!next.plans.has(id)) {
+        this.#close(id);
+        changed += 1;
+      }
+    }
+    this.addresses = readJson(this.paths.addresses) ?? {};
+    for (const [id, plan] of next.plans) {
+      if (this.devices.get(id)?.mark !== plan.mark) {
+        this.#close(id);
+        this.#open(plan, changed * START_GAP_MS);
+        changed += 1;
+      }
+    }
+    this.#prune();
+    if (changed) {
+      this.log.info(`The settings changed: ${changed} device${changed === 1 ? '' : 's'} updated without a restart.`);
+    }
     this.#beat();
-    const beat = setInterval(() => this.#beat(), HEARTBEAT_MS);
-    beat.unref?.();
-    this.timers.add(beat);
+  }
+
+  /** Looks at config.json and at what was brought from the account; a change is applied by itself. */
+  #watch() {
+    const configPath = this.overrides.configPath ?? this.api.user.configPath?.();
+    if (!configPath || this.overrides.watch === false) {
+      return;
+    }
+    const mine = () => {
+      const all = readJson(configPath)?.platforms;
+      const blocks = (Array.isArray(all) ? all : []).filter((p) => p?.platform === PLATFORM_NAME);
+      return blocks.find((p) => p.name === this.config.name) ?? blocks[0] ?? null;
+    };
+    let seen = JSON.stringify(mine());
+    let wait = null;
+    this.onFile = () => {
+      clearTimeout(wait);
+      // A moment, so the page's two writes (the devices, then the settings) are read together.
+      wait = setTimeout(() => {
+        this.timers.delete(wait);
+        try {
+          const block = mine();
+          if (!block) {
+            return; // removed from the settings: Homebridge stops the plugin at its next start
+          }
+          seen = JSON.stringify(block);
+          this.apply(block);
+        } catch (err) {
+          this.log.warn(`The changed settings could not be applied (${err.message}); they are applied at the next restart.`);
+        }
+      }, 1500);
+      wait.unref?.();
+      this.timers.add(wait);
+    };
+    this.watched = [configPath, this.paths.devices];
+    for (const file of this.watched) {
+      fs.watchFile(file, { interval: 2000, persistent: false }, (now, before) => {
+        if (now.mtimeMs !== before.mtimeMs && (file !== configPath || JSON.stringify(mine()) !== seen)) {
+          this.onFile();
+        }
+      });
+    }
   }
 
   #category(kind) {
@@ -196,19 +336,22 @@ export class TuyaEasyPlatform {
       const online = all.filter(([, d]) => d.link.online).map(([id]) => id);
       const cloud = all.filter(([, d]) => d.link.online && d.link.via === 'cloud').map(([id]) => id);
       const problems = Object.fromEntries(all.filter(([, d]) => !d.link.online && d.link.problem).map(([id, d]) => [id, d.link.problem]));
-      writeJson(this.paths.running, { at: Date.now(), online, cloud, problems });
+      // "live" tells the settings page that this bridge applies changed settings by itself.
+      writeJson(this.paths.running, { at: Date.now(), live: true, online, cloud, problems });
     } catch { /* best effort */ }
   }
 
   stop() {
     this.stopping = true;
+    for (const file of this.watched) {
+      fs.unwatchFile(file);
+    }
     for (const timer of this.timers) {
       clearTimeout(timer);
       clearInterval(timer);
     }
-    for (const { link, handler } of this.devices.values()) {
-      handler.stop();
-      link.stop();
+    for (const id of [...this.devices.keys()]) {
+      this.#close(id);
     }
     this.scanner?.stop();
     this.hub?.stop();
