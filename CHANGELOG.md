@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.2.2
+
+Two cases left open by the review of 0.2.1.
+
+- **A stopped cloud stays stopped.** An answer from the cloud that arrived after a stop (unlinking the account while a request was on its way) could open a connection again. Each start is now a run of its own, and an answer for a run that is over opens nothing and changes nothing.
+- **Energy is told apart by the time on each report**, not by its amount alone. The same report arriving both ways (home and cloud) carries the same time and is counted once; two like amounts with different times are both counted. The total is the plugin's own sum: a close figure, not a meter's reading.
+
+**بالعربية**
+
+حالتان بقيتا بعد مراجعة 0.2.1.
+
+- **السحابة الموقوفة تبقى موقوفة.** كانت إجابة تصل من السحابة بعد الإيقاف (إلغاء ربط الحساب وطلب في الطريق) قد تفتح اتصالًا من جديد. صار كل بدء دورة مستقلة، وإجابة الدورة المنتهية لم تعد تفتح شيئًا أو تغيّر شيئًا.
+- **الطاقة تُميَّز بالوقت المكتوب على كل تقرير** وليس بكميته وحدها. التقرير نفسه إذا وصل من الطريقين (المحلي والسحابة) يحمل الوقت نفسه فيُحسب مرة، والكميتان المتشابهتان بوقتين مختلفين تُحسبان معًا. والمجموع تجمعه الإضافة: رقم قريب وليس قراءة عدّاد.
+
 ## 0.2.1
 
 Recovery from faults, after a review of 0.2.0, and more kinds added by hand.
@@ -9,9 +23,9 @@ Recovery from faults, after a review of 0.2.0, and more kinds added by hand.
 - **A bridge started without internet reaches the cloud by itself when it is back.** Before, a first failure stopped every further try until a restart.
 - **What the cloud says late no longer undoes what the home network said.** While a device is reached at home, the cloud is listened to only for what it alone knows.
 - **A colour change is always answered.** Hue and saturation leave as one command; before, the first of the two requests was left waiting.
-- **Unlinking the account stops the cloud at once**, and a session that is ending no longer writes the account back. An answer from the cloud that arrives after the stop opens no connection and changes nothing. Linking again takes effect without a restart.
+- **Unlinking the account stops the cloud at once**, and a session that is ending no longer writes the account back. Linking again takes effect without a restart.
 - **Live updates from the cloud** count only once every subscription was accepted; a refused one is tried again, and one renewal timer is kept instead of one per reconnection.
-- **Energy is counted once** when the same report arrives both ways while the link moves between home and cloud: the same amount with the same time stamped on it. Two like amounts with different times are both counted. The total is the plugin's own sum, close but not a meter's reading.
+- **Energy is counted once** when the same report arrives both ways while the link moves between home and cloud.
 - **More kinds can be added by hand** (for a device that is not in the account): a switch with 2, 3 or 4 buttons, and as a trial a white light (warm to cool), a colour light and a curtain. Any other kind is added from the account, which knows the device's real data points.
 - The README says where power readings show (Eve and similar apps, not Apple's Home app) and what the kWh total leaves out.
 
@@ -22,9 +36,9 @@ Recovery from faults, after a review of 0.2.0, and more kinds added by hand.
 - **الجسر الذي يبدأ دون إنترنت يصل إلى السحابة من نفسه حين يعود.** كان أول فشل يوقف كل محاولة لاحقة حتى إعادة التشغيل.
 - **ما تقوله السحابة متأخرًا لم يعد يُلغي ما قالته الشبكة المحلية.** ما دام الجهاز موصولًا محليًا، يُؤخذ من السحابة ما تعرفه هي وحدها فقط.
 - **تغيير اللون يُجاب دائمًا.** درجة اللون والتشبع يخرجان في أمر واحد، وكان أول الطلبين يبقى معلّقًا.
-- **إلغاء ربط الحساب يوقف السحابة فورًا**، والجلسة المنتهية لم تعد تعيد كتابة الحساب. والإجابة التي تصل من السحابة بعد الإيقاف لم تعد تفتح اتصالًا أو تغيّر شيئًا. وإعادة الربط تُطبَّق دون إعادة تشغيل.
+- **إلغاء ربط الحساب يوقف السحابة فورًا**، والجلسة المنتهية لم تعد تعيد كتابة الحساب. وإعادة الربط تُطبَّق دون إعادة تشغيل.
 - **التحديثات الحية من السحابة** تُعتمد بعد قبول كل الاشتراكات فقط، والمرفوض منها يُعاد، ويبقى مؤقت تجديد واحد بدل مؤقت لكل إعادة اتصال.
-- **الطاقة تُحسب مرة واحدة** حين يصل التقرير نفسه من الطريقين في أثناء انتقال الاتصال بين المحلي والسحابة: الكمية نفسها وعليها الوقت نفسه. والكميتان المتشابهتان بوقتين مختلفين تُحسبان معًا. والمجموع تجمعه الإضافة، فهو قريب وليس قراءة عدّاد.
+- **الطاقة تُحسب مرة واحدة** حين يصل التقرير نفسه من الطريقين في أثناء انتقال الاتصال بين المحلي والسحابة.
 - **أنواع أكثر تُضاف يدويًا** (لجهاز خارج الحساب): مفتاح بزرّين أو ثلاثة أو أربعة، وبصفة تجريبية إضاءة بيضاء (دافئة إلى باردة) وإضاءة ملونة وستارة. وأي نوع آخر يُضاف من الحساب، فهو يعرف نقاط بيانات الجهاز الحقيقية.
 - صفحة الإضافة توضح أين تظهر قراءات الطاقة (Eve وما يشبهه، وليس تطبيق المنزل من Apple) وما يخرج عن مجموع kWh.
 
