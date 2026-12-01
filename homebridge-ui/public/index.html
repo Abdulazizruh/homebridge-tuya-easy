@@ -100,6 +100,19 @@
     </div>
   </div>
 
+  <div class="te-card">
+    <details class="te-more">
+      <summary data-t="diagTitle"></summary>
+      <div class="te-muted mt-2" data-t="diagNote"></div>
+      <div class="te-row mt-2">
+        <button class="btn btn-outline-secondary" id="te-diag" data-t="diagMake"></button>
+        <button class="btn btn-outline-secondary" id="te-diag-copy" data-t="diagCopy" style="display:none"></button>
+        <a class="btn btn-outline-secondary" id="te-diag-save" data-t="diagSave" style="display:none" download="tuya-easy-report.json"></a>
+      </div>
+      <textarea class="form-control mt-2" id="te-diag-text" rows="8" readonly dir="ltr" spellcheck="false" style="display:none;font-family:monospace;font-size:12px"></textarea>
+    </details>
+  </div>
+
   <div class="te-card te-danger">
     <details class="te-more">
       <summary data-t="wipeTitle"></summary>
@@ -149,6 +162,11 @@
       manualKinds: 'Any other kind (air conditioner, fan, sensor…) is added from the account, which knows its data points.', add: 'Add',
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
+      diagTitle: 'A report for support', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
+      diagMake: 'Make the report', diagCopy: 'Copy', diagSave: 'Save as a file', copied: 'Copied.',
+      ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and sent through your account, like the Tuya app does. Not shown in Apple Home.', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
+      set_relay_status: 'When power returns', set_light_mode: 'Indicator light', set_child_lock: 'Child lock',
+      opt_power_off: 'Stay off', opt_power_on: 'Turn on', opt_last: 'As it was', opt_off: 'Off', opt_on: 'On', opt_memory: 'As it was', opt_relay: 'Follows the switch', opt_pos: 'Shows where the switch is', opt_none: 'Always off', opt_true: 'On', opt_false: 'Off', setDone: 'Set.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
@@ -190,6 +208,11 @@
       manualKinds: 'أي نوع آخر (مكيف، مروحة، حساس…) يُضاف من الحساب، فهو يعرف نقاط بياناته.', add: 'أضف',
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
+      diagTitle: 'تقرير للدعم', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
+      diagMake: 'أنشئ التقرير', diagCopy: 'نسخ', diagSave: 'احفظه ملفًا', copied: 'تم النسخ.',
+      ownSettings: 'إعدادات الجهاز نفسه', ownNote: 'تُحفظ في الجهاز نفسه وتُرسل عبر حسابك كما يفعل تطبيق Tuya، وليس مكانها تطبيق المنزل.', ownAsk: 'جارٍ سؤال الجهاز…', ownOff: 'الجهاز غير متصل في الحساب، فيتعذر تغيير إعداداته الآن.',
+      set_relay_status: 'عند عودة الكهرباء', set_light_mode: 'ضوء المؤشر', set_child_lock: 'قفل الأطفال',
+      opt_power_off: 'يبقى مطفأ', opt_power_on: 'يشتغل', opt_last: 'كما كان', opt_off: 'مطفأ', opt_on: 'مشتغل', opt_memory: 'كما كان', opt_relay: 'يتبع المفتاح', opt_pos: 'يدل على مكان المفتاح', opt_none: 'مطفأ دائمًا', opt_true: 'مفعّل', opt_false: 'معطّل', setDone: 'تم الضبط.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
@@ -412,6 +435,7 @@
             ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true : feats[p.key] !== false) ? 'checked' : ''}> <span style="flex:1">${p.type === 'readings' ? `${t('partReadings')}<div><strong>${t('readHas')}</strong> ${(p.kinds ?? []).map((k) => t(`rk_${k}`)).join(lang === 'ar' ? '، ' : ', ')}</div><div class="te-muted">${t('readNote')}</div>` : p.trial ? `${esc(partLabel(p))} <span class="te-pill te-warn">${t('trial')}</span><div class="te-muted">${t('inchNote')}</div>` : `<span class="te-row"><span dir="auto">${esc(entry.name ?? d.name)}</span><input type="text" class="form-control form-control-sm" style="max-width:150px" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}"></span>`}</span></label>`).join('')}<div class="te-muted">${t('labelNote')}</div></div>` : ''}
             ${d?.kind === 'cover' ? `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}> <span>${t('reversed')}</span></label>` : ''}
             ${d?.trial ? `<div class="te-alert-warn mt-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
+            ${d?.settings?.length && status.account?.linked ? `<div class="mt-2" id="te-o-own" data-id="${esc(entry.id)}"><strong>${t('ownSettings')}</strong><div class="te-muted">${t('ownNote')}</div><div class="te-muted mt-1" id="te-o-own-body">${t('ownAsk')}</div></div>` : ''}
             <details class="mt-2"><summary>${t('advanced')}</summary><div class="te-muted">${t('advNote')}</div>
               <div class="te-row mt-1"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" value="${esc(entry.host ?? '')}" style="max-width:190px">
               <select class="form-control" id="te-o-ver" style="max-width:120px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details>
@@ -427,6 +451,7 @@
     }
     const box = $('te-mine');
     box.innerHTML = html;
+    loadOwnSettings();
     box.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { removing = null; openDevice = openDevice === el.dataset.open ? null : el.dataset.open; renderMine(); }; });
     box.querySelectorAll('[data-rm]').forEach((el) => { el.onclick = () => { openDevice = null; removing = el.dataset.rm; renderMine(); }; });
     box.querySelectorAll('[data-no]').forEach((el) => { el.onclick = () => { openDevice = null; removing = null; renderMine(); }; });
@@ -506,6 +531,56 @@
       render();
     } catch (err) { homebridge.toast.error(errorText(err)); }
   };
+  // The device's own settings: asked for when its options open, sent one at a time when changed.
+  async function loadOwnSettings() {
+    const own = $('te-o-own');
+    if (!own) { return; }
+    const id = own.dataset.id;
+    const body = $('te-o-own-body');
+    const label = (key, raw) => (T[lang][key] ?? T.en[key] ?? raw);
+    try {
+      const got = await homebridge.request('/device-settings', { id });
+      if (!$('te-o-own') || $('te-o-own').dataset.id !== id) { return; }
+      if (got.online === false) { body.textContent = t('ownOff'); return; }
+      body.classList.remove('te-muted');
+      body.innerHTML = got.settings.map((s) => {
+        const options = s.type === 'bool' ? ['true', 'false'] : s.options;
+        return `<div class="te-row mt-1"><label style="min-width:150px;margin:0">${esc(label(`set_${s.code}`, s.code))}</label>
+          <select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" style="max-width:240px">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select></div>`;
+      }).join('');
+      body.querySelectorAll('[data-own]').forEach((el) => {
+        el.onchange = async () => {
+          el.disabled = true;
+          try {
+            await homebridge.request('/device-setting', { id, code: el.dataset.own, value: el.dataset.bool ? el.value === 'true' : el.value });
+            homebridge.toast.success(t('setDone'));
+          } catch (err) { homebridge.toast.error(errorText(err)); }
+          el.disabled = false;
+        };
+      });
+    } catch (err) {
+      if ($('te-o-own-body')) { $('te-o-own-body').textContent = errorText(err); }
+    }
+  }
+
+  $('te-diag').onclick = async () => {
+    try {
+      const { text } = await homebridge.request('/diagnose');
+      const box = $('te-diag-text');
+      box.value = text;
+      box.style.display = '';
+      $('te-diag-copy').style.display = '';
+      const save = $('te-diag-save');
+      save.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      save.style.display = '';
+    } catch (err) { homebridge.toast.error(errorText(err)); }
+  };
+  $('te-diag-copy').onclick = async () => {
+    const box = $('te-diag-text');
+    try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }
+    homebridge.toast.success(t('copied'));
+  };
+
   $('te-wipe').onclick = async () => {
     try {
       await homebridge.request('/wipe', { confirm: $('te-wipe-confirm').value.trim() });

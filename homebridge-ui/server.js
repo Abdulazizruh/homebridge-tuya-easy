@@ -5,6 +5,8 @@ import { describeDevice } from '../src/capabilities/index.js';
 import { rememberNames } from '../src/names.js';
 import { scanNetwork } from '../src/scan.js';
 import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
+import { settingsOf, settingValue } from '../src/deviceSettings.js';
+import { buildReport } from '../src/diagnostics.js';
 import { manualFields } from '../src/capabilities/templates.js';
 import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
 import { TuyaCloud, pollLink, startLink } from '../src/tuyaCloud.js';
@@ -76,6 +78,9 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/manual-add', (payload) => this.manualAdd(payload));
     this.onRequest('/remember-names', (payload) => ({ ok: Boolean(rememberNames(this.paths.names, payload?.devices ?? [])) }));
     this.onRequest('/wipe', (payload) => this.wipe(payload));
+    this.onRequest('/diagnose', () => this.diagnose());
+    this.onRequest('/device-settings', (payload) => this.deviceSettings(payload));
+    this.onRequest('/device-setting', (payload) => this.deviceSetting(payload));
     this.ready();
   }
 
@@ -105,6 +110,7 @@ class UiServer extends HomebridgePluginUiServer {
       cloudOnly: described.cloudOnly,
       reason: described.reason,
       guessed: described.guessed,
+      settings: record.source === 'account' || !record.source ? settingsOf(record).map((s) => s.code) : [],
       source: record.source ?? 'account',
       ip: seen?.ip ?? null,
       version: seen?.version ?? null,
@@ -255,6 +261,70 @@ class UiServer extends HomebridgePluginUiServer {
     ensureDir(this.paths.credentials);
     writeJson(this.paths.devices, { devices, savedAt: saved.savedAt ?? Date.now() });
     return this.status();
+  }
+
+  /** The report for support (see diagnostics.js): nothing in it opens or identifies a home. */
+  diagnose() {
+    let block = null;
+    try {
+      const all = JSON.parse(fs.readFileSync(this.homebridgeConfigPath, 'utf8')).platforms;
+      block = (Array.isArray(all) ? all : []).find((p) => p?.platform === 'TuyaEasy') ?? null;
+    } catch { /* the report says what it can */ }
+    const report = buildReport({
+      version: PLUGIN_VERSION,
+      node: process.version,
+      mode: block?.mode ?? null,
+      linked: Boolean(readJson(this.paths.account)),
+      records: Object.values(this.#records().devices ?? {}),
+      entries: Array.isArray(block?.devices) ? block.devices : [],
+      addresses: readJson(this.paths.addresses) ?? {},
+      running: readJson(this.paths.running),
+      bridgeRunning: bridgeRunning(this.paths),
+    });
+    return { text: JSON.stringify(report, null, 2) };
+  }
+
+  #cloud() {
+    const account = readJson(this.paths.account);
+    if (!account) {
+      throw Object.assign(new Error('Link your account first.'), { code: 'not_linked' });
+    }
+    const mark = `${account.uid ?? ''}:${account.linkedAt ?? ''}`;
+    return new TuyaCloud(account, { onSession: (session) => {
+      const now = readJson(this.paths.account);
+      if (now && `${now.uid ?? ''}:${now.linkedAt ?? ''}` === mark) {
+        writeJson(this.paths.account, session);
+      }
+    } });
+  }
+
+  /** A device's own settings and what each is set to now, asked from the account's cloud. */
+  async deviceSettings({ id } = {}) {
+    try {
+      const record = this.#records().devices?.[id];
+      const settings = settingsOf(record);
+      if (!settings.length) {
+        return { settings: [] };
+      }
+      const [now] = await this.#cloud().status([id]);
+      return { online: now?.online !== false, settings: settings.map((s) => ({ ...s, value: now?.status?.[s.code] ?? null })) };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  async deviceSetting({ id, code, value } = {}) {
+    try {
+      const record = this.#records().devices?.[id];
+      const send = settingValue(record, code, value);
+      if (send === undefined) {
+        throw Object.assign(new Error('This device does not have that setting.'), { code: 'bad_setting' });
+      }
+      await this.#cloud().commands(id, [{ code, value: send }]);
+      return { ok: true, code, value: send };
+    } catch (err) {
+      return this.fail(err);
+    }
   }
 
   wipe({ confirm } = {}) {

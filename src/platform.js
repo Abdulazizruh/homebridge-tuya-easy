@@ -13,6 +13,10 @@ import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './sto
 import { TuyaCloud } from './tuyaCloud.js';
 
 const START_GAP_MS = 300;
+/** A device found on the network that keeps refusing: its key is looked up again this often at most. */
+const KEY_CHECK_AFTER = 3;
+const KEY_CHECK_EVERY_MS = 6 * 60 * 60_000;
+const KEY_CHECK_GAP_MS = 10 * 60_000;
 const MODES = ['local', 'hybrid', 'cloud'];
 
 /**
@@ -25,7 +29,7 @@ export class TuyaEasyPlatform {
    * @param {import('homebridge').Logging} log
    * @param {import('homebridge').PlatformConfig} config
    * @param {import('homebridge').API} api
-   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, graceMs?: number, configPath?: string, watch?: boolean, needAccount?: boolean, holdMs?: number}} [overrides] test seam
+   * @param {{createScanner?: Function, createDevice?: Function, createHub?: Function, createCloud?: Function, graceMs?: number, configPath?: string, watch?: boolean, needAccount?: boolean, holdMs?: number}} [overrides] test seam
    */
   constructor(log, config, api, overrides = {}) {
     this.log = log;
@@ -40,6 +44,9 @@ export class TuyaEasyPlatform {
     this.hub = null;
     this.stopping = false;
     this.said = new Set();
+    this.keyChecked = new Map(); // deviceId -> when its key was last looked up again
+    this.keyCheckedAt = 0;
+    this.keyChecking = false;
     this.mode = 'local';
     this.addresses = {};
     this.watched = [];
@@ -193,6 +200,7 @@ export class TuyaEasyPlatform {
     const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
     local?.on('address', (address) => this.#keepAddress(entry.id, address));
     local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
+    local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
     // The settings page shows who is connected: told at once, not at the next minute.
     link.on('online', () => this.#beat());
     link.on('via', (via) => {
@@ -211,6 +219,57 @@ export class TuyaEasyPlatform {
     timer.unref?.();
     this.timers.add(timer);
     this.devices.set(entry.id, { link, handler, accessory, entry, mark, timer });
+  }
+
+  /**
+   * A device that was reset and paired again in the Tuya app has a new local key: it is heard on
+   * the network but no longer lets the plugin in. After a few refusals the key is looked up again
+   * in the linked account, by itself and seldom, and only the key is replaced when it changed.
+   */
+  async #keyCheck(id, name, record, { failures, problem }) {
+    const now = Date.now();
+    if (this.stopping || this.keyChecking || failures < KEY_CHECK_AFTER || !problem || problem.kind === 'unheard'
+      || (record.source ?? 'account') !== 'account'
+      || now - (this.keyChecked.get(id) ?? 0) < KEY_CHECK_EVERY_MS || now - this.keyCheckedAt < KEY_CHECK_GAP_MS) {
+      return;
+    }
+    const account = readJson(this.paths.account);
+    if (!account && !this.overrides.createCloud) {
+      return;
+    }
+    this.keyChecking = true;
+    this.keyChecked.set(id, now);
+    this.keyCheckedAt = now;
+    try {
+      const mark = this.#accountMark(account);
+      const cloud = this.overrides.createCloud?.(account) ?? new TuyaCloud(account, {
+        onSession: (session) => {
+          try {
+            if (this.#accountMark(readJson(this.paths.account)) === mark) {
+              writeJson(this.paths.account, session);
+            }
+          } catch { /* kept in memory */ }
+        },
+      });
+      const fresh = (await cloud.devices()).find((d) => d.id === id);
+      if (this.stopping || !fresh?.localKey) {
+        return;
+      }
+      const saved = readJson(this.paths.devices) ?? {};
+      const kept = saved.devices?.[id];
+      if (!kept || kept.localKey === fresh.localKey) {
+        this.log.debug?.(`[${name}] its local key in the account is the one already used.`);
+        return;
+      }
+      saved.devices[id] = { ...kept, localKey: fresh.localKey };
+      writeJson(this.paths.devices, saved);
+      this.log.info(`[${name}] its local key changed (the device was paired again in the Tuya app): the new key was brought from the account and the device is opened again.`);
+      this.apply(this.config);
+    } catch (err) {
+      this.log.debug?.(`[${name}] its key could not be looked up again: ${err.message}`);
+    } finally {
+      this.keyChecking = false;
+    }
   }
 
   #close(id) {

@@ -107,10 +107,18 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 <p align="center"><img src="assets/screenshots/other-ways.png" width="320" alt="Other ways to add a device: by hand, or from another Tuya plugin"></p>
 
+## The device's own settings
+
+Some settings live in the device itself and have no place in Apple Home: what a plug does when power returns, its indicator light, its child lock. When your account says a device has one, it shows in that device's **Options** with the device's own choices, and is sent through your account like the Tuya app does.
+
+## A report for support
+
+**A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
+
 ## Notes
 
 - The account link is the one Tuya offers to Home Assistant through its device-sharing service; this plugin uses it the same way. It is an unofficial project, not affiliated with Tuya.
-- A device's local key changes when the device is reset and paired again in the app. Press **Bring again** to fetch the new one.
+- A device's local key changes when the device is reset and paired again in the app. The plugin notices the refusals and fetches the new key from your account by itself; **Bring again** does the same at once.
 - Kinds of device marked **Trial** in the settings have not been confirmed on real devices yet; see the [changelog](CHANGELOG.md).
 
 ## Thanks

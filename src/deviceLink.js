@@ -166,6 +166,7 @@ export class DeviceLink extends EventEmitter {
     }
     const wait = this.retrySteps[Math.min(this.failures, this.retrySteps.length - 1)];
     this.failures += 1;
+    this.emit('trouble', { failures: this.failures, problem: this.problem });
     this.#schedule(wait);
   }
 

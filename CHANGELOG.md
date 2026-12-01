@@ -2,17 +2,23 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
-## 0.2.2
+## 0.3.0
 
-Two cases left open by the review of 0.2.1.
+Less to do by hand when something changes or goes wrong, and the two cases left open by the review of 0.2.1.
 
+- **A new local key is fetched by itself.** A device reset and paired again in the Tuya app gets a new key and stops letting the plugin in. After a few refusals the plugin looks the key up again in your linked account (at most once every six hours for a device) and opens the device with it. **Bring again** is no longer needed for that.
+- **The device's own settings, in its options**: what a plug does when power returns (stay off, turn on, as it was), its indicator light and its child lock. Shown only when your account says the device has the setting, with the device's own choices; sent through your account like the Tuya app does, and not added to Apple Home.
+- **A report for support**: one button makes a description of each device (kind, protocol, functions and data points, what the plugin uses and what it does not) to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
 - **A stopped cloud stays stopped.** An answer from the cloud that arrived after a stop (unlinking the account while a request was on its way) could open a connection again. Each start is now a run of its own, and an answer for a run that is over opens nothing and changes nothing.
 - **Energy is told apart by the time on each report**, not by its amount alone. The same report arriving both ways (home and cloud) carries the same time and is counted once; two like amounts with different times are both counted. The total is the plugin's own sum: a close figure, not a meter's reading.
 
 **بالعربية**
 
-حالتان بقيتا بعد مراجعة 0.2.1.
+عمل يدوي أقل حين يتغير شيء أو يتعطل، والحالتان الباقيتان من مراجعة 0.2.1.
 
+- **المفتاح المحلي الجديد يُجلب من نفسه.** الجهاز الذي يُعاد ضبطه وربطه في تطبيق Tuya يأخذ مفتاحًا جديدًا فيرفض الإضافة. بعد بضع محاولات مرفوضة تبحث الإضافة عن المفتاح من جديد في حسابك المرتبط (مرة كل ست ساعات على الأكثر للجهاز) وتفتح الجهاز به، فلا تحتاج **Bring again** لهذا.
+- **إعدادات الجهاز نفسه داخل خياراته**: ما يفعله المقبس عند عودة الكهرباء (يبقى مطفأ، يشتغل، كما كان)، وضوء المؤشر، وقفل الأطفال. تظهر فقط إذا ذكر حسابك أن الجهاز يدعمها وبخياراته هو، وتُرسل عبر حسابك كما يفعل تطبيق Tuya، ولا تُضاف إلى تطبيق المنزل.
+- **تقرير للدعم**: زر واحد ينشئ وصفًا لكل جهاز (نوعه، البروتوكول، وظائفه ونقاط بياناته، ما تستخدمه الإضافة وما تتركه) لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.
 - **السحابة الموقوفة تبقى موقوفة.** كانت إجابة تصل من السحابة بعد الإيقاف (إلغاء ربط الحساب وطلب في الطريق) قد تفتح اتصالًا من جديد. صار كل بدء دورة مستقلة، وإجابة الدورة المنتهية لم تعد تفتح شيئًا أو تغيّر شيئًا.
 - **الطاقة تُميَّز بالوقت المكتوب على كل تقرير** وليس بكميته وحدها. التقرير نفسه إذا وصل من الطريقين (المحلي والسحابة) يحمل الوقت نفسه فيُحسب مرة، والكميتان المتشابهتان بوقتين مختلفين تُحسبان معًا. والمجموع تجمعه الإضافة: رقم قريب وليس قراءة عدّاد.
 

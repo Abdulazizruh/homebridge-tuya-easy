@@ -193,3 +193,56 @@ test('an answer that arrives after the cloud was stopped opens nothing and chang
   assert.equal(hub.timers.size, 0);
   assert.equal(hub.ready, false);
 });
+
+test('a device paired again in the Tuya app gets its new local key from the account by itself', async () => {
+  let asked = 0;
+  const newKey = 'n'.repeat(16);
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], {
+    deviceOptions: { [records.plug.id]: { reachable: false } },
+    extra: { createCloud: () => ({ async devices() { asked += 1; return [{ ...records.plug, localKey: newKey }]; } }) },
+  });
+  // The old key is refused; the new one lets the plugin in.
+  const original = b.platform.overrides.createDevice;
+  b.platform.overrides.createDevice = (options) => new FakeTuya(options, { reachable: options.key === newKey });
+  void original;
+  await b.platform.start();
+  const link = () => b.platform.devices.get(records.plug.id).link;
+  link().local.retrySteps = [10, 10, 10, 10];
+  await waitFor(() => asked === 1, 8000);
+  await waitFor(() => readJson(b.paths.devices).devices[records.plug.id].localKey === newKey);
+  await waitFor(() => link().online && link().via === 'local', 8000);
+  assert.equal(asked, 1, 'looked up once, not at every refusal');
+  b.platform.stop();
+});
+
+test('a report for support holds what a device is, and nothing that opens or identifies a home', async () => {
+  const { buildReport } = await import('../src/diagnostics.js');
+  const secretKey = 'S3cretLocalKey!!';
+  const record = { ...records.plug, name: 'Private Bedroom Plug', room: 'Bedroom', localKey: secretKey, status: { switch_1: true, note: 'some private text' } };
+  const report = buildReport({ version: '0.0.0', node: 'v22', mode: 'hybrid', linked: true, records: [record], entries: [{ id: record.id, name: 'Private Bedroom Plug', host: '192.168.1.77' }],
+    addresses: { [record.id]: { ip: '192.168.1.77', version: '3.3' } }, running: { online: [], problems: { [record.id]: { kind: 'refused', ip: '192.168.1.77', version: '3.3', message: 'connect EHOSTUNREACH 192.168.1.77:6668' } } }, bridgeRunning: true });
+  const text = JSON.stringify(report);
+  for (const secret of [secretKey, record.id, 'Private Bedroom Plug', 'Bedroom', '192.168.1.77', 'some private text']) {
+    assert.ok(!text.includes(secret), `the report leaks ${secret}`);
+  }
+  const d = report.devices[0];
+  assert.equal(d.hasLocalKey, true);
+  assert.equal(d.protocol, '3.3');
+  assert.equal(d.category, records.plug.category);
+  assert.equal(d.shownAs.kind, 'outlet');
+  assert.deepEqual(d.lastValues, { switch_1: true, note: 'text(17)' });
+  assert.equal(d.problem.kind, 'refused');
+});
+
+test('a device\'s own settings are offered only when the account lists them, with its own choices', async () => {
+  const { settingsOf, settingValue } = await import('../src/deviceSettings.js');
+  const plug = { functions: { switch_1: { type: 'Boolean', values: '{}' }, relay_status: { type: 'Enum', values: '{"range":["power_off","power_on","last"]}' }, child_lock: { type: 'Boolean', values: '{}' } } };
+  assert.deepEqual(settingsOf(plug), [{ code: 'relay_status', type: 'choice', options: ['power_off', 'power_on', 'last'] }, { code: 'child_lock', type: 'bool', options: [] }]);
+  assert.equal(settingValue(plug, 'relay_status', 'last'), 'last');
+  assert.equal(settingValue(plug, 'relay_status', 'explode'), undefined);
+  assert.equal(settingValue(plug, 'child_lock', true), true);
+  assert.equal(settingValue(plug, 'child_lock', 'true'), undefined);
+  assert.equal(settingValue(plug, 'light_mode', 'relay'), undefined, 'not one of this device\'s functions');
+  assert.equal(settingValue(plug, 'switch_1', true), undefined, 'not a setting');
+  assert.deepEqual(settingsOf({ functions: {} }), []);
+});
