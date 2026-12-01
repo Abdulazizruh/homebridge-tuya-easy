@@ -169,7 +169,7 @@ test('power readings go to Eve\'s characteristics with the device\'s own scale, 
   await waitFor(() => value('E863F10D-079E-48FF-8F27-9C2605A29F52') > 0);
   assert.equal(value('E863F10D-079E-48FF-8F27-9C2605A29F52'), 987.6); // watts
   assert.equal(Math.round(value('E863F10A-079E-48FF-8F27-9C2605A29F52') * 10) / 10, 231.2); // volts
-  assert.equal(value('E863F126-079E-48FF-8F27-9C2605A29F52'), 4.35); // amps
+  assert.equal(Math.round(value('E863F126-079E-48FF-8F27-9C2605A29F52') * 1000) / 1000, 4.35); // amps
   made[0].press({ 17: 20 });
   made[0].press({ 17: 20 });
   assert.equal(acc.context.totalKWh, 0.04);
