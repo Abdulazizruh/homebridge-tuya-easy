@@ -50,6 +50,14 @@ function manualFromOther(entry) {
   return null;
 }
 
+/**
+ * The code to scan, as a drawing that scales with its box: without a view box it was cut off at the
+ * right and the bottom when shown smaller than it was drawn, and the app could not read it (0.1.0-beta.1).
+ */
+export function linkCodeSvg(text) {
+  return new QRCode({ content: text, padding: 4, width: 256, height: 256, ecl: 'M', join: true, container: 'svg-viewbox', xmlDeclaration: false }).svg();
+}
+
 class UiServer extends HomebridgePluginUiServer {
   constructor() {
     super();
@@ -120,7 +128,7 @@ class UiServer extends HomebridgePluginUiServer {
   async linkStart({ userCode } = {}) {
     try {
       const { token, qrText } = await startLink(userCode);
-      const svg = new QRCode({ content: qrText, padding: 2, width: 220, height: 220, ecl: 'M', join: true }).svg();
+      const svg = linkCodeSvg(qrText);
       return { token, svg };
     } catch (err) {
       return this.fail(err);

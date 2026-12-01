@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.1.0-beta.2
+
+The code to scan can now be read by the Tuya app. Nothing to set, and your settings are kept.
+
+- **The code to scan was cut off** at its right and bottom edges on the settings page, so the Tuya and Smart Life apps could not read it. It is now drawn whole, larger, with a white margin around it.
+
+**بالعربية**
+
+صار تطبيق Tuya يقرأ رمز المسح. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **كان رمز المسح مقطوعًا** من حافتيه اليمنى والسفلى في صفحة الإعدادات، فتعذّرت قراءته على تطبيقي Tuya و Smart Life. يُرسم الآن كاملًا وبحجم أكبر وحوله هامش أبيض.
+
 ## 0.1.0-beta.1
 
 The first trial release: link your Tuya or Smart Life account once by scanning a code, and your plugs, switches and dimmers are in Apple Home with local control.
