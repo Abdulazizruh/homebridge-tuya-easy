@@ -11,12 +11,19 @@
  */
 import { EventEmitter } from 'node:events';
 
+/**
+ * A device that can be reached at home is given this long to answer there before the cloud is
+ * said to carry it: a start, or a link dropped for a moment, does not show as a move to the cloud.
+ * Commands do not wait: one sent meanwhile goes through the cloud at once.
+ */
+export const CLOUD_HOLD_MS = 5000;
+
 export class DeviceChannel extends EventEmitter {
   /**
    * @param {{id: string, name?: string, mode?: 'local'|'hybrid'|'cloud', dps: Record<string, number|null>,
-   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null}} options
+   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null, holdMs?: number}} options
    */
-  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null }) {
+  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null, holdMs = CLOUD_HOLD_MS }) {
     super();
     this.id = id;
     this.name = name;
@@ -29,6 +36,9 @@ export class DeviceChannel extends EventEmitter {
     this.online = false;
     this.via = null; // 'local' | 'cloud' | null
     this.started = false;
+    this.holdMs = holdMs;
+    this.holdTimer = null;
+    this.holdUntil = 0;
 
     this.onLocalState = (state, changed) => this.#take(this.#codes(changed));
     this.onLocalReport = (dps) => this.emit('report', this.#codes(dps));
@@ -78,6 +88,8 @@ export class DeviceChannel extends EventEmitter {
 
   stop() {
     this.started = false;
+    clearTimeout(this.holdTimer);
+    this.holdUntil = 0;
     if (this.local) {
       this.local.off('state', this.onLocalState);
       this.local.off('report', this.onLocalReport);
@@ -123,7 +135,21 @@ export class DeviceChannel extends EventEmitter {
 
   #reach() {
     const local = Boolean(this.started && this.local?.online);
-    const via = local ? 'local' : this.#cloudUp() ? 'cloud' : null;
+    const candidate = local ? 'local' : this.#cloudUp() ? 'cloud' : null;
+    let via = candidate;
+    clearTimeout(this.holdTimer);
+    if (candidate === 'cloud' && this.local && this.via !== 'cloud' && this.holdMs > 0) {
+      const now = Date.now();
+      this.holdUntil ||= now + this.holdMs;
+      if (now < this.holdUntil) {
+        this.holdTimer = setTimeout(() => this.#reach(), this.holdUntil - now + 5);
+        this.holdTimer.unref?.();
+        via = this.via; // as it was, until the home network has had its moment
+      }
+    }
+    if (via === candidate) {
+      this.holdUntil = 0;
+    }
     const online = via !== null;
     const moved = via !== this.via;
     this.via = via;

@@ -173,7 +173,7 @@ export class TuyaEasyPlatform {
       createDevice: this.overrides.createDevice,
       refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
     }) : null;
-    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub });
+    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs });
     const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
     local?.on('address', (address) => this.#keepAddress(entry.id, address));
     local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));

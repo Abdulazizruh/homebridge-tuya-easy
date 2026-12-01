@@ -15,6 +15,7 @@ function boot(devices, { mode = 'local', seen = {}, hub = null, deviceOptions = 
     createDevice: (options) => { const d = new FakeTuya(options, deviceOptions[options.id] ?? {}); made.push(d); return d; },
     createHub: hub ? () => hub : undefined,
     graceMs: 40,
+    holdMs: 15,
   });
   return { api, platform, made };
 }
@@ -158,4 +159,28 @@ test('in local-only mode the cloud is never used', async () => {
   assert.equal(b.platform.hub, null);
   assert.equal(b.platform.devices.get(records.plug.id).link.hub, null);
   b.platform.stop();
+});
+
+test('local first: a link at home that drops for a moment is not said to have moved to the cloud', async () => {
+  const { DeviceChannel } = await import('../src/channel.js');
+  const { EventEmitter } = await import('node:events');
+  const local = Object.assign(new EventEmitter(), { online: false, start() {}, stop() {} });
+  const hub = new FakeHub({ dev1: true });
+  hub.up();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'hybrid', dps: { switch_1: 1 }, local, hub, holdMs: 80 });
+  const moves = [];
+  channel.on('via', (via) => moves.push(via));
+  channel.start();
+  assert.equal(channel.online, false, 'the home network is given its moment first');
+  local.online = true; local.emit('online', true);
+  assert.equal(channel.via, 'local');
+  local.online = false; local.emit('online', false);
+  assert.equal(channel.via, 'local', 'a drop is not shown at once');
+  local.online = true; local.emit('online', true);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.deepEqual(moves, []);
+  local.online = false; local.emit('online', false);
+  await waitFor(() => channel.via === 'cloud');
+  assert.deepEqual(moves, ['cloud']);
+  channel.stop();
 });

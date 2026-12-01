@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.2.0
+
+The first stable version. Everything in the 0.2 trial versions, tried in a real home: local control, the cloud as a fallback, cloud only, and settings that take effect without a restart.
+
+- **No developer account and nothing typed per device**: link your Tuya or Smart Life account once by scanning a code; names, rooms and local keys come by themselves.
+- **Three ways to reach your devices**, changed at any time without a restart: local only, local first with the cloud as a fallback, or the cloud only.
+- **Plugs, sockets with a USB port, switches and dimmers** are covered. Every other kind (lights with colour, air conditioners, fans, curtains, sensors and more) is marked **Trial** in the settings until it is confirmed on real devices.
+- **A link at home that drops for a moment is no longer written as a move to the cloud.** With the cloud as a fallback, a device is given five seconds to answer at home before the cloud is said to carry it; a command sent meanwhile still goes through the cloud at once. The log at start is one line a device, not two.
+
+**بالعربية**
+
+أول نسخة مستقرة. فيها كل ما في نسخ 0.2 التجريبية بعد تجربته في بيت حقيقي: التحكم المحلي، والسحابة بديلًا، والسحابة وحدها، وإعدادات تُطبَّق دون إعادة تشغيل.
+
+- **بدون حساب مطور وبدون إدخال لكل جهاز**: تربط حسابك في Tuya أو Smart Life مرة واحدة بمسح رمز، وتأتي الأسماء والغرف والمفاتيح المحلية من نفسها.
+- **ثلاث طرق للوصول إلى أجهزتك** تغيّرها متى شئت دون إعادة تشغيل: محلي فقط، أو محلي أولًا والسحابة بديل، أو السحابة وحدها.
+- **المقابس، والمقابس التي فيها منفذ USB، والمفاتيح والمخفّتات** مدعومة. وكل نوع آخر (الإضاءة الملونة، والمكيفات، والمراوح، والستائر، والحساسات وغيرها) عليه وسم **«تجريبي»** في الإعدادات حتى يتأكد على أجهزة حقيقية.
+- **انقطاع الاتصال المحلي للحظة لم يعد يُكتب انتقالًا إلى السحابة.** مع السحابة بديلًا يُمهل الجهاز خمس ثوانٍ ليجيب محليًا قبل أن يُذكر أنه عبر السحابة، والأمر الذي يُرسل في أثنائها يمر عبر السحابة فورًا. وسجل البدء سطر واحد لكل جهاز بدل سطرين.
+
 ## 0.2.0-beta.2
 
 Settings take effect without restarting the bridge.

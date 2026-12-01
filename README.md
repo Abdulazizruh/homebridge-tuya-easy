@@ -3,7 +3,7 @@
 # homebridge-tuya-easy
 
 <p align="center">
-<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy/beta"></a>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy"></a>
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
 <br>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
@@ -110,7 +110,7 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 - The account link is the one Tuya offers to Home Assistant through its device-sharing service; this plugin uses it the same way. It is an unofficial project, not affiliated with Tuya.
 - A device's local key changes when the device is reset and paired again in the app. Press **Bring again** to fetch the new one.
-- These are trial (beta) releases; see the [changelog](CHANGELOG.md).
+- Kinds of device marked **Trial** in the settings have not been confirmed on real devices yet; see the [changelog](CHANGELOG.md).
 
 ## Thanks
 

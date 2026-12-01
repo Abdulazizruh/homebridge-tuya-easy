@@ -7,7 +7,7 @@
 </div>
 
 <p align="center">
-<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy/beta"></a>
+<a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy"></a>
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
 <br>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
@@ -116,7 +116,7 @@
 
 - ربط الحساب هو الربط الذي تتيحه Tuya لـ Home Assistant عبر خدمة مشاركة الأجهزة، وتستخدمه هذه الإضافة بالطريقة نفسها. المشروع غير رسمي وغير تابع لـ Tuya.
 - يتغيّر المفتاح المحلي إذا أُعيد ضبط الجهاز وربطه بالتطبيق. اضغط **اجلب من جديد** لجلب المفتاح الجديد.
-- هذه إصدارات تجريبية؛ راجع [سجل التغييرات](CHANGELOG.md).
+- الأنواع التي عليها وسم **«تجريبي»** في الإعدادات لم تتأكد على أجهزة حقيقية بعد؛ راجع [سجل التغييرات](CHANGELOG.md).
 
 ## الترخيص
 
