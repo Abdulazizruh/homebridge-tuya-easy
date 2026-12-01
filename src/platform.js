@@ -90,6 +90,7 @@ export class TuyaEasyPlatform {
         scanner: this.scanner,
         log: this.log,
         createDevice: this.overrides.createDevice,
+        refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
       });
       const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
       link.on('address', (address) => this.#keepAddress(entry.id, address));

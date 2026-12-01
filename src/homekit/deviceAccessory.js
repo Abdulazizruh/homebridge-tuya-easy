@@ -6,6 +6,7 @@
  * so a voice command reaches one device. A name changed in Apple Home is kept: names are written
  * only when a part is first created, or when the name in the settings changes.
  */
+import { eveCharacteristics } from './eve.js';
 import { inchingState, inchingWith, levelToPercent, partName, percentToLevel } from '../capabilities/index.js';
 
 /** A link lost for less than this is not shown; after it the device shows "No Response". */
@@ -37,9 +38,17 @@ export class DeviceAccessory {
 
     const hidden = entry.features ?? {};
     // A trial part is shown only when ticked in the settings; the others unless unticked.
-    this.parts = described.parts.filter((part) => (part.trial ? hidden[part.key] === true : hidden[part.key] !== false));
+    // A label typed in the settings replaces the part's own; an empty one leaves the device's name alone.
+    const labels = entry.labels ?? {};
+    this.parts = described.parts.filter((part) => (part.trial ? hidden[part.key] === true : hidden[part.key] !== false))
+      .map((part) => (part.key in labels ? { ...part, label: String(labels[part.key] ?? '').trim() || null } : part));
     this.record = record;
-    const renamed = accessory.context.settingsName !== undefined && accessory.context.settingsName !== this.name;
+    // Names are written when a part is created and when its name in the settings changes (the
+    // device's name or the part's label); a name changed in Apple Home is otherwise kept.
+    const shownBefore = accessory.context.shown ?? {};
+    const shownNow = {};
+    this.readings = this.parts.find((p) => p.type === 'readings')?.readings ?? null;
+    this.parts = this.parts.filter((p) => p.type !== 'readings');
     const keep = new Set(this.parts.map((p) => p.key));
     for (const service of [...accessory.services]) {
       if (service.subtype && !keep.has(service.subtype)) {
@@ -53,13 +62,14 @@ export class DeviceAccessory {
       const type = part.type === 'light' ? Service.Lightbulb : asOutlet ? Service.Outlet : Service.Switch;
       let service = accessory.getServiceById(type, part.key);
       const shown = partName(this.name, part);
+      shownNow[part.key] = shown;
       if (!service) {
         service = accessory.addService(type, shown, part.key);
         if (type === Service.Outlet) {
           service.setCharacteristic(Characteristic.OutletInUse, true);
         }
         this.#name(service, shown);
-      } else if (renamed) {
+      } else if (shownBefore[part.key] !== shown) {
         this.#name(service, shown);
       }
       this.services.set(part.key, service);
@@ -79,14 +89,53 @@ export class DeviceAccessory {
       }
       this.services.set(part.key, service);
     }
-    accessory.context.settingsName = this.name;
+    accessory.context.shown = shownNow;
+    this.#readingsSetup();
     accessory.context.deviceId = record.id;
 
     this.onState = () => this.#show();
     this.onOnline = (online) => this.#reach(online);
+    this.onReport = (dps) => this.#energy(dps);
+    link.on('report', this.onReport);
     link.on('state', this.onState);
     link.on('online', this.onOnline);
     this.#reach(link.online);
+  }
+
+  /** Power readings for apps that understand Eve's characteristics, on the device's first part. */
+  #readingsSetup() {
+    const eve = eveCharacteristics(this.api.hap);
+    const host = this.services.get(this.parts[0]?.key);
+    const kinds = [['power', eve.Consumption], ['voltage', eve.Voltage], ['current', eve.ElectricCurrent], ['energy', eve.TotalConsumption]];
+    this.readingChars = [];
+    for (const service of this.services.values()) {
+      for (const [name, kind] of kinds) {
+        const wanted = service === host && Boolean(this.readings?.[name]);
+        if (wanted && !service.testCharacteristic(kind)) {
+          service.addOptionalCharacteristic(kind);
+        } else if (!wanted && service.testCharacteristic(kind)) {
+          service.removeCharacteristic(service.getCharacteristic(kind));
+        }
+        if (wanted) {
+          const characteristic = service.getCharacteristic(kind);
+          this.readingChars.push([name, characteristic]);
+          if (name === 'energy') {
+            characteristic.updateValue(this.accessory.context.totalKWh ?? 0);
+          }
+        }
+      }
+    }
+  }
+
+  /** Energy arrives as amounts used since the last report: added up here and kept with the accessory. */
+  #energy(dps) {
+    const r = this.readings?.energy;
+    const amount = r ? Number(dps[String(r.dp)]) : NaN;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return;
+    }
+    this.accessory.context.totalKWh = Math.round(((this.accessory.context.totalKWh ?? 0) + amount / r.divide) * 1000) / 1000;
+    this.readingChars.find(([name]) => name === 'energy')?.[1].updateValue(this.accessory.context.totalKWh);
   }
 
   #name(service, shown) {
@@ -142,6 +191,12 @@ export class DeviceAccessory {
       return;
     }
     const { Characteristic } = this;
+    for (const [name, characteristic] of this.readingChars ?? []) {
+      const value = Number(this.link.state[String(this.readings[name].dp)]);
+      if (name !== 'energy' && Number.isFinite(value)) {
+        characteristic.updateValue(Math.max(0, Math.round((value / this.readings[name].divide) * 1000) / 1000));
+      }
+    }
     for (const part of this.parts) {
       const service = this.services.get(part.key);
       if (part.type === 'inching') {
@@ -196,6 +251,7 @@ export class DeviceAccessory {
   stop() {
     clearTimeout(this.graceTimer);
     this.link.off('state', this.onState);
+    this.link.off('report', this.onReport);
     this.link.off('online', this.onOnline);
   }
 }

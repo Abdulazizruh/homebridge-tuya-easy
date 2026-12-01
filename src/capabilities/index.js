@@ -120,24 +120,38 @@ export function describeDevice(record) {
   // What simply switches on and off.
   const outlet = OUTLET_KINDS.has(record?.category);
   const switches = codes.filter((c) => !used.has(c) && /^switch(?:_\d+|_usb\d+|_led(?:_\d)?)?$/.test(c) && (typeOf(record, c) ?? 'Boolean') === 'Boolean');
-  const plain = switches.filter((c) => !/usb/.test(c));
-  const usb = switches.filter((c) => /usb/.test(c));
+  // A USB port is known by its code, or by the name the account gives the function ("USB 1").
+  const isUsb = (c) => /usb/i.test(c) || /usb/i.test(`${record.functions?.[c]?.name ?? ''} ${record.functions?.[c]?.desc ?? ''}`);
+  const plain = switches.filter((c) => !isUsb(c));
+  const usb = switches.filter(isUsb);
   for (const code of switches) {
     const dp = take(code);
     if (dp === null) {
       continue;
     }
-    const isUsb = /usb/.test(code);
     const n = /(\d+)$/.exec(code)?.[1];
-    const group = isUsb ? usb : plain;
     let label = null;
     if (switches.length > 1 || parts.length) {
-      label = isUsb ? (group.length > 1 ? `USB ${n}` : 'USB') : (group.length > 1 ? `Switch ${n ?? ''}`.trim() : (/led/.test(code) ? 'Light' : 'Switch'));
+      if (isUsb(code)) {
+        label = usb.length > 1 ? `USB ${usb.indexOf(code) + 1}` : 'USB';
+      } else if (/led/.test(code)) {
+        label = 'Light';
+      } else if (plain.length > 1) {
+        label = `Switch ${n ?? plain.indexOf(code) + 1}`;
+      } else {
+        // The one socket beside its USB ports carries the device's own name.
+        label = usb.length && !parts.length ? null : 'Switch';
+      }
     }
     // Several switches in one device are outlets whatever its kind: Apple Home opens them on round
     // buttons, like a power strip.
     const type = /led/.test(code) ? 'light' : (outlet || switches.length > 1 ? 'outlet' : 'switch');
     parts.push({ key: code, type, label, code, dp });
+  }
+  // One light needs no number: alone it carries the device's name, beside other parts it is "Light".
+  const lights = parts.filter((p) => p.type === 'light' && p.bright);
+  if (lights.length === 1) {
+    lights[0].label = parts.length > 1 ? 'Light' : null;
   }
   // The labels with a number keep the device's own order.
   parts.sort((a, b) => (a.type === 'light' && a.bright ? 0 : 1) - (b.type === 'light' && b.bright ? 0 : 1) || a.dp - b.dp);
@@ -151,6 +165,18 @@ export function describeDevice(record) {
     if (Number.isFinite(dp)) {
       parts.push({ key: 'inching', type: 'inching', label: 'Auto Off', code: 'switch_inching', dp, trial: true });
     }
+  }
+  // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.
+  const readings = {};
+  for (const [name, code, usualScale, extra] of [['power', 'cur_power', 1, 1], ['voltage', 'cur_voltage', 1, 1], ['current', 'cur_current', 0, 1000], ['energy', 'add_ele', 3, 1]]) {
+    const dp = record.dpMap?.[code]?.dp;
+    if (Number.isFinite(dp)) {
+      const scale = Number(parseValues(record.statusRange?.[code]?.values).scale);
+      readings[name] = { code, dp, divide: (10 ** (Number.isFinite(scale) ? scale : usualScale)) * extra };
+    }
+  }
+  if (parts.length && Object.keys(readings).length) {
+    parts.push({ key: 'readings', type: 'readings', label: 'Power readings', readings });
   }
   let reason = null;
   if (!parts.length) {

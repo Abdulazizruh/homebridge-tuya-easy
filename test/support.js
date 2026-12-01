@@ -112,7 +112,7 @@ export const records = {
   plug: {
     id: 'plug0000000000000001', name: 'Kitchen Boiler', localKey: '0123456789abcdef', category: 'cz', productName: 'Smart Plug', sub: false,
     functions: { switch_1: { type: 'Boolean', values: '{}' }, countdown_1: { type: 'Integer', values: '{"min":0,"max":86400}' } },
-    statusRange: { switch_1: { type: 'Boolean', values: '{}' }, cur_power: { type: 'Integer', values: '{}' } },
+    statusRange: { switch_1: { type: 'Boolean', values: '{}' }, cur_power: { type: 'Integer', values: '{"unit":"W","min":0,"max":50000,"scale":1,"step":1}' } },
     dpMap: { switch_1: { dp: 1, local: true }, countdown_1: { dp: 9, local: true }, cur_power: { dp: 19, local: true } },
     status: { switch_1: false },
   },

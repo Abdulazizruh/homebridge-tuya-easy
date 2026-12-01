@@ -8,6 +8,10 @@ A device that does not connect now says why, in the log and on the settings page
 
 - **The reason a device is not reachable is shown**: it has not announced itself on the network Homebridge is on, or it was found at an address and the connection failed (with the device's own answer), or the device closed the connection. The same sentence is in the log line that says "No Response".
 - **The settings page shows who is connected at once**, instead of up to a minute later.
+- **A socket with a USB port is named as you would say it**: the socket carries the device's own name and the port adds "USB" ("Kitchen Toaster" and "Kitchen Toaster USB"). A USB port is now also recognised by the name the account gives it, after "Bring again".
+- **Power readings (optional, on by default where the device reports them)**: watts, volts, amps and energy used, read locally about every 10 seconds and shown in the Eve app and other HomeKit apps that read them. Apple's Home app does not display power figures. Energy used is counted from when the option is on.
+- **A dimmer shows its own name**, without "Light 1" added after it.
+- **Each part can be given its own word** in the device's options, for a device the account does not describe well: type "USB" beside the part, or leave the box empty for the part that carries the device's name alone.
 
 **بالعربية**
 
@@ -15,6 +19,10 @@ A device that does not connect now says why, in the log and on the settings page
 
 - **يظهر سبب تعذر الوصول إلى الجهاز**: لم يعلن عن نفسه على الشبكة التي عليها Homebridge، أو وُجد على عنوان وفشل الاتصال (مع ردّ الجهاز نفسه)، أو أغلق الجهاز الاتصال. والجملة نفسها تظهر في سطر السجل الذي يقول «No Response».
 - **صفحة الإعدادات تعرض المتصل من الأجهزة فورًا** بدل الانتظار حتى دقيقة.
+- **المقبس الذي فيه منفذ USB يُسمّى كما تنطقه**: المقبس يحمل اسم الجهاز نفسه والمنفذ يضيف «USB» («Kitchen Toaster» و«Kitchen Toaster USB»). ويُتعرَّف على منفذ USB الآن أيضًا من الاسم الذي يعطيه الحساب له، بعد «اجلب من جديد».
+- **قراءات الكهرباء (اختيارية، ومفعّلة تلقائيًا في الجهاز الذي يرسلها)**: الواط والفولت والأمبير والاستهلاك، تُقرأ محليًا كل 10 ثوانٍ تقريبًا وتظهر في تطبيق Eve وتطبيقات HomeKit الأخرى التي تقرؤها. تطبيق المنزل من Apple يخلو من عرض أرقام الكهرباء. يبدأ عدّ الاستهلاك من لحظة تفعيل الخيار.
+- **المخفّت يظهر باسمه وحده**، دون إضافة «Light 1» بعده.
+- **يمكن إعطاء كل جزء كلمته** من خيارات الجهاز، للجهاز الذي يصفه الحساب وصفًا ناقصًا: اكتب «USB» بجانب الجزء، أو اترك الخانة فارغة للجزء الذي يحمل اسم الجهاز وحده.
 
 ## 0.1.0-beta.2
 

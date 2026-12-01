@@ -243,7 +243,7 @@ export class TuyaCloud {
       try {
         const spec = (await this.get(`/v1.1/m/life/${item.id}/specifications`)).result ?? {};
         for (const f of spec.functions ?? []) {
-          record.functions[f.code] = { type: f.type, values: f.values };
+          record.functions[f.code] = { type: f.type, values: f.values, name: f.name ?? null, desc: f.desc ?? null };
         }
         for (const s of spec.status ?? []) {
           record.statusRange[s.code] = { type: s.type, values: s.values };

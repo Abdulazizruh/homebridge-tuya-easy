@@ -30,7 +30,7 @@ test('each configured device becomes one accessory, named exactly as typed', asy
   assert.deepEqual(api.registered.map((r) => r.accessory.displayName), ['Kitchen Boiler', 'Kitchen Toaster']);
   assert.ok(api.registered.every((r) => r.plugin === 'homebridge-tuya-easy' && r.platform === 'TuyaEasy'));
   const toaster = api.registered[1].accessory;
-  assert.deepEqual(toaster.services.filter((s) => s.subtype).map((s) => s.displayName), ['Kitchen Toaster Switch', 'Kitchen Toaster USB']);
+  assert.deepEqual(toaster.services.filter((s) => s.subtype).map((s) => s.displayName), ['Kitchen Toaster', 'Kitchen Toaster USB']);
   platform.stop();
 });
 
@@ -140,4 +140,47 @@ test('deleting the data removes this plugin\'s folder and nothing beside it', ()
   fs.mkdirSync(path.join(storage, 'other-plugin'));
   assert.deepEqual(wipePluginData(storage), ['tuya-easy']);
   assert.deepEqual(fs.readdirSync(storage).sort(), ['config.json', 'other-plugin']);
+});
+
+test('a word typed for a part replaces its label; an empty one leaves the device\'s name alone', async () => {
+  const two = { ...records.toaster, id: 'plug0000000000000006', functions: { switch_1: { type: 'Boolean' }, switch_2: { type: 'Boolean' } }, dpMap: { switch_1: { dp: 1, local: true }, switch_2: { dp: 2, local: true } } };
+  records.two = two;
+  const { api, platform } = boot([{ id: two.id, name: 'Kitchen Toaster', labels: { switch_1: '', switch_2: 'USB' } }], { seen: heard(two) });
+  await platform.start();
+  const acc = api.registered[0].accessory;
+  assert.deepEqual(acc.services.filter((s) => s.subtype).map((s) => s.displayName), ['Kitchen Toaster', 'Kitchen Toaster USB']);
+  assert.deepEqual(acc.context.shown, { switch_1: 'Kitchen Toaster', switch_2: 'Kitchen Toaster USB' });
+  platform.stop();
+  delete records.two;
+});
+
+test('power readings go to Eve\'s characteristics with the device\'s own scale, and energy is added up', async () => {
+  const meter = { ...records.plug, id: 'plug0000000000000007',
+    statusRange: { ...records.plug.statusRange, cur_voltage: { type: 'Integer', values: '{"scale":1}' }, cur_current: { type: 'Integer', values: '{"scale":0}' }, add_ele: { type: 'Integer', values: '{"scale":3}' } },
+    dpMap: { ...records.plug.dpMap, cur_voltage: { dp: 20, local: true }, cur_current: { dp: 18, local: true }, add_ele: { dp: 17, local: true } } };
+  records.meter = meter;
+  const { api, platform, made } = boot([{ id: meter.id, name: 'Boiler' }], { seen: heard(meter), deviceOptions: { [meter.id]: { dps: { 1: true, 18: 4350, 19: 9876, 20: 2312 } } } });
+  await platform.start();
+  await waitFor(() => made[0]?.connected);
+  assert.equal(made[0].options.issueRefreshOnPing, true);
+  const acc = api.registered[0].accessory;
+  const outlet = acc.getServiceById(api.hap.Service.Outlet, 'switch_1');
+  const value = (uuid) => outlet.characteristics.find((c) => c.UUID === uuid).value;
+  await waitFor(() => value('E863F10D-079E-48FF-8F27-9C2605A29F52') > 0);
+  assert.equal(value('E863F10D-079E-48FF-8F27-9C2605A29F52'), 987.6); // watts
+  assert.equal(Math.round(value('E863F10A-079E-48FF-8F27-9C2605A29F52') * 10) / 10, 231.2); // volts
+  assert.equal(value('E863F126-079E-48FF-8F27-9C2605A29F52'), 4.35); // amps
+  made[0].press({ 17: 20 });
+  made[0].press({ 17: 20 });
+  assert.equal(acc.context.totalKWh, 0.04);
+  platform.stop();
+
+  // Unticked: no readings on the tile, and the device is not asked for them.
+  const off = boot([{ id: meter.id, name: 'Boiler', features: { readings: false } }], { seen: heard(meter) });
+  await off.platform.start();
+  await waitFor(() => off.made[0]?.connected);
+  assert.equal(off.made[0].options.issueRefreshOnPing, false);
+  assert.equal(off.api.registered[0].accessory.getServiceById(off.api.hap.Service.Outlet, 'switch_1').characteristics.some((c) => c.UUID.startsWith('E863F10')), false);
+  off.platform.stop();
+  delete records.meter;
 });

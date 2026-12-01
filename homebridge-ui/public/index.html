@@ -146,7 +146,9 @@
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
-      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.',
+      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.', labelPh: 'name alone', partReadings: 'Power readings: watts, volts, amps and energy used', hasReadings: 'power readings',
+      readNote: 'Shown in the Eve app and other HomeKit apps that read them; Apple\'s Home app does not display power figures. Energy used is counted from when this is switched on.',
+      labelNote: 'The word after the device\'s name for each part (for example USB). Leave it empty for the part that carries the device\'s name alone.',
       whyUnheard: 'This device has not announced itself on the network Homebridge is on. If it is on another network (a guest or IoT network), open Options and type its IP address under Advanced.',
       whyRefused: 'Found at {ip} (protocol {v}), but the connection failed:', whyDropped: 'The connection at {ip} (protocol {v}) was closed by the device.', guess: 'Usual data points assumed',
     },
@@ -181,7 +183,9 @@
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
-      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.',
+      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء: الواط والفولت والأمبير والاستهلاك', hasReadings: 'قراءات الكهرباء',
+      readNote: 'تظهر في تطبيق Eve وتطبيقات HomeKit الأخرى التي تقرؤها؛ تطبيق المنزل من Apple يخلو من عرض أرقام الكهرباء. يبدأ عدّ الاستهلاك من لحظة تفعيل هذا الخيار.',
+      labelNote: 'الكلمة التي تأتي بعد اسم الجهاز لكل جزء (مثل USB). اتركها فارغة للجزء الذي يحمل اسم الجهاز وحده.',
       whyUnheard: 'لم يعلن هذا الجهاز عن نفسه على الشبكة التي عليها Homebridge. إذا كان على شبكة أخرى (شبكة ضيوف أو شبكة IoT) فافتح «خيارات» واكتب عنوان IP له تحت «متقدم».',
       whyRefused: 'وُجد على {ip} (البروتوكول {v})، لكن الاتصال فشل:', whyDropped: 'أغلق الجهاز الاتصال على {ip} (البروتوكول {v}).', guess: 'اعتُمدت نقاط البيانات المعتادة',
     },
@@ -340,7 +344,7 @@
       html += usable.map((d) => `<div class="te-found">
         <input type="checkbox" data-pick="${esc(d.id)}" ${picks.get(d.id).use ? 'checked' : ''} aria-label="${esc(d.name)}">
         <div class="te-grow"><input type="text" class="form-control form-control-sm" data-pname="${esc(d.id)}" value="${esc(picks.get(d.id).name)}" dir="auto">
-          <div class="te-muted">${kindOf(d)}${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}${d.parts.filter((p) => !p.trial).length > 1 ? ` · ${d.parts.filter((p) => !p.trial).map((p) => esc(partLabel(p))).join(lang === 'ar' ? '، ' : ', ')}` : ''}${d.guessed ? ` · ${t('guess')}` : ''}</div></div>
+          <div class="te-muted">${kindOf(d)}${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}${d.parts.filter((p) => !p.trial && p.type !== 'readings').length > 1 ? ` · ${d.parts.filter((p) => !p.trial && p.type !== 'readings').map((p) => esc(partLabel(p))).join(lang === 'ar' ? '، ' : ', ')}` : ''}${d.parts.some((p) => p.type === 'readings') ? ` · ${t('hasReadings')}` : ''}${d.guessed ? ` · ${t('guess')}` : ''}</div></div>
         <div>${statusPill(d)}</div></div>`).join('');
       if (usable.some((d) => !d.ip)) { html += `<div class="te-muted mt-1">${t('missingNote')}</div>`; }
       html += `<div class="mt-2"><button class="btn btn-primary" id="te-add-btn">${t('addTicked')}</button></div>`;
@@ -396,7 +400,7 @@
           const feats = entry.features ?? {};
           body = `<div class="te-inline">
             <label class="mb-1">${t('name')}</label><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto">
-            ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true : feats[p.key] !== false) ? 'checked' : ''}> <span>${esc(partLabel(p))}${p.trial ? ` <span class="te-pill te-warn">${t('trial')}</span><div class="te-muted">${t('inchNote')}</div>` : ''}</span></label>`).join('')}</div>` : ''}
+            ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true : feats[p.key] !== false) ? 'checked' : ''}> <span style="flex:1">${p.type === 'readings' ? `${t('partReadings')}<div class="te-muted">${t('readNote')}</div>` : p.trial ? `${esc(partLabel(p))} <span class="te-pill te-warn">${t('trial')}</span><div class="te-muted">${t('inchNote')}</div>` : `<span class="te-row"><span dir="auto">${esc(entry.name ?? d.name)}</span><input type="text" class="form-control form-control-sm" style="max-width:150px" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}"></span>`}</span></label>`).join('')}<div class="te-muted">${t('labelNote')}</div></div>` : ''}
             <details class="mt-2"><summary>${t('advanced')}</summary><div class="te-muted">${t('advNote')}</div>
               <div class="te-row mt-1"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" value="${esc(entry.host ?? '')}" style="max-width:190px">
               <select class="form-control" id="te-o-ver" style="max-width:120px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details>
@@ -427,6 +431,9 @@
       const features = {};
       box.querySelectorAll('[data-part]').forEach((c) => { if (c.dataset.trial) { if (c.checked) { features[c.dataset.part] = true; } } else if (!c.checked) { features[c.dataset.part] = false; } });
       if (Object.keys(features).length) { entry.features = features; } else { delete entry.features; }
+      const labels = {};
+      box.querySelectorAll('[data-label]').forEach((c) => { const v = c.value.trim(); if (v !== c.dataset.default) { labels[c.dataset.label] = v; } });
+      if (Object.keys(labels).length) { entry.labels = labels; } else { delete entry.labels; }
       const host = $('te-o-host').value.trim();
       const version = $('te-o-ver').value;
       if (host) { entry.host = host; } else { delete entry.host; }

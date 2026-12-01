@@ -7,14 +7,16 @@ test('a plug is one outlet on the data point the account gave', () => {
   const d = describeDevice(records.plug);
   assert.equal(d.kind, 'outlet');
   assert.equal(d.supported, true);
-  assert.deepEqual(d.parts.map((p) => [p.key, p.type, p.dp, p.label]), [['switch_1', 'outlet', 1, null]]);
+  assert.deepEqual(d.parts.filter((p) => p.type !== 'readings').map((p) => [p.key, p.type, p.dp, p.label]), [['switch_1', 'outlet', 1, null]]);
+  // It also reports its power: a reading, with the scale the account gave (tenths of a watt here).
+  assert.deepEqual(d.parts.find((p) => p.type === 'readings').readings, { power: { code: 'cur_power', dp: 19, divide: 10 } });
   assert.equal(partName('Kitchen Boiler', d.parts[0]), 'Kitchen Boiler');
 });
 
 test('a socket with a USB port is two parts, each named after the device', () => {
   const d = describeDevice(records.toaster);
   assert.deepEqual(d.parts.map((p) => [p.key, p.dp, partName('Kitchen Toaster', p)]), [
-    ['switch_1', 1, 'Kitchen Toaster Switch'],
+    ['switch_1', 1, 'Kitchen Toaster'],
     ['switch_usb1', 7, 'Kitchen Toaster USB'],
   ]);
 });
@@ -23,6 +25,8 @@ test('a dimmer is a light with its level and range', () => {
   const d = describeDevice(records.dimmer);
   assert.equal(d.kind, 'light');
   assert.equal(d.parts.length, 1);
+  // The one light carries the device's name alone: no "Light 1" after it.
+  assert.equal(partName('Down Light', d.parts[0]), 'Down Light');
   assert.deepEqual(d.parts[0].bright, { code: 'bright_value_1', dp: 2, min: 10, max: 1000 });
   assert.equal(d.parts[0].dp, 1);
   assert.equal(levelToPercent(350, d.parts[0].bright), 35);
@@ -54,4 +58,16 @@ test('several switches in one device are round buttons (outlets) whatever its ki
   const d = describeDevice({ ...records.toaster, category: 'kg' });
   assert.deepEqual(d.parts.map((p) => p.type), ['outlet', 'outlet']);
   assert.equal(describeDevice({ ...records.plug, category: 'kg' }).parts[0].type, 'switch');
+});
+
+test('a USB port the account names but codes as a plain switch is still a USB port', () => {
+  const d = describeDevice({ ...records.toaster,
+    functions: { switch_1: { type: 'Boolean', name: 'Switch 1' }, switch_2: { type: 'Boolean', name: 'USB 1' } },
+    dpMap: { switch_1: { dp: 1, local: true }, switch_2: { dp: 2, local: true } } });
+  assert.deepEqual(d.parts.map((p) => [p.key, p.label]), [['switch_1', null], ['switch_2', 'USB']]);
+});
+
+test('two plain switches with nothing to tell them apart are numbered', () => {
+  const d = describeDevice({ ...records.toaster, functions: { switch_1: { type: 'Boolean' }, switch_2: { type: 'Boolean' } }, dpMap: { switch_1: { dp: 1, local: true }, switch_2: { dp: 2, local: true } } });
+  assert.deepEqual(d.parts.map((p) => p.label), ['Switch 1', 'Switch 2']);
 });

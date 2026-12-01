@@ -17,7 +17,7 @@ export class DeviceLink extends EventEmitter {
    * @param {{id: string, key: string, host?: string|null, version?: string|null, name?: string,
    *   scanner?: import('./scan.js').LanScanner|null, log?: object, createDevice?: Function, retrySteps?: number[]}} options
    */
-  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS }) {
+  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS, refresh = false }) {
     super();
     this.id = id;
     this.key = key;
@@ -28,6 +28,8 @@ export class DeviceLink extends EventEmitter {
     this.log = log;
     this.createDevice = createDevice ?? ((options) => new TuyAPI(options));
     this.retrySteps = retrySteps;
+    /** Ask the device for fresh power readings with every keep-alive (about every 10 s). */
+    this.refresh = refresh;
     this.state = {}; // data point -> last value
     this.online = false;
     this.address = null; // {ip, version} in use now
@@ -114,7 +116,7 @@ export class DeviceLink extends EventEmitter {
     this.#close();
     let dev;
     try {
-      dev = this.createDevice({ id: this.id, key: this.key, ip: target.ip, version: target.version, issueGetOnConnect: true });
+      dev = this.createDevice({ id: this.id, key: this.key, ip: target.ip, version: target.version, issueGetOnConnect: true, issueRefreshOnConnect: this.refresh, issueRefreshOnPing: this.refresh });
     } catch (err) {
       this.opening = false;
       this.emit('fault', err);
@@ -169,6 +171,8 @@ export class DeviceLink extends EventEmitter {
     if (this.device !== dev || !data || typeof data !== 'object' || !data.dps || typeof data.dps !== 'object') {
       return;
     }
+    // Every report as the device sent it: an amount of energy used may repeat the same figure.
+    this.emit('report', data.dps);
     const changed = {};
     for (const [dp, value] of Object.entries(data.dps)) {
       if (this.state[dp] !== value) {
