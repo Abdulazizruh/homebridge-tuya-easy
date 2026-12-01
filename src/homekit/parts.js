@@ -33,6 +33,7 @@ export function serviceType(hap, part, parts) {
     case 'garage': return Service.GarageDoorOpener;
     case 'purifier': return Service.AirPurifier;
     case 'filter': return Service.FilterMaintenance;
+    case 'timer': return Service.LightSensor;
     case 'humidifier': return Service.HumidifierDehumidifier;
     case 'valve': return Service.Valve;
     case 'battery': return Service.Battery;
@@ -244,6 +245,28 @@ export function wirePart(ctx, part, service) {
       if (part.lock) {
         bind(C.LockPhysicalControls, () => (read(part.lock, false) === true ? 1 : 0), (v) => send({ [part.lock]: v === 1 }));
       }
+      break;
+    }
+
+    case 'timer': {
+      // Minutes left on the device's own timer, as the sensor's figure (Apple Home writes "lux"
+      // after it). Counted down here from what the device last said, so it moves between reports.
+      let seen = null;
+      let at = Date.now();
+      const minutes = () => {
+        const raw = Number(read(part.code, 0));
+        if (raw !== seen) {
+          seen = raw;
+          at = Date.now();
+        }
+        const left = Number.isFinite(raw) ? raw / part.divide - (Date.now() - at) / 1000 : 0;
+        return left > 0 ? Math.max(1, Math.ceil(left / 60)) : 0.0001; // the least a light sensor can say
+      };
+      bind(C.CurrentAmbientLightLevel, minutes);
+      const show = shows.at(-1);
+      const tick = setInterval(() => { try { show(); } catch { /* not reachable now */ } }, 15_000);
+      tick.unref?.();
+      cleanups.push(() => clearInterval(tick));
       break;
     }
 

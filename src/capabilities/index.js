@@ -329,6 +329,20 @@ export function describeDevice(record) {
     dps.switch_inching = record.dpMap.switch_inching.dp;
     parts.push({ key: 'inching', type: 'inching', label: 'Auto Off', code: 'switch_inching', dp: dps.switch_inching, trial: true });
   }
+  // The device's own timer, as a number in Apple Home. Apple gives a plug no place for time left,
+  // so it is offered (a trial, unticked) as a light sensor whose figure is the minutes left.
+  for (const part of [...parts]) {
+    const m = (part.type === 'outlet' || part.type === 'switch') && /^switch((?:_(?:\d+|usb\d+))?)$/.exec(part.code ?? '');
+    const code = m ? `countdown${m[1]}` : null;
+    const v = code ? spec(code) : null;
+    const dp = code ? record?.dpMap?.[code]?.dp : null;
+    if (!code || functions[code]?.type !== 'Integer' || !['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) || !Number.isFinite(dp)) {
+      continue;
+    }
+    dps[code] = dp;
+    const scale = Number(v.scale);
+    parts.push({ key: `timer${m[1]}`, type: 'timer', label: part.label ? `${part.label} Timer` : 'Timer', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
+  }
   // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.
   const readings = {};
   for (const [name, code, usualScale, extra] of [['power', 'cur_power', 1, 1], ['voltage', 'cur_voltage', 1, 1], ['current', 'cur_current', 0, 1000], ['energy', 'add_ele', 3, 1]]) {

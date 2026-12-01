@@ -7,7 +7,9 @@ test('a plug is one outlet on the data point the account gave', () => {
   const d = describeDevice(records.plug);
   assert.equal(d.kind, 'outlet');
   assert.equal(d.supported, true);
-  assert.deepEqual(d.parts.filter((p) => p.type !== 'readings').map((p) => [p.key, p.type, p.dp, p.label]), [['switch_1', 'outlet', 1, null]]);
+  assert.deepEqual(d.parts.filter((p) => p.type !== 'readings' && p.type !== 'timer').map((p) => [p.key, p.type, p.dp, p.label]), [['switch_1', 'outlet', 1, null]]);
+  // Its own timer is offered too, unticked: the time left as a number in Apple Home.
+  assert.deepEqual(d.parts.filter((p) => p.type === 'timer').map((p) => [p.key, p.dp, p.trial]), [['timer_1', 9, true]]);
   // It also reports its power: a reading, with the scale the account gave (tenths of a watt here).
   assert.deepEqual(d.parts.find((p) => p.type === 'readings').readings, { power: { code: 'cur_power', dp: 19, divide: 10 } });
   assert.equal(partName('Kitchen Boiler', d.parts[0]), 'Kitchen Boiler');

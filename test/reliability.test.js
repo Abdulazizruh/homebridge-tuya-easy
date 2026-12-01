@@ -342,3 +342,31 @@ test('a key lookup the account did not answer is asked again soon, not after the
   assert.equal(asked, answered, 'once answered, the long wait holds');
   b.platform.stop();
 });
+
+test('the time left on a plug\'s timer can show in Apple Home as a number: minutes, on a light sensor, only when ticked', async () => {
+  const timed = { ...records.plug, id: 'plug0000000000000009',
+    functions: { ...records.plug.functions, countdown_1: { type: 'Integer', values: '{"unit":"s","min":0,"max":86400,"scale":0,"step":1}' } },
+    dpMap: { ...records.plug.dpMap, countdown_1: { dp: 9, local: true } } };
+  const { describeDevice } = await import('../src/capabilities/index.js');
+  const part = describeDevice(timed).parts.find((p) => p.type === 'timer');
+  assert.deepEqual([part.key, part.code, part.dp, part.trial], ['timer_1', 'countdown_1', 9, true]);
+
+  const { Service, Characteristic } = makeApi().hap;
+  records.timed = timed;
+  const off = boot([{ id: timed.id, name: 'Boiler' }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 0 } } } });
+  const on = boot([{ id: timed.id, name: 'Boiler', features: { timer_1: true } }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 540 } } } });
+  delete records.timed;
+  await off.platform.start();
+  assert.equal(off.api.registered[0].accessory.services.some((s) => s.UUID === Service.LightSensor.UUID), false, 'not shown unless ticked');
+  off.platform.stop();
+
+  await on.platform.start();
+  await waitFor(() => on.made[0]?.connected);
+  const sensor = on.api.registered[0].accessory.services.find((s) => s.UUID === Service.LightSensor.UUID);
+  assert.equal(sensor.displayName, 'Boiler Timer');
+  const level = sensor.getCharacteristic(Characteristic.CurrentAmbientLightLevel);
+  await waitFor(() => level.value === 9);
+  on.made[0].emit('data', { dps: { 9: 0 } }, 8);
+  await waitFor(() => level.value === 0.0001, 4000);
+  on.platform.stop();
+});

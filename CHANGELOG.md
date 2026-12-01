@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.2
+
+- **The time left on a plug's timer, in Apple Home (trial, your choice).** Apple gives a plug no place for time left, so it is offered as a light sensor beside the plug: its figure is the minutes left ("12 lux" reads as 12 minutes; the word is Apple's). Tick it in the device's options; it counts down between the device's reports, and can start an automation ("when it falls under 1"). The timer itself is still set in the device's own settings.
+- The settings page: more room between the "Advanced" line and the Save button, which was pressed by mistake.
+
+**بالعربية**
+
+- **الوقت الباقي على مؤقت المقبس داخل تطبيق المنزل (تجريبي، باختيارك).** Apple لم تجعل للمقبس خانة للوقت الباقي، فيُعرض حساسَ إضاءة بجانب المقبس رقمه هو الدقائق الباقية («12 lux» تعني 12 دقيقة، والكلمة من Apple). تحدّده من خيارات الجهاز، ويتناقص بين تقارير الجهاز، ويصلح لبدء أتمتة («عند نزوله عن 1»). والمؤقت نفسه يُضبط من إعدادات الجهاز كما هو.
+- صفحة الإعدادات: مسافة أوسع بين سطر «Advanced» وزر الحفظ الذي كان يُضغط بالخطأ.
+
 ## 0.3.1
 
 Cases found in two reviews of 0.3.0.
