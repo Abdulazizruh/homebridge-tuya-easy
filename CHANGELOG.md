@@ -4,17 +4,25 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 0.3.1
 
-Two cases found in a review of 0.3.0.
+Cases found in two reviews of 0.3.0.
 
 - **A key lookup the account did not answer is asked again within minutes.** Before, a lookup that failed for lack of internet still counted, and the device waited six hours for the next one. Only an answer from the account starts the long wait now.
 - **A setting the device did not take is not left on the page.** When changing one of the device's own settings fails, the page says so and reads the setting again, so it shows what the device really holds.
+- **A timer in the device's own numbers.** Its scale, its step and the least and most it accepts are applied when the timer is set and read; before, seconds were sent as they were.
+- **The auto-off time, each switch apart.** A device with several switches shows one line for each; changing one no longer changes the others.
+- **The time left counts down on the page**, and is read from the device again when it ends.
+- **A filter's life is shown only when the device calls it a percent** (or gives no unit and counts to 100). A life in days with a scale under 100 was taken for a percent.
 
 **بالعربية**
 
-حالتان ظهرتا في مراجعة 0.3.0.
+حالات ظهرت في مراجعتين لـ 0.3.0.
 
 - **البحث عن المفتاح الذي لم يجب عنه الحساب يُعاد خلال دقائق.** كان البحث الفاشل لانقطاع الإنترنت يُحسب، فينتظر الجهاز ست ساعات للبحث التالي. الآن يبدأ الانتظار الطويل بعد إجابة الحساب فقط.
 - **الإعداد الذي لم يقبله الجهاز لا يبقى في الصفحة.** حين يفشل تغيير أحد إعدادات الجهاز تذكر الصفحة ذلك وتقرأ الإعداد من جديد، فتعرض ما في الجهاز فعلًا.
+- **المؤقت بأرقام الجهاز نفسه.** معامل القياس والخطوة وأقل قيمة وأكثرها تُطبَّق عند ضبط المؤقت وقراءته، وكانت الثواني تُرسل كما هي.
+- **مدة الإطفاء التلقائي لكل مفتاح على حدة.** الجهاز الذي فيه أكثر من مفتاح يعرض سطرًا لكل واحد، وتغيير أحدها لم يعد يغيّر الباقي.
+- **الوقت الباقي يتناقص في الصفحة**، ويُقرأ من الجهاز من جديد عند انتهائه.
+- **عمر الفلتر يظهر فقط إذا سمّاه الجهاز نسبة مئوية** (أو كان بلا وحدة ويعدّ حتى 100). كان العمر بالأيام بمقياس أقل من 100 يُحسب نسبة.
 
 ## 0.3.0
 

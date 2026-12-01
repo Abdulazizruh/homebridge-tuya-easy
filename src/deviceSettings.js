@@ -7,9 +7,11 @@
  *
  * Kinds: 'bool', 'choice' (one of the device's own named values), 'timer' (seconds until the
  * switch changes over; the value read back is what is left), 'inching' (the auto-off time), and
- * 'info' (read only: time left on a timer the device counts in its own unit).
+ * 'info' (read only: time left on a timer the device counts in its own unit). A timer is given
+ * to the page in whole seconds and sent in the device's own number (its scale and step); the
+ * auto-off time is kept for each switch apart.
  */
-import { inchingSeconds, inchingState, inchingWithSeconds } from './capabilities/index.js';
+import { inchingChannels, inchingWithSeconds } from './capabilities/index.js';
 
 export const SETTING_CODES = ['relay_status', 'light_mode', 'child_lock', 'countdown_set'];
 const TIMER = /^countdown(?:_(?:\d+|usb\d+))?$/;
@@ -44,7 +46,13 @@ export function settingsOf(record) {
       if (!['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase())) {
         continue;
       }
-      out.push({ code, type: 'timer', min: 0, max: Number.isFinite(v.max) ? v.max : 86400, unit: String(v.unit ?? 's') });
+      // In the device's own numbers: its scale (a value of 1200 with scale 1 is 120 seconds), its
+      // step, and the least and the most it accepts. The page works in whole seconds.
+      const scale = Number.isFinite(Number(v.scale)) ? Number(v.scale) : 0;
+      const step = Number(v.step) > 0 ? Number(v.step) : 1;
+      const max = Number.isFinite(Number(v.max)) ? Number(v.max) : 86400 * 10 ** scale;
+      const min = Number.isFinite(Number(v.min)) ? Number(v.min) : 0;
+      out.push({ code, type: 'timer', scale, step, min, max, minSeconds: Math.max(1, Math.ceil(Math.max(min, step) / 10 ** scale)), maxSeconds: Math.floor(max / 10 ** scale) });
     }
   }
   if (record?.statusRange?.[LEFT] || functions[LEFT]) {
@@ -59,7 +67,10 @@ export function settingsOf(record) {
 /** What a setting is at now, in the form the page shows. */
 export function settingShown(setting, raw) {
   if (setting.type === 'inching') {
-    return { on: inchingState(raw), seconds: inchingSeconds(raw) };
+    return inchingChannels(raw);
+  }
+  if (setting.type === 'timer') {
+    return Number.isFinite(Number(raw)) && raw !== null && raw !== '' ? Math.round(Number(raw) / 10 ** setting.scale) : null;
   }
   return raw ?? null;
 }
@@ -80,14 +91,27 @@ export function settingValue(record, code, value, now = null) {
       return setting.options.includes(String(value)) ? String(value) : undefined;
     case 'timer': {
       const seconds = Math.round(Number(value));
-      return typeof value !== 'boolean' && value !== null && value !== '' && Number.isFinite(seconds) && seconds >= 0 && seconds <= setting.max ? seconds : undefined;
+      if (typeof value === 'boolean' || value === null || value === '' || !Number.isFinite(seconds) || seconds < 0) {
+        return undefined;
+      }
+      if (seconds === 0) {
+        return 0; // stops the timer
+      }
+      if (seconds > setting.maxSeconds) {
+        return undefined;
+      }
+      // Seconds → the device's number, on its step; refused when that leaves what it accepts.
+      const raw = Math.round((seconds * 10 ** setting.scale) / setting.step) * setting.step;
+      return raw >= Math.max(setting.min, setting.step) && raw <= setting.max ? raw : undefined;
     }
     case 'inching': {
-      const seconds = Math.round(Number(value));
+      // One switch at a time: {channel, seconds}. The other switches keep their own time.
+      const seconds = Math.round(Number(value?.seconds));
+      const channel = Number(value?.channel ?? 0);
       if (!Number.isFinite(seconds) || seconds < setting.min || seconds > setting.max) {
         return undefined;
       }
-      return inchingWithSeconds(now, seconds) ?? undefined;
+      return inchingWithSeconds(now, seconds, channel) ?? undefined;
     }
     default:
       return undefined;

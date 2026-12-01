@@ -249,7 +249,7 @@ test('a device\'s own settings are offered only when the account lists them, wit
 
 test('a plug\'s timer and auto-off time: seconds within what the device accepts, the auto-off changed in place', async () => {
   const { settingsOf, settingValue, settingShown } = await import('../src/deviceSettings.js');
-  const { inchingSeconds, inchingState } = await import('../src/capabilities/index.js');
+  const { inchingChannels } = await import('../src/capabilities/index.js');
   const plug = { functions: {
     switch_1: { type: 'Boolean', values: '{}' },
     countdown_1: { type: 'Integer', values: '{"unit":"s","min":0,"max":86400,"scale":0,"step":1}' },
@@ -262,14 +262,25 @@ test('a plug\'s timer and auto-off time: seconds within what the device accepts,
   assert.equal(settingValue(plug, 'countdown_1', 0), 0, 'zero stops the timer');
   assert.equal(settingValue(plug, 'countdown_1', 90000), undefined);
   assert.equal(settingValue(plug, 'countdown_1', ''), undefined);
-  // Auto-off: one switch, turned on, 5 seconds → 30 seconds, the on bit kept.
-  const now = Buffer.from([1, 0, 5]).toString('base64');
-  assert.deepEqual(settingShown({ type: 'inching' }, now), { on: true, seconds: 5 });
-  const next = settingValue(plug, 'switch_inching', 30, now);
-  assert.equal(inchingSeconds(next), 30);
-  assert.equal(inchingState(next), true);
-  assert.equal(settingValue(plug, 'switch_inching', 30, null), undefined, 'not changed when it cannot be read');
-  assert.equal(settingValue(plug, 'switch_inching', 0, now), undefined);
+
+  // The device's own numbers: a scale, a step, a least value.
+  const scaled = { functions: { countdown_1: { type: 'Integer', values: '{"unit":"s","min":100,"max":36000,"scale":1,"step":50}' } } };
+  const timer = settingsOf(scaled)[0];
+  assert.equal(settingValue(scaled, 'countdown_1', 120), 1200, '120 seconds in a device that counts tenths');
+  assert.equal(settingValue(scaled, 'countdown_1', 123), 1250, 'brought onto the device\'s step');
+  assert.equal(settingValue(scaled, 'countdown_1', 5), undefined, 'under the least it accepts');
+  assert.equal(settingValue(scaled, 'countdown_1', 3601), undefined, 'over the most it accepts');
+  assert.equal(settingShown(timer, 1200), 120, 'and read back in seconds');
+  assert.deepEqual([timer.minSeconds, timer.maxSeconds], [10, 3600]);
+
+  // Auto-off: each switch has its own time; changing one leaves the other alone.
+  const now = Buffer.from([1, 0, 5, 0, 0, 60]).toString('base64');
+  assert.deepEqual(settingShown({ type: 'inching' }, now), [{ on: true, seconds: 5 }, { on: false, seconds: 60 }]);
+  const next = settingValue(plug, 'switch_inching', { channel: 1, seconds: 30 }, now);
+  assert.deepEqual(inchingChannels(next), [{ on: true, seconds: 5 }, { on: false, seconds: 30 }]);
+  assert.equal(settingValue(plug, 'switch_inching', { channel: 2, seconds: 30 }, now), undefined, 'a switch the device does not have');
+  assert.equal(settingValue(plug, 'switch_inching', { channel: 0, seconds: 30 }, null), undefined, 'not changed when it cannot be read');
+  assert.equal(settingValue(plug, 'switch_inching', { channel: 0, seconds: 0 }, now), undefined);
 });
 
 test('an air purifier: child lock in Apple Home, and the filter\'s life when the device gives it as a percent', async () => {
@@ -284,6 +295,11 @@ test('an air purifier: child lock in Apple Home, and the filter\'s life when the
   // Days left are not turned into a percent.
   const days = { ...base, ...fn({ switch: [1, 'Boolean'], filter_days: [16, 'Integer', { min: 0, max: 1000, unit: 'day' }] }) };
   assert.deepEqual(describeDevice(days).parts.map((p) => p.type), ['purifier']);
+  // Nor is a life counted in days taken for a percent because its scale ends under 100.
+  const ninety = { ...base, ...fn({ switch: [1, 'Boolean'], filter_life: [5, 'Integer', { min: 0, max: 90, unit: 'day' }] }) };
+  assert.deepEqual(describeDevice(ninety).parts.map((p) => p.type), ['purifier']);
+  const bare = { ...base, ...fn({ switch: [1, 'Boolean'], filter_life: [5, 'Integer', { min: 0, max: 90 }] }) };
+  assert.deepEqual(describeDevice(bare).parts.map((p) => p.type), ['purifier'], 'no unit and not out of 100: not shown');
 
   records.purifier = full;
   const b = boot([{ id: full.id, name: 'Purifier' }], { deviceOptions: { [full.id]: { dps: { 1: true, 7: false, 5: 8 } } } });

@@ -182,7 +182,10 @@ export function describeDevice(record) {
     // The filter's life, only when the device gives it as a percent left: days left are not turned
     // into a percent by guessing.
     const life = find(['filter', 'filter_life']);
-    if (life && typeOf(life) === 'Integer' && Number(spec(life).max ?? 100) <= 100) {
+    // A percent is what the device calls a percent; without a unit, only a scale that ends at 100.
+    const lifeUnit = String(spec(life).unit ?? '').trim().toLowerCase();
+    const percent = lifeUnit === '%' || lifeUnit === 'percent' || (lifeUnit === '' && Number(spec(life).max) === 100);
+    if (life && typeOf(life) === 'Integer' && percent) {
       parts.push({ key: 'filter', type: 'filter', label: 'Filter', life: number(life), reset: typeOf('filter_reset') === 'Boolean' && functions.filter_reset ? use('filter_reset') : null });
     }
   } else if ((category === 'jsq' || category === 'cs') && has('switch')) {
@@ -447,25 +450,28 @@ export function inchingState(value) {
   return on;
 }
 
-/** The auto-off time in seconds (of the first switch), or null when the value is of another shape. */
-export function inchingSeconds(value) {
+/** Each switch's auto-off, in the order the device keeps them: [{on, seconds}]; null when the value is of another shape. */
+export function inchingChannels(value) {
   if (inchingState(value) === null) {
     return null;
   }
   const bytes = Buffer.from(value, 'base64');
-  return bytes.readUInt16BE(1);
+  const out = [];
+  for (let i = 0; i < bytes.length; i += 3) {
+    out.push({ on: (bytes[i] & 1) === 1, seconds: bytes.readUInt16BE(i + 1) });
+  }
+  return out;
 }
 
-/** The same value with another auto-off time for every switch; null when it cannot be read. */
-export function inchingWithSeconds(value, seconds) {
+/** The same value with another auto-off time for one switch (counted from 0), the others untouched; null when it cannot be done. */
+export function inchingWithSeconds(value, seconds, channel = 0) {
   const s = Math.round(Number(seconds));
-  if (inchingState(value) === null || !Number.isFinite(s) || s < 1 || s > 65535) {
+  const all = inchingChannels(value);
+  if (!all || !Number.isInteger(channel) || channel < 0 || channel >= all.length || !Number.isFinite(s) || s < 1 || s > 65535) {
     return null;
   }
   const bytes = Buffer.from(value, 'base64');
-  for (let i = 0; i < bytes.length; i += 3) {
-    bytes.writeUInt16BE(s, i + 1);
-  }
+  bytes.writeUInt16BE(s, channel * 3 + 1);
   return bytes.toString('base64');
 }
 
