@@ -29,6 +29,9 @@ Tuya and Smart Life plugs, switches and dimmers in Apple Home, controlled locall
 | Dimmer, simple light | A light with its brightness |
 | "Inching" (auto-off) of a plug | Optional switch that turns the feature on and off (trial; the time stays as set in the Tuya app) |
 
+A socket with a USB port in Apple Home: one round button for the socket, one for the USB port, and the optional auto-off switch.
+<p align="center"><img src="assets/screenshots/home-round-buttons.png" width="260" alt="A socket with a USB port in Apple Home, on round buttons"></p>
+
 Other kinds (sensors, air conditioners, curtains, devices behind a Zigbee or Bluetooth hub) are listed in the settings as not supported yet.
 
 ## Setup
@@ -40,6 +43,9 @@ Other kinds (sensors, air conditioners, curtains, devices behind a Zigbee or Blu
    3. **Bring my devices**: the plugin reads your devices from the account, then listens for each on your home network. Tick the ones you want, rename them if you like, and press **Add the ticked devices**.
 3. Restart the child bridge and add it to Apple Home with its own code.
 
+The settings page once the account is linked and the devices are added: each device with its address on your network and whether it is connected.
+<p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="The settings page with the account linked and the devices connected"></p>
+
 A device that is switched off when you bring your devices can still be added; it connects by itself when it is back. An IP address that changes is followed.
 
 ## Names
@@ -49,6 +55,9 @@ A device that is switched off when you bring your devices can still be added; it
 - A name you change in Apple Home is kept across restarts and updates.
 - The last name you gave a device is remembered in the plugin's own folder, so a device removed and added again comes back with it.
 
+The options open under the device itself. Each part has a box for the word that follows the device's name: type "USB" beside the USB port, and leave the box empty for the part that carries the device's name alone.
+<p align="center"><img src="assets/screenshots/device-options.png" width="320" alt="The options of a socket with a USB port: a word for each part"></p>
+
 ## Where your data is
 
 Everything the plugin keeps is in one folder inside the Homebridge storage folder, `tuya-easy/`: the account link, the local keys, the last address of each device and the names. Your password is never asked for. **Delete this plugin's data** on the settings page removes that folder and nothing else.
@@ -57,6 +66,9 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 - **By hand**: a device ID and its 16-character local key.
 - **From another Tuya plugin on the same Homebridge**: read only when you press the button, never written to.
+
+
+<p align="center"><img src="assets/screenshots/other-ways.png" width="320" alt="Other ways to add a device: by hand, or from another Tuya plugin"></p>
 
 ## Notes
 
