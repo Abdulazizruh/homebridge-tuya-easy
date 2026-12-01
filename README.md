@@ -24,6 +24,7 @@ Tuya and Smart Life devices in Apple Home, controlled locally over your home net
 |---|---|
 | **No developer account** | **No Tuya IoT project, no Access ID, no trial to renew.** You link your own Tuya or Smart Life account once, by scanning a code with the app |
 | **Nothing typed per device** | The plugin brings your devices by itself: names, rooms, kinds, data points and the local key each one needs |
+| **Local keys by themselves** | The key each device needs for local control comes from your own account when you link it. **No developer account, no other Tuya plugin, no key-extraction tool and no key typed by hand** |
 | **Local control** | After the link, every command goes Apple Home → Homebridge → the device, directly on your home network. It keeps working when the internet is down |
 | **Cloud as a fallback, if you choose it** | A device that cannot be reached at home (out of reach, behind a Zigbee or Bluetooth hub, or battery powered) goes through Tuya's cloud instead of showing "No Response", and comes back to the home network by itself |
 | **Away from home** | With an Apple home hub at home (Apple TV, HomePod), like any Apple Home accessory |
