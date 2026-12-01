@@ -5,6 +5,7 @@ import { describeDevice } from '../src/capabilities/index.js';
 import { rememberNames } from '../src/names.js';
 import { scanNetwork } from '../src/scan.js';
 import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
+import { manualFields } from '../src/capabilities/templates.js';
 import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
 import { TuyaCloud, pollLink, startLink } from '../src/tuyaCloud.js';
 
@@ -229,11 +230,15 @@ class UiServer extends HomebridgePluginUiServer {
     return { added, skipped, status: this.status() };
   }
 
-  manualAdd({ id, key, name, type, count } = {}) {
+  manualAdd({ id, key, name, type } = {}) {
     const deviceId = String(id ?? '').trim();
     const localKey = String(key ?? '').trim();
     if (!deviceId || localKey.length !== 16) {
       return this.fail(Object.assign(new Error('A device ID and a 16-character local key are needed.'), { code: 'bad_manual' }));
+    }
+    const fields = manualFields(type ?? 'outlet');
+    if (!fields) {
+      return this.fail(Object.assign(new Error('This kind of device cannot be added by hand; bring it from the account instead.'), { code: 'bad_manual' }));
     }
     const saved = this.#records();
     const devices = { ...(saved.devices ?? {}) };
@@ -241,10 +246,9 @@ class UiServer extends HomebridgePluginUiServer {
       id: deviceId,
       name: String(name ?? '').trim() || deviceId,
       localKey,
-      category: null,
       productName: null,
       sub: false,
-      manual: type === 'dimmer' ? { type: 'dimmer' } : { type: 'outlet', count: Number(count) || 1 },
+      ...fields,
       source: 'manual',
       broughtAt: Date.now(),
     };

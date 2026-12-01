@@ -184,3 +184,16 @@ test('local first: a link at home that drops for a moment is not said to have mo
   assert.deepEqual(moves, ['cloud']);
   channel.stop();
 });
+
+test('a device added by hand can be more than a plug or a dimmer: switches with several buttons, lights and a curtain', async () => {
+  const { MANUAL_TYPES, manualFields } = await import('../src/capabilities/templates.js');
+  const { describeDevice } = await import('../src/capabilities/index.js');
+  const as = (type) => describeDevice({ id: 'manual0000000000001', localKey: 'k'.repeat(16), name: 'x', sub: false, ...manualFields(type) });
+  assert.deepEqual(MANUAL_TYPES.map((type) => as(type).kind), ['outlet', 'outlet', 'outlet', 'outlet', 'light', 'light', 'light', 'cover']);
+  assert.deepEqual(as('switch3').dps, { switch_1: 1, switch_2: 2, switch_3: 3 });
+  assert.deepEqual(as('light-colour').dps, { switch_led: 20, bright_value_v2: 22, temp_value_v2: 23, colour_data_v2: 24, work_mode: 21 });
+  assert.deepEqual(as('curtain').dps, { control: 1, percent_control: 2, percent_state: 3 });
+  // What is only assumed is marked as a trial; a plug and a dimmer are not.
+  assert.deepEqual(MANUAL_TYPES.map((type) => as(type).trial), [false, false, false, false, false, true, true, true]);
+  assert.equal(manualFields('aircon'), null);
+});

@@ -100,7 +100,7 @@ Everything the plugin keeps is in one folder inside the Homebridge storage folde
 
 ## Other ways to add a device (optional)
 
-- **By hand**: a device ID and its 16-character local key.
+- **By hand**: a device ID and its 16-character local key, as a plug, a switch with up to 4 buttons or a dimmer, and as a trial a white light, a colour light or a curtain. Any other kind is added from the account.
 - **From another Tuya plugin on the same Homebridge**: read only when you press the button, never written to.
 
 

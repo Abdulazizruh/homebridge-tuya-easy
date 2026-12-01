@@ -86,9 +86,10 @@
             <input type="text" class="form-control" id="te-m-name" data-ph="phName">
             <input type="text" class="form-control" id="te-m-id" placeholder="Device ID" dir="ltr" autocomplete="off" spellcheck="false">
             <input type="text" class="form-control" id="te-m-key" placeholder="Local key" dir="ltr" autocomplete="off" spellcheck="false">
-            <select class="form-control" id="te-m-type" style="max-width:170px"></select>
+            <select class="form-control" id="te-m-type" style="max-width:230px"></select>
             <button class="btn btn-secondary" id="te-m-add" data-t="add"></button>
           </div>
+          <div class="te-muted mt-2" data-t="manualKinds"></div>
         </div>
         <div class="te-way">
           <strong data-t="importTitle"></strong>
@@ -144,7 +145,8 @@
       name: 'Name', shown: 'Shown in HomeKit', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
       advNote: 'Only when the device is on another network and cannot be heard. Otherwise leave empty.', ip: 'IP address', proto: 'Protocol',
       otherTitle: 'Other ways to add a device (optional)', manualTitle: 'By hand', manualNote: 'For a device outside the account: its ID and its 16-character local key.',
-      phName: 'Name', tOutlet: 'Plug or switch', tDimmer: 'Dimmer', add: 'Add',
+      phName: 'Name', tOutlet: 'Plug or switch', tSwitch2: 'Switch, 2 buttons', tSwitch3: 'Switch, 3 buttons', tSwitch4: 'Switch, 4 buttons', tDimmer: 'Dimmer', tWhite: 'White light, warm to cool (trial)', tColour: 'Colour light (trial)', tCurtain: 'Curtain (trial)',
+      manualKinds: 'Any other kind (air conditioner, fan, sensor…) is added from the account, which knows its data points.', add: 'Add',
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
@@ -184,7 +186,8 @@
       name: 'الاسم', shown: 'يظهر في HomeKit', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
       advNote: 'فقط إذا كان الجهاز على شبكة أخرى ويتعذر سماعه. اتركه فارغًا في غير ذلك.', ip: 'عنوان IP', proto: 'البروتوكول',
       otherTitle: 'طرق أخرى لإضافة جهاز (اختياري)', manualTitle: 'يدويًا', manualNote: 'لجهاز خارج الحساب: معرّفه ومفتاحه المحلي المكوّن من 16 حرفًا.',
-      phName: 'الاسم', tOutlet: 'مقبس أو مفتاح', tDimmer: 'مخفّت إضاءة', add: 'أضف',
+      phName: 'الاسم', tOutlet: 'مقبس أو مفتاح', tSwitch2: 'مفتاح بزرّين', tSwitch3: 'مفتاح بثلاثة أزرار', tSwitch4: 'مفتاح بأربعة أزرار', tDimmer: 'مخفّت إضاءة', tWhite: 'إضاءة بيضاء، دافئة إلى باردة (تجريبي)', tColour: 'إضاءة ملونة (تجريبي)', tCurtain: 'ستارة (تجريبي)',
+      manualKinds: 'أي نوع آخر (مكيف، مروحة، حساس…) يُضاف من الحساب، فهو يعرف نقاط بياناته.', add: 'أضف',
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
@@ -478,7 +481,8 @@
       <option value="local" ${config.mode === 'local' ? 'selected' : ''}>${t('modeLocal')}</option>
       <option value="hybrid" ${config.mode === 'hybrid' ? 'selected' : ''}>${t('modeHybrid')}</option><option value="cloud" ${config.mode === 'cloud' ? 'selected' : ''}>${t('modeCloud')}</option>`;
     $('te-mode-note').textContent = t(config.mode === 'hybrid' ? 'modeNoteHybrid' : config.mode === 'cloud' ? 'modeNoteCloud' : 'modeNote');
-    $('te-m-type').innerHTML = `<option value="outlet">${t('tOutlet')}</option><option value="dimmer">${t('tDimmer')}</option>`;
+    $('te-m-type').innerHTML = [['outlet', 'tOutlet'], ['switch2', 'tSwitch2'], ['switch3', 'tSwitch3'], ['switch4', 'tSwitch4'], ['dimmer', 'tDimmer'], ['light-white', 'tWhite'], ['light-colour', 'tColour'], ['curtain', 'tCurtain']]
+      .map(([value, key]) => `<option value="${value}">${t(key)}</option>`).join('');
     $('te-after-mode').style.display = config.mode ? '' : 'none';
     $('te-restart').style.display = changed ? '' : 'none';
     $('te-restart-text').textContent = t(status.bridgeRunning && status.live ? 'appliedNote' : 'restartNote');

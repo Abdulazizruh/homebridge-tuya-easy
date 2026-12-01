@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.2.1
+
+- **More kinds can be added by hand** (for a device that is not in the account): a switch with 2, 3 or 4 buttons, and as a trial a white light (warm to cool), a colour light and a curtain. They use the layout Tuya's own products of that kind most often have. Any other kind is added from the account, which knows the device's real data points.
+
+**بالعربية**
+
+- **أنواع أكثر تُضاف يدويًا** (لجهاز خارج الحساب): مفتاح بزرّين أو ثلاثة أو أربعة، وبصفة تجريبية إضاءة بيضاء (دافئة إلى باردة) وإضاءة ملونة وستارة. تعتمد التوزيع الأكثر شيوعًا في منتجات Tuya من كل نوع. وأي نوع آخر يُضاف من الحساب، فهو يعرف نقاط بيانات الجهاز الحقيقية.
+
 ## 0.2.0
 
 The first stable version. Everything in the 0.2 trial versions, tried in a real home: local control, the cloud as a fallback, cloud only, and settings that take effect without a restart.
