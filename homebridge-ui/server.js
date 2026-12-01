@@ -122,6 +122,7 @@ class UiServer extends HomebridgePluginUiServer {
       broughtAt: saved.savedAt ?? null,
       bridgeRunning: bridgeRunning(this.paths),
       online: Array.isArray(running?.online) ? running.online : [],
+      problems: running?.problems && typeof running.problems === 'object' ? running.problems : {},
     };
   }
 

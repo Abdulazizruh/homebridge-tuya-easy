@@ -41,6 +41,7 @@
   .te-note { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #856404; border: 1px solid #ffe08a; }
   .te-safe { background: rgba(40,167,69,.1); border: 1px solid rgba(40,167,69,.35); border-radius: 10px; padding: 8px 10px; font-size: .84rem; }
   .te-danger { border-color: rgba(220,53,69,.5); }
+  .te-alert-warn { padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #7a5200; border: 1px solid #f1c75a; font-size: .84rem; }
   .te-way { border-top: 1px solid rgba(128,128,128,.2); padding-top: 10px; margin-top: 10px; }
   details.te-more > summary { cursor: pointer; font-weight: 700; }
 </style>
@@ -145,7 +146,9 @@
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
-      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.', guess: 'Usual data points assumed',
+      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.',
+      whyUnheard: 'This device has not announced itself on the network Homebridge is on. If it is on another network (a guest or IoT network), open Options and type its IP address under Advanced.',
+      whyRefused: 'Found at {ip} (protocol {v}), but the connection failed:', whyDropped: 'The connection at {ip} (protocol {v}) was closed by the device.', guess: 'Usual data points assumed',
     },
     ar: {
       title: 'Tuya Easy', subtitle: 'تحكم محلي على شبكة بيتك',
@@ -178,7 +181,9 @@
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
-      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.', guess: 'اعتُمدت نقاط البيانات المعتادة',
+      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.',
+      whyUnheard: 'لم يعلن هذا الجهاز عن نفسه على الشبكة التي عليها Homebridge. إذا كان على شبكة أخرى (شبكة ضيوف أو شبكة IoT) فافتح «خيارات» واكتب عنوان IP له تحت «متقدم».',
+      whyRefused: 'وُجد على {ip} (البروتوكول {v})، لكن الاتصال فشل:', whyDropped: 'أغلق الجهاز الاتصال على {ip} (البروتوكول {v}).', guess: 'اعتُمدت نقاط البيانات المعتادة',
     },
   };
   const ICON = {
@@ -196,7 +201,7 @@
   config.platform = 'TuyaEasy';
   config.name ??= 'Tuya Easy';
   config.devices = Array.isArray(config.devices) ? config.devices : [];
-  let status = { account: { linked: false }, devices: [], online: [], bridgeRunning: false };
+  let status = { account: { linked: false }, devices: [], online: [], problems: {}, bridgeRunning: false };
   let linkRun = null; // {token, svg, userCode, startedAt, expired}
   let bringRun = null; // {stage, done, total}
   let scanning = false;
@@ -381,6 +386,8 @@
         const live = status.online.includes(entry.id);
         const pill = !status.bridgeRunning ? `<span class="te-pill">${t('bridgeOff')}</span>` : live ? `<span class="te-pill te-ok">${t('connected')}</span>`
           : changed ? `<span class="te-pill te-warn">${t('atRestart')}</span>` : `<span class="te-pill te-bad">${t('notReach')}</span>`;
+        const prob = !live && status.bridgeRunning ? status.problems?.[entry.id] : null;
+        const why = !prob ? '' : `<div class="te-alert-warn mt-2">${prob.kind === 'unheard' ? t('whyUnheard') : (prob.kind === 'refused' ? t('whyRefused') : t('whyDropped')).replace('{ip}', `<span dir="ltr">${esc(prob.ip)}</span>`).replace('{v}', `<span dir="ltr">${esc(prob.version)}</span>`)}${prob.message ? `<div class="te-muted" dir="ltr">${esc(prob.message)}</div>` : ''}</div>`;
         const open = openDevice === entry.id;
         let body = '';
         if (removing === entry.id) {
@@ -399,7 +406,7 @@
           <div class="te-muted">${d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : ''}${d?.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
           ${pill}
           <button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}">${ICON.gear}<span>${t('options')}</span></button>
-          <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div>${body}</div>`;
+          <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div>${why}${body}</div>`;
       }).join('');
       html += '</div>';
     }

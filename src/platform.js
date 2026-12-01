@@ -93,6 +93,8 @@ export class TuyaEasyPlatform {
       });
       const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
       link.on('address', (address) => this.#keepAddress(entry.id, address));
+      // The settings page shows who is connected: told at once, not at the next minute.
+      link.on('online', () => this.#beat());
       link.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
       if (fresh) {
         this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
@@ -139,7 +141,8 @@ export class TuyaEasyPlatform {
   #beat() {
     try {
       const online = [...this.devices.entries()].filter(([, d]) => d.link.online).map(([id]) => id);
-      writeJson(this.paths.running, { at: Date.now(), online });
+      const problems = Object.fromEntries([...this.devices.entries()].filter(([, d]) => !d.link.online && d.link.problem).map(([id, d]) => [id, d.link.problem]));
+      writeJson(this.paths.running, { at: Date.now(), online, problems });
     } catch { /* best effort */ }
   }
 

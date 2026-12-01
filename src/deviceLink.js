@@ -37,6 +37,8 @@ export class DeviceLink extends EventEmitter {
     this.timer = null;
     this.stopped = true;
     this.opening = false;
+    /** Why the device is not connected now, for the log and the settings page; null while it is. */
+    this.problem = null;
     this.onSeen = (entry) => {
       // Announced at a new address while the link is down: opened again at once.
       if (entry.id === this.id && !this.online && !this.stopped) {
@@ -103,6 +105,7 @@ export class DeviceLink extends EventEmitter {
     const target = this.#target();
     if (!target) {
       // Not announced yet and no address in the settings: asked again shortly.
+      this.problem = { kind: 'unheard' };
       this.#schedule(this.retrySteps[Math.min(this.failures, this.retrySteps.length - 1)]);
       this.failures += 1;
       return;
@@ -123,6 +126,7 @@ export class DeviceLink extends EventEmitter {
     dev.on('error', (err) => { this.log?.debug?.(`[${this.name}] ${err?.message ?? err}`); });
     dev.on('disconnected', () => {
       if (this.device === dev) {
+        this.problem ??= { kind: 'dropped', ip: target.ip, version: target.version };
         this.#lost();
       }
     });
@@ -133,10 +137,12 @@ export class DeviceLink extends EventEmitter {
       }
       this.address = { ip: target.ip, version: target.version };
       this.failures = 0;
+      this.problem = null;
       this.#setOnline(true);
       this.emit('address', this.address);
     } catch (err) {
       if (this.device === dev) {
+        this.problem = { kind: 'refused', ip: target.ip, version: target.version, message: String(err?.message ?? err).slice(0, 160) };
         this.log?.debug?.(`[${this.name}] could not connect at ${target.ip} (protocol ${target.version}): ${err?.message ?? err}`);
         if (!target.announced) {
           this.versionTurn += 1;
@@ -171,6 +177,21 @@ export class DeviceLink extends EventEmitter {
       }
     }
     this.emit('state', this.state, changed);
+  }
+
+  /** The problem in a sentence, for the log. */
+  problemText() {
+    const p = this.problem;
+    if (!p) {
+      return '';
+    }
+    if (p.kind === 'unheard') {
+      return 'it has not announced itself on this network (is it on the same network as Homebridge?)';
+    }
+    if (p.kind === 'refused') {
+      return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${p.message}`;
+    }
+    return `the connection at ${p.ip} (protocol ${p.version}) was closed by the device`;
   }
 
   /** Send data points to the device. Rejects when the device is not reachable or does not answer. */

@@ -182,7 +182,8 @@ export class DeviceAccessory {
         return;
       }
       if (!this.shownOffline) {
-        this.log.warn(`[${this.name}] not reachable on the home network; shown as "No Response" until it answers.`);
+        const why = this.link.problemText?.();
+        this.log.warn(`[${this.name}] not reachable on the home network${why ? `: ${why}` : ''}. Shown as "No Response" until it answers.`);
       }
       this.shownOffline = true;
       for (const service of this.services.values()) {

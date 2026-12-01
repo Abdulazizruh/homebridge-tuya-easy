@@ -82,3 +82,20 @@ test('a command to a device that is not reachable is refused', async () => {
   const { link } = make({ host: '10.0.0.5' }, { reachable: false });
   await assert.rejects(link.set({ 1: true }), /not reachable/);
 });
+
+test('a device that does not connect says why', async () => {
+  const scanner = new FakeScanner();
+  const unheard = make({ scanner, retrySteps: [60_000] });
+  unheard.link.start();
+  await waitFor(() => unheard.link.problem);
+  assert.equal(unheard.link.problem.kind, 'unheard');
+  assert.match(unheard.link.problemText(), /has not announced itself/);
+  unheard.link.stop();
+
+  const refused = make({ host: '10.0.0.5', version: '3.4', retrySteps: [60_000] }, { reachable: false });
+  refused.link.start();
+  await waitFor(() => refused.link.problem);
+  assert.deepEqual(refused.link.problem, { kind: 'refused', ip: '10.0.0.5', version: '3.4', message: 'connection timed out' });
+  assert.match(refused.link.problemText(), /found at 10\.0\.0\.5 \(protocol 3\.4\) but the connection failed: connection timed out/);
+  refused.link.stop();
+});

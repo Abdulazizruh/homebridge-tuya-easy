@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.1.0-beta.3
+
+A device that does not connect now says why, in the log and on the settings page. Nothing to set, and your settings are kept.
+
+- **The reason a device is not reachable is shown**: it has not announced itself on the network Homebridge is on, or it was found at an address and the connection failed (with the device's own answer), or the device closed the connection. The same sentence is in the log line that says "No Response".
+- **The settings page shows who is connected at once**, instead of up to a minute later.
+
+**بالعربية**
+
+الجهاز الذي يتعذر الاتصال به يذكر السبب الآن في السجل وفي صفحة الإعدادات. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **يظهر سبب تعذر الوصول إلى الجهاز**: لم يعلن عن نفسه على الشبكة التي عليها Homebridge، أو وُجد على عنوان وفشل الاتصال (مع ردّ الجهاز نفسه)، أو أغلق الجهاز الاتصال. والجملة نفسها تظهر في سطر السجل الذي يقول «No Response».
+- **صفحة الإعدادات تعرض المتصل من الأجهزة فورًا** بدل الانتظار حتى دقيقة.
+
 ## 0.1.0-beta.2
 
 The code to scan can now be read by the Tuya app. Nothing to set, and your settings are kept.
