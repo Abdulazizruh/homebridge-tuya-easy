@@ -18,6 +18,15 @@ import { EventEmitter } from 'node:events';
  */
 export const CLOUD_HOLD_MS = 5000;
 
+/** When a report was made, as the device or the cloud stamped it, in milliseconds; null when it carries no time. */
+function deviceTime(t) {
+  const n = Number(t);
+  if (t === null || t === undefined || !Number.isFinite(n) || n <= 0) {
+    return null;
+  }
+  return n < 1e11 ? n * 1000 : n; // seconds on the home network, milliseconds from the cloud
+}
+
 export class DeviceChannel extends EventEmitter {
   /**
    * @param {{id: string, name?: string, mode?: 'local'|'hybrid'|'cloud', dps: Record<string, number|null>,
@@ -41,17 +50,19 @@ export class DeviceChannel extends EventEmitter {
     this.holdUntil = 0;
 
     this.onLocalState = (state, changed) => this.#take(this.#codes(changed));
-    this.onLocalReport = (dps) => this.emit('report', this.#codes(dps), 'local');
+    this.onLocalReport = (dps, t) => this.emit('report', this.#codes(dps), 'local', deviceTime(t));
     this.onLocalOnline = () => this.#reach();
     this.onHubReport = (id, items) => {
       if (id !== this.id) {
         return;
       }
       const codes = {};
+      let t = null;
       for (const item of items) {
         const code = item.code ?? this.codeOf.get(String(item.dpId));
         if (code) {
           codes[code] = item.value;
+          t ??= item.t ?? null;
         }
       }
       // The home network says first and last: while that link is up, what the cloud says about a
@@ -60,7 +71,7 @@ export class DeviceChannel extends EventEmitter {
       const atHome = Boolean(this.local?.online);
       this.#take(atHome ? Object.fromEntries(Object.entries(codes).filter(([code]) => !Number.isFinite(this.dps[code]))) : codes);
       if (!atHome && items.own !== false) {
-        this.emit('report', codes, 'cloud');
+        this.emit('report', codes, 'cloud', deviceTime(t));
       }
     };
     this.onHubChange = (id) => {

@@ -37,6 +37,9 @@ export class CloudHub extends EventEmitter {
     this.timers = new Set();
     this.stopped = true;
     this.renewTimer = null; // one at a time: a reconnection replaces it
+    // Each start is a run of its own. An answer that arrives after a stop, or after the next
+    // start, belongs to a run that is over and is dropped: it opens nothing and changes nothing.
+    this.run = 0;
   }
 
   isOnline(id) {
@@ -45,6 +48,7 @@ export class CloudHub extends EventEmitter {
 
   async start() {
     this.stopped = false;
+    this.run += 1;
     // Set going before the first answer: a start without internet is tried again by itself.
     const poll = setInterval(() => {
       // Asked for only while changes do not arrive by themselves.
@@ -60,6 +64,7 @@ export class CloudHub extends EventEmitter {
 
   stop() {
     this.stopped = true;
+    this.run += 1;
     for (const timer of this.timers) {
       clearTimeout(timer);
       clearInterval(timer);
@@ -81,8 +86,12 @@ export class CloudHub extends EventEmitter {
 
   /** Ask the cloud for the state of every device. */
   async refresh() {
+    const run = this.run;
     try {
       const list = await this.cloud.status(this.devices.map((d) => d.id));
+      if (run !== this.run || this.stopped) {
+        return;
+      }
       for (const dev of list) {
         const before = this.onlineById.get(dev.id);
         this.onlineById.set(dev.id, dev.online);
@@ -96,6 +105,9 @@ export class CloudHub extends EventEmitter {
       }
       this.#setReady(true);
     } catch (err) {
+      if (run !== this.run || this.stopped) {
+        return;
+      }
       this.log?.debug?.(`Cloud state: ${err.message}`);
       this.#setReady(false, err.message);
       throw err;
@@ -133,6 +145,7 @@ export class CloudHub extends EventEmitter {
     if (this.stopped) {
       return;
     }
+    const run = this.run;
     clearTimeout(this.renewTimer);
     this.renewTimer = null;
     this.#hangUp();
@@ -142,9 +155,14 @@ export class CloudHub extends EventEmitter {
       config = await this.cloud.messageConfig(`homebridge-tuya-easy.${crypto.randomUUID()}`);
       homes = await this.cloud.homes();
     } catch (err) {
-      this.log?.debug?.(`Cloud messages: ${err.message}`);
-      this.#again();
+      if (run === this.run && !this.stopped) {
+        this.log?.debug?.(`Cloud messages: ${err.message}`);
+        this.#again();
+      }
       return;
+    }
+    if (run !== this.run || this.stopped) {
+      return; // stopped, or started anew, while the cloud was answering
     }
     const client = this.connect(config.url.replace(/^ssl:/, 'mqtts:').replace(/^tcp:/, 'mqtt:'), {
       clientId: config.clientId, username: config.username, password: config.password, reconnectPeriod: 0, connectTimeout: 15_000,

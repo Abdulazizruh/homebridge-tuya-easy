@@ -12,8 +12,10 @@ import { serviceType, wirePart } from './parts.js';
 
 /** A link lost for less than this is not shown; after it the device shows "No Response". */
 export const OFFLINE_GRACE_MS = 20_000;
-/** The same amount of energy heard the other way within this long is the same report. */
-const ENERGY_TWICE_MS = 15_000;
+/** Stamps this close, the home network's and the cloud's, are of one report. */
+const ENERGY_SAME_STAMP_MS = 5_000;
+/** Without a stamp: the same amount heard the other way within this long is taken as the same report. */
+const ENERGY_TWICE_MS = 5_000;
 
 export class DeviceAccessory {
   /**
@@ -103,7 +105,7 @@ export class DeviceAccessory {
 
     this.onState = () => this.#show();
     this.onOnline = (online) => this.#reach(online);
-    this.onReport = (codes, via) => this.#energy(codes, via);
+    this.onReport = (codes, via, at) => this.#energy(codes, via, at);
     link.on('report', this.onReport);
     link.on('state', this.onState);
     link.on('online', this.onOnline);
@@ -141,17 +143,24 @@ export class DeviceAccessory {
   }
 
   /** Energy arrives as amounts used since the last report: added up here and kept with the accessory. */
-  #energy(codes, via = 'local') {
+  #energy(codes, via = 'local', at = null) {
     const r = this.readings?.energy;
     const amount = r ? Number(codes[r.code]) : NaN;
     if (!Number.isFinite(amount) || amount <= 0) {
       return;
     }
-    // The same report can arrive both ways when the link moves between home and cloud: counted once.
+    // The same report can arrive both ways when the link moves between home and cloud: counted
+    // once. It is the same report when it comes the other way with the same amount and the same
+    // time stamped on it. Two reports that carry different times are two amounts, however alike.
+    // Only when a report carries no time is arriving within a few seconds taken as the sign.
     const last = this.lastEnergy;
-    this.lastEnergy = { amount, via, at: Date.now() };
-    if (last && last.via !== via && last.amount === amount && Date.now() - last.at < ENERGY_TWICE_MS) {
-      return;
+    const now = Date.now();
+    this.lastEnergy = { amount, via, at, heard: now };
+    if (last && last.via !== via && last.amount === amount) {
+      const stamped = at !== null && last.at !== null;
+      if (stamped ? Math.abs(at - last.at) <= ENERGY_SAME_STAMP_MS : now - last.heard < ENERGY_TWICE_MS) {
+        return;
+      }
     }
     this.accessory.context.totalKWh = Math.round(((this.accessory.context.totalKWh ?? 0) + amount / r.divide) * 1000) / 1000;
     this.readingChars.find(([name]) => name === 'energy')?.[1].updateValue(this.accessory.context.totalKWh);

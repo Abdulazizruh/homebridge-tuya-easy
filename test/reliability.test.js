@@ -120,13 +120,20 @@ test('energy heard both ways while the link moves is counted once', async () => 
   const total = () => device.accessory.context.totalKWh;
   const energy = device.handler.readings?.energy;
   assert.ok(energy, 'the test plug reports energy');
-  device.link.emit('report', { [energy.code]: 5 }, 'local');
+  const say = (via, at) => device.link.emit('report', { [energy.code]: 5 }, via, at);
+  say('local', 1_700_000_000_000);
   const once = total();
   assert.ok(once > 0);
-  device.link.emit('report', { [energy.code]: 5 }, 'cloud');
-  assert.equal(total(), once, 'the same report by the other way');
-  device.link.emit('report', { [energy.code]: 5 }, 'cloud');
-  assert.ok(total() > once, 'a next report the same way is a new amount');
+  say('cloud', 1_700_000_001_500);
+  assert.equal(total(), once, 'the same report by the other way: same amount, same time on it');
+  // Two reports that happen to be alike, a minute apart by their own stamps, are two amounts
+  // even when they arrive one right after the other by different ways.
+  say('local', 1_700_000_060_000);
+  say('cloud', 1_700_000_120_000);
+  assert.equal(Math.round(total() / once), 3);
+  // A next report the same way is always a new amount.
+  say('cloud', 1_700_000_120_000);
+  assert.equal(Math.round(total() / once), 4);
   b.platform.stop();
 });
 
@@ -162,4 +169,27 @@ test('unlinking the account stops the cloud at once, and its ending session does
   await waitFor(() => hubs.length === 2 && b.platform.hub === hubs[1], 8000);
   assert.equal(b.platform.accountMark, 'u1:2');
   b.platform.stop();
+});
+
+test('an answer that arrives after the cloud was stopped opens nothing and changes nothing', async () => {
+  let answer;
+  let made = 0;
+  const cloud = cloudOf({ messageConfig: () => new Promise((resolve) => { answer = () => resolve({ url: 'ssl://m:8883', clientId: 'c', username: 'u', password: 'p', expireTime: 7200, ownerTopic: 'o/{ownerId}', deviceTopic: 'd/{devId}' }); }) });
+  const hub = new CloudHub({ cloud, devices: [{ id: 'd1', local: true }], connect: () => { made += 1; return new FakeMqtt(); } });
+  await hub.start();
+  assert.equal(hub.ready, true);
+  // A question about the state is also on its way when the stop comes.
+  let late;
+  cloud.status = (ids) => new Promise((resolve) => { late = () => resolve(ids.map((id) => ({ id, online: true, status: {} }))); });
+  const asking = hub.refresh();
+  hub.stop();
+  answer();
+  late();
+  await asking;
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(made, 0, 'no connection is opened for a run that is over');
+  assert.equal(hub.client, null);
+  assert.equal(hub.renewTimer, null);
+  assert.equal(hub.timers.size, 0);
+  assert.equal(hub.ready, false);
 });

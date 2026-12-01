@@ -176,7 +176,7 @@ export class DeviceLink extends EventEmitter {
     // What the device says of its own accord (not its answer to a question): an amount of energy
     // used is sent once this way, while an answer repeats the last amount every time it is asked.
     if (own) {
-      this.emit('report', data.dps);
+      this.emit('report', data.dps, Number.isFinite(Number(data.t)) ? Number(data.t) : null);
     }
     const changed = {};
     for (const [dp, value] of Object.entries(data.dps)) {

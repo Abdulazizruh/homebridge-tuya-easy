@@ -35,7 +35,7 @@ Tuya and Smart Life devices in Apple Home, controlled locally over your home net
 | Device | In Apple Home |
 |---|---|
 | Plug, wall socket | An outlet |
-| Plug that measures power | Watts, volts, amps and kWh, in apps that show Eve's values (Eve, Controller for HomeKit). Apple's own Home app does not show them. The kWh total is added up by the plugin from the device's own reports, so amounts reported while the device could not be reached are not in it |
+| Plug that measures power | Watts, volts, amps and kWh, in apps that show Eve's values (Eve, Controller for HomeKit). Apple's own Home app does not show them. The kWh total is added up by the plugin from the device's own reports, so amounts reported while the device could not be reached are not in it: take it as a close figure, not a meter's reading |
 | Socket with several switches or a USB port | One accessory that opens on round buttons, like a power strip: one for each switch and one for the USB port, each named after the device ("Kitchen Toaster USB") |
 | Wall switch | A switch for each gang |
 | Dimmer, simple light | A light with its brightness |
