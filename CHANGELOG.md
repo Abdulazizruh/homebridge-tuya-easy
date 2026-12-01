@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.1
+
+Two cases found in a review of 0.3.0.
+
+- **A key lookup the account did not answer is asked again within minutes.** Before, a lookup that failed for lack of internet still counted, and the device waited six hours for the next one. Only an answer from the account starts the long wait now.
+- **A setting the device did not take is not left on the page.** When changing one of the device's own settings fails, the page says so and reads the setting again, so it shows what the device really holds.
+
+**بالعربية**
+
+حالتان ظهرتا في مراجعة 0.3.0.
+
+- **البحث عن المفتاح الذي لم يجب عنه الحساب يُعاد خلال دقائق.** كان البحث الفاشل لانقطاع الإنترنت يُحسب، فينتظر الجهاز ست ساعات للبحث التالي. الآن يبدأ الانتظار الطويل بعد إجابة الحساب فقط.
+- **الإعداد الذي لم يقبله الجهاز لا يبقى في الصفحة.** حين يفشل تغيير أحد إعدادات الجهاز تذكر الصفحة ذلك وتقرأ الإعداد من جديد، فتعرض ما في الجهاز فعلًا.
+
 ## 0.3.0
 
 Less to do by hand when something changes or goes wrong, and the two cases left open by the review of 0.2.1.

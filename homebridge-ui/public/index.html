@@ -169,7 +169,7 @@
       setTimer: 'Timer', setTimerPart: 'Timer, {n}', setLeft: 'Time left', setInching: 'Auto-off time', timerNote: 'When the time ends the switch changes over: on becomes off, off becomes on.',
       timerOff: 'not running', timerLeft: '{t} left', minutes: 'minutes', seconds: 'seconds', setBtn: 'Set', stopBtn: 'Stop', againBtn: 'Read again', inchingOff: 'auto-off is not turned on', inchingOn: 'auto-off is on',
       opt_cancel: 'Off',
-      opt_power_off: 'Stay off', opt_power_on: 'Turn on', opt_last: 'As it was', opt_off: 'Off', opt_on: 'On', opt_memory: 'As it was', opt_relay: 'Follows the switch', opt_pos: 'Shows where the switch is', opt_none: 'Always off', opt_true: 'On', opt_false: 'Off', setDone: 'Set.',
+      opt_power_off: 'Stay off', opt_power_on: 'Turn on', opt_last: 'As it was', opt_off: 'Off', opt_on: 'On', opt_memory: 'As it was', opt_relay: 'Follows the switch', opt_pos: 'Shows where the switch is', opt_none: 'Always off', opt_true: 'On', opt_false: 'Off', setDone: 'Set.', setFailed: 'Not changed; the setting is shown as the device holds it.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
@@ -218,7 +218,7 @@
       setTimer: 'المؤقت', setTimerPart: 'المؤقت، {n}', setLeft: 'الوقت الباقي', setInching: 'مدة الإطفاء التلقائي', timerNote: 'عند انتهاء الوقت ينعكس المفتاح: المشتغل ينطفئ والمطفأ يشتغل.',
       timerOff: 'متوقف', timerLeft: 'بقي {t}', minutes: 'دقيقة', seconds: 'ثانية', setBtn: 'اضبط', stopBtn: 'أوقف', againBtn: 'اقرأ من جديد', inchingOff: 'الإطفاء التلقائي غير مفعّل', inchingOn: 'الإطفاء التلقائي مفعّل',
       opt_cancel: 'متوقف',
-      opt_power_off: 'يبقى مطفأ', opt_power_on: 'يشتغل', opt_last: 'كما كان', opt_off: 'مطفأ', opt_on: 'مشتغل', opt_memory: 'كما كان', opt_relay: 'يتبع المفتاح', opt_pos: 'يدل على مكان المفتاح', opt_none: 'مطفأ دائمًا', opt_true: 'مفعّل', opt_false: 'معطّل', setDone: 'تم الضبط.',
+      opt_power_off: 'يبقى مطفأ', opt_power_on: 'يشتغل', opt_last: 'كما كان', opt_off: 'مطفأ', opt_on: 'مشتغل', opt_memory: 'كما كان', opt_relay: 'يتبع المفتاح', opt_pos: 'يدل على مكان المفتاح', opt_none: 'مطفأ دائمًا', opt_true: 'مفعّل', opt_false: 'معطّل', setDone: 'تم الضبط.', setFailed: 'لم يتغير، والإعداد معروض كما هو في الجهاز.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
@@ -574,32 +574,36 @@
         const options = s.type === 'bool' ? ['true', 'false'] : s.options;
         return row(label(`set_${s.code}`, s.code), `<select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" style="max-width:240px">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select>`);
       }).join('') + (anyTimer ? `<div class="te-muted mt-1">${t('timerNote')}</div>` : '') + `<div class="mt-1"><button class="btn btn-link btn-sm p-0" id="te-o-own-again">${t('againBtn')}</button></div>`;
+      const again = () => { body.textContent = t('ownAsk'); body.classList.add('te-muted'); loadOwnSettings(); };
+      // A change the device did not take is not left on the page: what the device holds is read again.
       const sendOwn = async (el, code, value) => {
         el.disabled = true;
         try {
           await homebridge.request('/device-setting', { id, code, value });
           homebridge.toast.success(t('setDone'));
-        } catch (err) { homebridge.toast.error(errorText(err)); }
-        el.disabled = false;
+          el.disabled = false;
+          return true;
+        } catch (err) {
+          homebridge.toast.error(`${t('setFailed')} ${errorText(err)}`);
+          again();
+          return false;
+        }
       };
-      const again = () => { body.textContent = t('ownAsk'); body.classList.add('te-muted'); loadOwnSettings(); };
       $('te-o-own-again').onclick = again;
       body.querySelectorAll('[data-own]').forEach((el) => { el.onchange = () => sendOwn(el, el.dataset.own, el.dataset.bool ? el.value === 'true' : el.value); });
       body.querySelectorAll('[data-timer-set]').forEach((el) => {
         el.onclick = async () => {
           const minutes = Number(body.querySelector(`[data-timer="${el.dataset.timerSet}"]`).value);
           if (!(minutes > 0)) { return; }
-          await sendOwn(el, el.dataset.timerSet, Math.round(minutes * 60));
-          again();
+          if (await sendOwn(el, el.dataset.timerSet, Math.round(minutes * 60))) { again(); }
         };
       });
-      body.querySelectorAll('[data-timer-stop]').forEach((el) => { el.onclick = async () => { await sendOwn(el, el.dataset.timerStop, 0); again(); }; });
+      body.querySelectorAll('[data-timer-stop]').forEach((el) => { el.onclick = async () => { if (await sendOwn(el, el.dataset.timerStop, 0)) { again(); } }; });
       body.querySelectorAll('[data-inching-set]').forEach((el) => {
         el.onclick = async () => {
           const seconds = Number(body.querySelector(`[data-inching="${el.dataset.inchingSet}"]`).value);
           if (!(seconds > 0)) { return; }
-          await sendOwn(el, el.dataset.inchingSet, seconds);
-          again();
+          if (await sendOwn(el, el.dataset.inchingSet, seconds)) { again(); }
         };
       });
     } catch (err) {

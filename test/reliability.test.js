@@ -302,3 +302,27 @@ test('an air purifier: child lock in Apple Home, and the filter\'s life when the
   assert.deepEqual(b.made[0].sent, [{ 7: true }, { 11: true }]);
   b.platform.stop();
 });
+
+test('a key lookup the account did not answer is asked again soon, not after the long wait', async () => {
+  let asked = 0;
+  let internet = false;
+  const newKey = 'm'.repeat(16);
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], {
+    extra: {
+      createCloud: () => ({ async devices() { asked += 1; if (!internet) { throw new Error('no internet'); } return [{ ...records.plug, localKey: newKey }]; } }),
+      keyFailedMs: [30, 30], keyEveryMs: 60 * 60_000,
+    },
+  });
+  b.platform.overrides.createDevice = (options) => new FakeTuya(options, { reachable: options.key === newKey });
+  await b.platform.start();
+  const link = () => b.platform.devices.get(records.plug.id).link;
+  link().local.retrySteps = [10, 10, 10, 10];
+  await waitFor(() => asked >= 2, 8000);
+  assert.notEqual(readJson(b.paths.devices).devices[records.plug.id].localKey, newKey);
+  internet = true;
+  await waitFor(() => link().online && link().via === 'local', 8000);
+  const answered = asked;
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(asked, answered, 'once answered, the long wait holds');
+  b.platform.stop();
+});

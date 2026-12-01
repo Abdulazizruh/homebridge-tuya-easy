@@ -17,6 +17,8 @@ const START_GAP_MS = 300;
 const KEY_CHECK_AFTER = 3;
 const KEY_CHECK_EVERY_MS = 6 * 60 * 60_000;
 const KEY_CHECK_GAP_MS = 10 * 60_000;
+/** When the account could not be asked (no internet): asked again sooner, a little later each time. */
+const KEY_CHECK_FAILED_MS = [2 * 60_000, 10 * 60_000, 30 * 60_000, 60 * 60_000];
 const MODES = ['local', 'hybrid', 'cloud'];
 
 /**
@@ -44,7 +46,8 @@ export class TuyaEasyPlatform {
     this.hub = null;
     this.stopping = false;
     this.said = new Set();
-    this.keyChecked = new Map(); // deviceId -> when its key was last looked up again
+    this.keyChecked = new Map(); // deviceId -> the time before which its key is not looked up again
+    this.keyFailures = new Map(); // deviceId -> lookups in a row that the account did not answer
     this.keyCheckedAt = 0;
     this.keyChecking = false;
     this.mode = 'local';
@@ -230,7 +233,7 @@ export class TuyaEasyPlatform {
     const now = Date.now();
     if (this.stopping || this.keyChecking || failures < KEY_CHECK_AFTER || !problem || problem.kind === 'unheard'
       || (record.source ?? 'account') !== 'account'
-      || now - (this.keyChecked.get(id) ?? 0) < KEY_CHECK_EVERY_MS || now - this.keyCheckedAt < KEY_CHECK_GAP_MS) {
+      || now < (this.keyChecked.get(id) ?? 0) || now < this.keyCheckedAt) {
       return;
     }
     const account = readJson(this.paths.account);
@@ -238,8 +241,6 @@ export class TuyaEasyPlatform {
       return;
     }
     this.keyChecking = true;
-    this.keyChecked.set(id, now);
-    this.keyCheckedAt = now;
     try {
       const mark = this.#accountMark(account);
       const cloud = this.overrides.createCloud?.(account) ?? new TuyaCloud(account, {
@@ -252,6 +253,10 @@ export class TuyaEasyPlatform {
         },
       });
       const fresh = (await cloud.devices()).find((d) => d.id === id);
+      // The account answered: this device is not asked about again for a long while, whatever it said.
+      this.keyFailures.delete(id);
+      this.keyChecked.set(id, Date.now() + (this.overrides.keyEveryMs ?? KEY_CHECK_EVERY_MS));
+      this.keyCheckedAt = Date.now() + (this.overrides.keyGapMs ?? KEY_CHECK_GAP_MS);
       if (this.stopping || !fresh?.localKey) {
         return;
       }
@@ -266,7 +271,15 @@ export class TuyaEasyPlatform {
       this.log.info(`[${name}] its local key changed (the device was paired again in the Tuya app): the new key was brought from the account and the device is opened again.`);
       this.apply(this.config);
     } catch (err) {
-      this.log.debug?.(`[${name}] its key could not be looked up again: ${err.message}`);
+      // The account did not answer (no internet, most often): not counted as a look, so it is
+      // asked again soon, a little later each time, and not after the long wait.
+      const failed = this.keyFailures.get(id) ?? 0;
+      this.keyFailures.set(id, failed + 1);
+      const steps = this.overrides.keyFailedMs ?? KEY_CHECK_FAILED_MS;
+      const wait = steps[Math.min(failed, steps.length - 1)];
+      this.keyChecked.set(id, Date.now() + wait);
+      this.keyCheckedAt = Date.now() + Math.min(wait, steps[0]);
+      this.log.debug?.(`[${name}] its key could not be looked up again (${err.message}); asked again in ${Math.round(wait / 60_000)} min.`);
     } finally {
       this.keyChecking = false;
     }
