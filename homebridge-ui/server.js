@@ -1,0 +1,256 @@
+import fs from 'node:fs';
+import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
+import QRCode from 'qrcode-svg';
+import { describeDevice } from '../src/capabilities/index.js';
+import { rememberNames } from '../src/names.js';
+import { scanNetwork } from '../src/scan.js';
+import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
+import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
+import { TuyaCloud, pollLink, startLink } from '../src/tuyaCloud.js';
+
+const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+/**
+ * What another local Tuya plugin holds in the Homebridge settings (name, ID, key, address).
+ * Read only, and only when the owner presses the button for it; nothing is ever written there.
+ */
+export function otherPluginEntries(configPath) {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const platform of config.platforms ?? []) {
+    if (!platform || platform.platform === PLATFORM_NAME || !OTHER_LOCAL_PLATFORMS.includes(platform.platform)) {
+      continue;
+    }
+    for (const d of platform.devices ?? []) {
+      if (d?.id && d?.key) {
+        out.push({ id: String(d.id), key: String(d.key), name: d.name ?? null, host: d.ip ?? null, version: d.version ? String(d.version) : null, type: d.type ?? null, raw: d });
+      }
+    }
+  }
+  return out;
+}
+
+/** What the other plugin called the device → what it is here; null when only the account can say. */
+function manualFromOther(entry) {
+  const type = String(entry.type ?? '').toLowerCase();
+  if (type === 'outlet' || type === 'switch') {
+    return { type: 'outlet', dpPower: Number(entry.raw?.dpPower) || 1 };
+  }
+  if (type === 'multioutlet') {
+    return { type: 'outlet', count: Number(entry.raw?.outletCount) || (entry.raw?.outlets?.length ?? 2) };
+  }
+  if (type === 'simpledimmer') {
+    return { type: 'dimmer', dpPower: Number(entry.raw?.dpPower) || 1, dpBrightness: Number(entry.raw?.dpBrightness) || 2, min: 10, max: Number(entry.raw?.scaleBrightness) || 1000 };
+  }
+  return null;
+}
+
+class UiServer extends HomebridgePluginUiServer {
+  constructor() {
+    super();
+    this.paths = pluginPaths(this.homebridgeStoragePath);
+    this.progress = null;
+    this.onRequest('/status', () => this.status());
+    this.onRequest('/link-start', (payload) => this.linkStart(payload));
+    this.onRequest('/link-poll', (payload) => this.linkPoll(payload));
+    this.onRequest('/unlink', () => { fs.rmSync(this.paths.account, { force: true }); return { ok: true }; });
+    this.onRequest('/bring', () => this.bring());
+    this.onRequest('/progress', () => this.progress);
+    this.onRequest('/scan', (payload) => this.scan(payload));
+    this.onRequest('/other-plugins', () => otherPluginEntries(this.homebridgeConfigPath).map((e) => ({ id: e.id, name: e.name, type: e.type, usable: Boolean(manualFromOther(e)) })));
+    this.onRequest('/other-import', () => this.otherImport());
+    this.onRequest('/manual-add', (payload) => this.manualAdd(payload));
+    this.onRequest('/remember-names', (payload) => ({ ok: Boolean(rememberNames(this.paths.names, payload?.devices ?? [])) }));
+    this.onRequest('/wipe', (payload) => this.wipe(payload));
+    this.ready();
+  }
+
+  fail(err) {
+    throw new RequestError(err.message, { code: err.code ?? 'error' });
+  }
+
+  #records() {
+    return readJson(this.paths.devices) ?? { devices: {}, savedAt: null };
+  }
+
+  /** What the page may see of a device: never its key. */
+  #summary(record, addresses, names) {
+    const described = describeDevice(record);
+    const seen = addresses[record.id] ?? null;
+    return {
+      id: record.id,
+      name: record.name,
+      remembered: names[record.id]?.name ?? null,
+      room: record.room ?? null,
+      home: record.home ?? null,
+      model: record.productName ?? null,
+      kind: described.kind,
+      parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), trial: Boolean(p.trial) })),
+      supported: described.supported,
+      reason: described.reason,
+      guessed: described.guessed,
+      source: record.source ?? 'account',
+      ip: seen?.ip ?? null,
+      version: seen?.version ?? null,
+      seenAt: seen?.at ?? null,
+    };
+  }
+
+  status() {
+    const account = readJson(this.paths.account);
+    const addresses = readJson(this.paths.addresses) ?? {};
+    const names = readJson(this.paths.names) ?? {};
+    const saved = this.#records();
+    const running = readJson(this.paths.running);
+    return {
+      version: PLUGIN_VERSION,
+      account: account ? { linked: true, username: account.username ?? null, userCode: account.userCode ?? null, linkedAt: account.linkedAt ?? null } : { linked: false },
+      devices: Object.values(saved.devices ?? {}).map((r) => this.#summary(r, addresses, names)),
+      broughtAt: saved.savedAt ?? null,
+      bridgeRunning: bridgeRunning(this.paths),
+      online: Array.isArray(running?.online) ? running.online : [],
+    };
+  }
+
+  async linkStart({ userCode } = {}) {
+    try {
+      const { token, qrText } = await startLink(userCode);
+      const svg = new QRCode({ content: qrText, padding: 2, width: 220, height: 220, ecl: 'M', join: true }).svg();
+      return { token, svg };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  async linkPoll({ token, userCode } = {}) {
+    try {
+      const session = await pollLink(token, userCode);
+      if (!session) {
+        return { linked: false };
+      }
+      ensureDir(this.paths.credentials);
+      writeJson(this.paths.account, session);
+      return { linked: true, username: session.username };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  /** Bring the devices of the linked account, then listen for them on the home network. */
+  async bring() {
+    const account = readJson(this.paths.account);
+    if (!account) {
+      return this.fail(Object.assign(new Error('Link your account first.'), { code: 'not_linked' }));
+    }
+    try {
+      this.progress = { stage: 'connect', done: 0, total: 0, startedAt: Date.now() };
+      const cloud = new TuyaCloud(account, { onSession: (session) => writeJson(this.paths.account, session) });
+      const list = await cloud.devices({
+        onProgress: (p) => { this.progress = { ...this.progress, stage: p.stage === 'homes' ? 'connect' : 'bring', done: p.done, total: p.total }; },
+      });
+      // Joined with what was kept: a device added by hand or from another plugin is not lost.
+      const saved = this.#records();
+      const devices = { ...(saved.devices ?? {}) };
+      for (const record of list) {
+        devices[record.id] = { ...record, source: 'account', broughtAt: Date.now() };
+      }
+      writeJson(this.paths.devices, { devices, savedAt: Date.now() });
+      this.progress = { ...this.progress, stage: 'scan', done: 0, total: 0 };
+      await this.scan({});
+      this.progress = { ...this.progress, stage: 'match' };
+      const out = this.status();
+      this.progress = null;
+      return out;
+    } catch (err) {
+      this.progress = null;
+      if (err.code === 'link_ended') {
+        fs.rmSync(this.paths.account, { force: true });
+      }
+      return this.fail(err);
+    }
+  }
+
+  /** Listen for the devices on the home network and keep where each one is. */
+  async scan({ seconds } = {}) {
+    const found = await scanNetwork({ seconds: Math.max(3, Math.min(20, Number(seconds) || 8)) });
+    const addresses = readJson(this.paths.addresses) ?? {};
+    for (const f of found) {
+      addresses[f.id] = { ip: f.ip, version: f.version, at: f.at };
+    }
+    ensureDir(this.paths.root);
+    writeJson(this.paths.addresses, addresses);
+    return { found: found.length, status: this.status() };
+  }
+
+  /** Only on the owner's press: join what another local Tuya plugin holds with what is kept here. */
+  otherImport() {
+    const entries = otherPluginEntries(this.homebridgeConfigPath);
+    const saved = this.#records();
+    const devices = { ...(saved.devices ?? {}) };
+    const addresses = readJson(this.paths.addresses) ?? {};
+    let added = 0;
+    let skipped = 0;
+    for (const e of entries) {
+      if (devices[e.id]?.source === 'account') {
+        continue; // the account already says more
+      }
+      const manual = manualFromOther(e);
+      if (!manual) {
+        skipped += 1;
+        continue;
+      }
+      devices[e.id] = { id: e.id, name: e.name ?? e.id, localKey: e.key, category: null, productName: e.type, sub: false, manual, source: 'other-plugin', broughtAt: Date.now() };
+      if (e.host && !addresses[e.id]) {
+        addresses[e.id] = { ip: e.host, version: e.version ?? null, at: 0 };
+      }
+      added += 1;
+    }
+    ensureDir(this.paths.credentials);
+    writeJson(this.paths.devices, { devices, savedAt: saved.savedAt ?? Date.now() });
+    writeJson(this.paths.addresses, addresses);
+    return { added, skipped, status: this.status() };
+  }
+
+  manualAdd({ id, key, name, type, count } = {}) {
+    const deviceId = String(id ?? '').trim();
+    const localKey = String(key ?? '').trim();
+    if (!deviceId || localKey.length !== 16) {
+      return this.fail(Object.assign(new Error('A device ID and a 16-character local key are needed.'), { code: 'bad_manual' }));
+    }
+    const saved = this.#records();
+    const devices = { ...(saved.devices ?? {}) };
+    devices[deviceId] = {
+      id: deviceId,
+      name: String(name ?? '').trim() || deviceId,
+      localKey,
+      category: null,
+      productName: null,
+      sub: false,
+      manual: type === 'dimmer' ? { type: 'dimmer' } : { type: 'outlet', count: Number(count) || 1 },
+      source: 'manual',
+      broughtAt: Date.now(),
+    };
+    ensureDir(this.paths.credentials);
+    writeJson(this.paths.devices, { devices, savedAt: saved.savedAt ?? Date.now() });
+    return this.status();
+  }
+
+  wipe({ confirm } = {}) {
+    if (confirm !== 'DELETE') {
+      return this.fail(Object.assign(new Error('Type DELETE to confirm.'), { code: 'confirm' }));
+    }
+    return { removed: wipePluginData(this.homebridgeStoragePath) };
+  }
+}
+
+// Started by Homebridge; not when the file is imported by a test.
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
+  (() => new UiServer())();
+}
+
+export { UiServer, manualFromOther };

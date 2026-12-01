@@ -1,0 +1,497 @@
+<style>
+  .te-wrap { font-size: 0.92rem; }
+  .te-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .te-head img { width: 52px; height: 52px; border-radius: 12px; display: block; flex: none; }
+  .te-lang { margin-inline-start: auto; }
+  .te-card { border: 1px solid rgba(128,128,128,.3); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .te-card h6 { font-weight: 700; margin-bottom: 8px; }
+  .te-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .te-row input[type=text] { flex: 1 1 160px; min-width: 0; }
+  .te-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; background: rgba(128,128,128,.18); white-space: nowrap; }
+  .te-ok { background: rgba(40,167,69,.2); } .te-warn { background: rgba(255,193,7,.25); } .te-bad { background: rgba(220,53,69,.2); }
+  .te-muted { opacity: .7; }
+  /* A choice to make stands out from the notes around it. */
+  .te-pick, .te-pick:focus { background-color: #fff8db !important; color: #0b57b0 !important; font-weight: 600; border: 2px solid #f1c75a !important; border-radius: 8px; }
+  .te-pick option { color: #0b57b0; background: #fff; }
+  .te-tick { display: inline-block; font-size: .8rem; font-weight: 600; color: #0b57b0; background: #fff8db; border: 2px solid #f1c75a; border-radius: 6px; padding: 0 6px; margin: 2px 0; }
+  .te-step { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,.15); }
+  .te-step:last-child { border-bottom: 0; }
+  .te-num { flex: 0 0 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .82rem; background: rgba(128,128,128,.2); }
+  .te-qr { background: #fff; border-radius: 8px; padding: 4px; margin: 8px 0; width: 190px; } .te-qr svg { display: block; width: 100%; height: auto; }
+  .te-pg { border: 1px solid rgba(232,112,26,.45); background: rgba(232,112,26,.08); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .te-pg-bar { height: 8px; border-radius: 6px; background: rgba(232,112,26,.2); overflow: hidden; margin: 6px 0; }
+  .te-pg-bar > div { height: 100%; border-radius: 6px; background: #e8701a; transition: width .5s linear; }
+  .te-pg-steps { display: flex; gap: 4px; font-size: .74rem; }
+  .te-pg-steps > span { flex: 1; text-align: center; padding: 2px; border-radius: 6px; background: rgba(128,128,128,.14); }
+  .te-pg-steps .te-pg-done { background: rgba(40,167,69,.22); }
+  .te-pg-steps .te-pg-now { background: #e8701a; color: #fff; font-weight: 700; }
+  .te-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(232,112,26,.3); border-top-color: #e8701a; border-radius: 50%; vertical-align: -2px; animation: te-spin .9s linear infinite; }
+  @keyframes te-spin { to { transform: rotate(360deg); } }
+  .te-found { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.15); }
+  .te-found:last-of-type { border-bottom: 0; }
+  .te-found .te-grow { flex: 1; min-width: 150px; } .te-found input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  .te-group { border: 1px solid rgba(232,112,26,.45); border-radius: 8px; padding: 0 10px 4px; overflow: hidden; margin-top: 10px; }
+  .te-group-title { margin: 0 -10px 4px; padding: 6px 10px; font-weight: 700; color: #b4520b; background: rgba(232,112,26,.14); border-bottom: 1px solid rgba(232,112,26,.3); display: flex; justify-content: space-between; }
+  .te-dev { padding: 10px 0; border-bottom: 1px solid rgba(128,128,128,.25); } .te-dev:last-child { border-bottom: 0; }
+  .te-dev-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .te-dev-head .te-grow { flex: 1; min-width: 0; }
+  .te-ico { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .7rem; line-height: 1.2; min-width: 60px; padding: 4px 6px; text-transform: none; }
+  .te-ico svg { width: 18px; height: 18px; flex: none; }
+  .te-inline { border: 2px solid rgba(232,112,26,.55); border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .te-confirm { border: 2px solid #ffc107; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255,193,7,.08); display: grid; gap: 6px; }
+  .te-note { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #856404; border: 1px solid #ffe08a; }
+  .te-safe { background: rgba(40,167,69,.1); border: 1px solid rgba(40,167,69,.35); border-radius: 10px; padding: 8px 10px; font-size: .84rem; }
+  .te-danger { border-color: rgba(220,53,69,.5); }
+  .te-way { border-top: 1px solid rgba(128,128,128,.2); padding-top: 10px; margin-top: 10px; }
+  details.te-more > summary { cursor: pointer; font-weight: 700; }
+</style>
+
+<div class="te-wrap" id="te-root">
+  <div class="te-head">
+    <img src="icon.png" alt="">
+    <div><strong data-t="title"></strong><div class="te-muted"><span data-t="subtitle"></span> · <span dir="ltr" id="te-version"></span></div></div>
+    <button class="btn btn-sm btn-outline-secondary te-lang" id="te-lang"></button>
+  </div>
+
+  <div class="te-card">
+    <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
+    <select class="form-control te-pick" id="te-mode" aria-label="mode"></select>
+    <div class="te-muted mt-2" data-t="modeNote"></div>
+  </div>
+
+  <div id="te-after-mode" style="display:none">
+    <div class="te-card">
+      <h6><span dir="ltr">2</span> · <span data-t="linkTitle"></span></h6>
+      <div id="te-link"></div>
+    </div>
+
+    <div class="te-card" id="te-bring-card" style="display:none">
+      <h6><span dir="ltr">3</span> · <span data-t="bringTitle"></span></h6>
+      <div id="te-bring"></div>
+    </div>
+
+    <div class="te-card" id="te-mine-card" style="display:none">
+      <h6 data-t="mineTitle"></h6>
+      <div id="te-mine"></div>
+    </div>
+
+    <div class="te-card">
+      <details class="te-more">
+        <summary data-t="otherTitle"></summary>
+        <div class="te-way">
+          <strong data-t="manualTitle"></strong>
+          <div class="te-muted" data-t="manualNote"></div>
+          <div class="te-row mt-2">
+            <input type="text" class="form-control" id="te-m-name" data-ph="phName">
+            <input type="text" class="form-control" id="te-m-id" placeholder="Device ID" dir="ltr" autocomplete="off" spellcheck="false">
+            <input type="text" class="form-control" id="te-m-key" placeholder="Local key" dir="ltr" autocomplete="off" spellcheck="false">
+            <select class="form-control" id="te-m-type" style="max-width:170px"></select>
+            <button class="btn btn-secondary" id="te-m-add" data-t="add"></button>
+          </div>
+        </div>
+        <div class="te-way">
+          <strong data-t="importTitle"></strong>
+          <div class="te-muted" data-t="importNote"></div>
+          <div class="mt-2" id="te-import"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="te-card te-danger">
+    <details class="te-more">
+      <summary data-t="wipeTitle"></summary>
+      <div class="te-muted mt-2" data-t="wipeNote"></div>
+      <div class="te-row mt-2">
+        <input type="text" class="form-control" id="te-wipe-confirm" placeholder="DELETE" dir="ltr" style="max-width:160px">
+        <button class="btn btn-danger" id="te-wipe" data-t="wipeBtn"></button>
+      </div>
+    </details>
+  </div>
+
+  <div class="te-note" id="te-restart" style="display:none"><span data-t="restartNote"></span></div>
+</div>
+
+<script>
+(async () => {
+  const T = {
+    en: {
+      title: 'Tuya Easy', subtitle: 'Local control on your home network',
+      modeTitle: 'How your devices are reached', modeChoose: 'Choose…',
+      modeLocal: 'Local only: fastest, works when the internet is down',
+      modeHybrid: 'Local first, cloud as a fallback (in a later version)',
+      modeCloud: 'Cloud only (in a later version)',
+      modeNote: 'The account is used once to bring your devices; after that every command stays inside your home network.',
+      linkTitle: 'Link your account, once',
+      linkS1: 'Open the Tuya or Smart Life app on your phone:', linkPath: 'Me → Settings (gear) → Account and Security → User Code',
+      linkS2: 'Type the User Code here and press the button.', linkS3: 'Scan the code that appears with the app (the scan button, top of the home page) and press Confirm.',
+      userCode: 'User Code', makeCode: 'Show the code to scan', waiting: 'Waiting for your confirmation in the app…', expired: 'The code expired. Press the button again.',
+      linked: 'Linked', linkedAs: 'Account', unlink: 'Unlink this account', relink: 'Link again',
+      safe: 'Your password is never asked for. The link is kept in this plugin\'s own folder on your Homebridge.',
+      bringTitle: 'Bring my devices', bringBtn: 'Bring my devices', bringAgain: 'Bring again (new devices or new keys)',
+      bringNote: 'Names, rooms and local keys come from your account; then each device is looked for on your home network.',
+      pgConnect: 'Account', pgBring: 'Devices', pgScan: 'Network', pgMatch: 'Match', pgOf: 'of',
+      newDevices: 'Ready to add', addTicked: 'Add the ticked devices', nothingNew: 'Every device of the account is already added.',
+      stLocal: 'Found on the network', stMissing: 'Not on the network now', stHub: 'Works through a hub (later version)', stKind: 'Not supported yet',
+      stNoKey: 'No local key', stCloud: 'Cloud only (later version)', searchAgain: 'Search the network again', searching: 'Listening on the network…',
+      missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
+      mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
+      connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', bridgeOff: 'Bridge not running',
+      options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
+      name: 'Name', shown: 'Shown in HomeKit', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
+      advNote: 'Only when the device is on another network and cannot be heard. Otherwise leave empty.', ip: 'IP address', proto: 'Protocol',
+      otherTitle: 'Other ways to add a device (optional)', manualTitle: 'By hand', manualNote: 'For a device outside the account: its ID and its 16-character local key.',
+      phName: 'Name', tOutlet: 'Plug or switch', tDimmer: 'Dimmer', add: 'Add',
+      importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
+      importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
+      wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
+      restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
+      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Auto off (Inching in the app): on or off', trial: 'Trial', inchNote: 'The time stays as set in the Tuya app.', guess: 'Usual data points assumed',
+    },
+    ar: {
+      title: 'Tuya Easy', subtitle: 'تحكم محلي على شبكة بيتك',
+      modeTitle: 'طريقة الوصول إلى أجهزتك', modeChoose: 'اختر…',
+      modeLocal: 'محلي فقط: الأسرع، ويعمل عند انقطاع الإنترنت',
+      modeHybrid: 'محلي أولًا والسحابة بديل (في إصدار لاحق)',
+      modeCloud: 'سحابي فقط (في إصدار لاحق)',
+      modeNote: 'يُستخدم الحساب مرة واحدة لجلب أجهزتك، وبعدها يبقى كل أمر داخل شبكة بيتك.',
+      linkTitle: 'اربط حسابك مرة واحدة',
+      linkS1: 'افتح تطبيق Tuya أو Smart Life على جوالك:', linkPath: 'Me ← Settings ← Account and Security ← User Code',
+      linkS2: 'اكتب رمز المستخدم هنا واضغط الزر.', linkS3: 'امسح الرمز الذي يظهر من التطبيق (زر المسح أعلى الصفحة الرئيسية) ثم اضغط تأكيد.',
+      userCode: 'رمز المستخدم', makeCode: 'أظهر رمز المسح', waiting: 'بانتظار تأكيدك في التطبيق…', expired: 'انتهت صلاحية الرمز. اضغط الزر مرة أخرى.',
+      linked: 'مربوط', linkedAs: 'الحساب', unlink: 'إلغاء ربط هذا الحساب', relink: 'اربط من جديد',
+      safe: 'كلمة المرور تبقى عندك دائمًا. يُحفظ الربط في مجلد هذه الإضافة على Homebridge عندك.',
+      bringTitle: 'جلب أجهزتي', bringBtn: 'اجلب أجهزتي', bringAgain: 'اجلب من جديد (أجهزة أو مفاتيح جديدة)',
+      bringNote: 'تأتي الأسماء والغرف والمفاتيح المحلية من حسابك، ثم يُبحث عن كل جهاز على شبكة بيتك.',
+      pgConnect: 'الحساب', pgBring: 'الأجهزة', pgScan: 'الشبكة', pgMatch: 'المطابقة', pgOf: 'من',
+      newDevices: 'جاهزة للإضافة', addTicked: 'أضف الأجهزة المحددة', nothingNew: 'كل أجهزة الحساب مضافة.',
+      stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stHub: 'يعمل عبر بوابة (إصدار لاحق)', stKind: 'غير مدعوم بعد',
+      stNoKey: 'بدون مفتاح محلي', stCloud: 'سحابي فقط (إصدار لاحق)', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
+      missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
+      mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
+      connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', bridgeOff: 'الجسر متوقف',
+      options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
+      name: 'الاسم', shown: 'يظهر في HomeKit', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
+      advNote: 'فقط إذا كان الجهاز على شبكة أخرى ويتعذر سماعه. اتركه فارغًا في غير ذلك.', ip: 'عنوان IP', proto: 'البروتوكول',
+      otherTitle: 'طرق أخرى لإضافة جهاز (اختياري)', manualTitle: 'يدويًا', manualNote: 'لجهاز خارج الحساب: معرّفه ومفتاحه المحلي المكوّن من 16 حرفًا.',
+      phName: 'الاسم', tOutlet: 'مقبس أو مفتاح', tDimmer: 'مخفّت إضاءة', add: 'أضف',
+      importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
+      importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
+      wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
+      restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
+      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'الإيقاف التلقائي (Inching في التطبيق): تفعيل أو إيقاف', trial: 'تجريبي', inchNote: 'تبقى المدة كما ضُبطت في تطبيق Tuya.', guess: 'اعتُمدت نقاط البيانات المعتادة',
+    },
+  };
+  const ICON = {
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    bin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = 'en';
+  try { lang = (localStorage.getItem('te-lang') || (navigator.language || 'en')).startsWith('ar') ? 'ar' : 'en'; } catch { /* stays English */ }
+  const t = (k) => T[lang][k] ?? T.en[k] ?? k;
+  const errorText = (err) => err?.message || String(err);
+
+  let config = (await homebridge.getPluginConfig())[0] ?? { platform: 'TuyaEasy', name: 'Tuya Easy' };
+  config.platform = 'TuyaEasy';
+  config.name ??= 'Tuya Easy';
+  config.devices = Array.isArray(config.devices) ? config.devices : [];
+  let status = { account: { linked: false }, devices: [], online: [], bridgeRunning: false };
+  let linkRun = null; // {token, svg, userCode, startedAt, expired}
+  let bringRun = null; // {stage, done, total}
+  let scanning = false;
+  let openDevice = null;
+  let removing = null;
+  let changed = false;
+  const picks = new Map(); // id -> {use, name}
+
+  async function save() {
+    await homebridge.updatePluginConfig([config]);
+    await homebridge.savePluginConfig();
+    try { await homebridge.request('/remember-names', { devices: config.devices }); } catch { /* names are best effort */ }
+    changed = true;
+    homebridge.toast.success(t('saved'));
+    render();
+  }
+
+  function statusPill(d) {
+    if (d.reason === 'unsupported_kind') { return `<span class="te-pill">${t('stKind')}</span>`; }
+    if (d.reason === 'through_hub') { return `<span class="te-pill">${t('stHub')}</span>`; }
+    if (d.reason === 'no_key') { return `<span class="te-pill te-bad">${t('stNoKey')}</span>`; }
+    if (d.reason === 'cloud_only') { return `<span class="te-pill">${t('stCloud')}</span>`; }
+    return d.ip ? `<span class="te-pill te-ok">${t('stLocal')}</span> <span class="te-muted" dir="ltr">${esc(d.ip)}</span>` : `<span class="te-pill te-warn">${t('stMissing')}</span>`;
+  }
+  const partLabel = (p) => (p.label ? p.label.replace(/^Switch/, t('partSwitch')).replace(/^Light/, t('partLight')).replace(/^Auto Off/, t('partInching')) : t('whole'));
+  const kindOf = (d) => `${d.kind === 'outlet' ? t('kOutlet') : d.kind === 'light' ? t('kLight') : d.kind === 'switch' ? t('kSwitch') : t('kOther')}`;
+
+  function renderLink() {
+    const box = $('te-link');
+    if (status.account.linked) {
+      box.innerHTML = `<div class="te-row"><span class="te-pill te-ok">${t('linked')} ✓</span>
+        <span>${t('linkedAs')}: <strong dir="ltr">${esc(status.account.username ?? status.account.userCode ?? '')}</strong></span></div>
+        <div class="te-safe mt-2">${t('safe')}</div>
+        <div class="mt-2"><button class="btn btn-link p-0" id="te-unlink">${t('unlink')}</button></div>`;
+      $('te-unlink').onclick = async () => { await homebridge.request('/unlink'); await refresh(); };
+      return;
+    }
+    box.innerHTML = `
+      <div class="te-step"><span class="te-num" dir="ltr">1</span><div>${t('linkS1')}<br><span class="te-tick" dir="ltr">${t('linkPath')}</span></div></div>
+      <div class="te-step"><span class="te-num" dir="ltr">2</span><div style="flex:1">${t('linkS2')}
+        <div class="te-row mt-1"><input type="text" class="form-control te-pick" id="te-code" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t('userCode')}" value="${esc(linkRun?.userCode ?? '')}" style="max-width:220px">
+        <button class="btn btn-primary" id="te-make">${t('makeCode')}</button></div></div></div>
+      <div class="te-step"><span class="te-num" dir="ltr">3</span><div>${t('linkS3')}
+        ${linkRun?.svg ? `<div class="te-qr">${linkRun.svg}</div>${linkRun.expired ? `<div class="te-pill te-warn">${t('expired')}</div>` : `<div><span class="te-spin"></span> ${t('waiting')}</div>`}` : ''}</div></div>
+      <div class="te-safe mt-2">${t('safe')}</div>`;
+    $('te-make').onclick = startLink;
+  }
+
+  async function startLink() {
+    const userCode = $('te-code').value.trim();
+    if (!userCode) { $('te-code').focus(); return; }
+    $('te-make').disabled = true;
+    try {
+      const r = await homebridge.request('/link-start', { userCode });
+      linkRun = { ...r, userCode, startedAt: Date.now(), expired: false };
+      renderLink();
+      pollLink(linkRun);
+    } catch (err) {
+      homebridge.toast.error(errorText(err));
+      $('te-make').disabled = false;
+    }
+  }
+
+  async function pollLink(run) {
+    while (linkRun === run && Date.now() - run.startedAt < 170000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      if (linkRun !== run) { return; }
+      try {
+        const r = await homebridge.request('/link-poll', { token: run.token, userCode: run.userCode });
+        if (r.linked) {
+          linkRun = null;
+          await refresh();
+          bring();
+          return;
+        }
+      } catch { /* asked again */ }
+    }
+    if (linkRun === run) { run.expired = true; renderLink(); }
+  }
+
+  function progressHtml() {
+    const stages = ['pgConnect', 'pgBring', 'pgScan', 'pgMatch'];
+    const cur = Math.max(0, ['connect', 'bring', 'scan', 'match'].indexOf(bringRun.stage));
+    const part = bringRun.stage === 'bring' && bringRun.total ? bringRun.done / bringRun.total : 0;
+    const chips = stages.map((k, i) => `<span class="${i < cur ? 'te-pg-done' : i === cur ? 'te-pg-now' : ''}"><span dir="ltr">${i + 1}</span> · ${t(k)}${i < cur ? ' ✓' : ''}</span>`).join('');
+    const detail = bringRun.stage === 'bring' && bringRun.total ? `${t('pgBring')} <span dir="ltr">${bringRun.done}</span> ${t('pgOf')} <span dir="ltr">${bringRun.total}</span>` : t(stages[cur]);
+    return `<div class="te-pg" role="status"><span class="te-spin"></span> <strong>${detail}</strong>
+      <div class="te-pg-bar"><div style="width:${Math.round(((cur + part) / stages.length) * 100)}%"></div></div><div class="te-pg-steps">${chips}</div></div>`;
+  }
+
+  async function bring() {
+    if (bringRun) { return; }
+    bringRun = { stage: 'connect', done: 0, total: 0 };
+    render();
+    const watch = setInterval(async () => {
+      try { const p = await homebridge.request('/progress'); if (p && bringRun) { bringRun = p; renderBring(); } } catch { /* asked again */ }
+    }, 700);
+    try {
+      status = await homebridge.request('/bring');
+    } catch (err) {
+      homebridge.toast.error(errorText(err));
+      try { status = await homebridge.request('/status'); } catch { /* kept */ }
+    }
+    clearInterval(watch);
+    bringRun = null;
+    render();
+  }
+
+  async function searchAgain() {
+    if (scanning) { return; }
+    scanning = true;
+    renderBring();
+    try { status = (await homebridge.request('/scan', {})).status; } catch (err) { homebridge.toast.error(errorText(err)); }
+    scanning = false;
+    render();
+  }
+
+  function renderBring() {
+    $('te-bring-card').style.display = status.account.linked || status.devices.length ? '' : 'none';
+    const box = $('te-bring');
+    if (bringRun) { box.innerHTML = progressHtml(); return; }
+    const added = new Set(config.devices.map((d) => d.id));
+    const fresh = status.devices.filter((d) => !added.has(d.id));
+    const usable = fresh.filter((d) => d.parts.length && !['through_hub', 'no_key', 'cloud_only'].includes(d.reason));
+    const rest = fresh.filter((d) => !usable.includes(d));
+    for (const d of usable) {
+      if (!picks.has(d.id)) { picks.set(d.id, { use: true, name: d.remembered ?? d.name }); }
+    }
+    let html = `<div class="te-muted">${t('bringNote')}</div>`;
+    if (status.account.linked) {
+      html += `<div class="te-row mt-2"><button class="btn ${status.devices.length ? 'btn-outline-primary' : 'btn-primary'}" id="te-bring-btn">${status.devices.length ? t('bringAgain') : t('bringBtn')}</button>
+        ${status.devices.length ? `<button class="btn btn-outline-secondary" id="te-scan-btn" ${scanning ? 'disabled' : ''}>${scanning ? `<span class="te-spin"></span> ${t('searching')}` : t('searchAgain')}</button>` : ''}</div>`;
+    }
+    if (usable.length) {
+      html += `<div class="mt-3"><strong>${t('newDevices')}</strong> <span class="te-pill" dir="ltr">${usable.length}</span></div>`;
+      html += usable.map((d) => `<div class="te-found">
+        <input type="checkbox" data-pick="${esc(d.id)}" ${picks.get(d.id).use ? 'checked' : ''} aria-label="${esc(d.name)}">
+        <div class="te-grow"><input type="text" class="form-control form-control-sm" data-pname="${esc(d.id)}" value="${esc(picks.get(d.id).name)}" dir="auto">
+          <div class="te-muted">${kindOf(d)}${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}${d.parts.filter((p) => !p.trial).length > 1 ? ` · ${d.parts.filter((p) => !p.trial).map((p) => esc(partLabel(p))).join(lang === 'ar' ? '، ' : ', ')}` : ''}${d.guessed ? ` · ${t('guess')}` : ''}</div></div>
+        <div>${statusPill(d)}</div></div>`).join('');
+      if (usable.some((d) => !d.ip)) { html += `<div class="te-muted mt-1">${t('missingNote')}</div>`; }
+      html += `<div class="mt-2"><button class="btn btn-primary" id="te-add-btn">${t('addTicked')}</button></div>`;
+    } else if (status.devices.length && !rest.length) {
+      html += `<div class="te-muted mt-2">${t('nothingNew')}</div>`;
+    }
+    if (rest.length) {
+      html += rest.map((d) => `<div class="te-found te-muted"><div class="te-grow"><span dir="auto">${esc(d.name)}</span>${d.model ? ` · <span dir="auto">${esc(d.model)}</span>` : ''}</div><div>${statusPill(d)}</div></div>`).join('');
+    }
+    box.innerHTML = html;
+    if ($('te-bring-btn')) { $('te-bring-btn').onclick = bring; }
+    if ($('te-scan-btn')) { $('te-scan-btn').onclick = searchAgain; }
+    box.querySelectorAll('[data-pick]').forEach((el) => { el.onchange = () => { picks.get(el.dataset.pick).use = el.checked; }; });
+    box.querySelectorAll('[data-pname]').forEach((el) => { el.oninput = () => { picks.get(el.dataset.pname).name = el.value; }; });
+    if ($('te-add-btn')) {
+      $('te-add-btn').onclick = async () => {
+        for (const d of usable) {
+          const pick = picks.get(d.id);
+          if (!pick.use) { continue; }
+          const name = pick.name.trim() || d.name;
+          config.devices.push({ id: d.id, name, enabled: true, ...(name === d.name ? { nameSuggested: true } : {}) });
+          picks.delete(d.id);
+        }
+        await save();
+      };
+    }
+  }
+
+  function renderMine() {
+    const known = new Map(status.devices.map((d) => [d.id, d]));
+    $('te-mine-card').style.display = config.devices.length ? '' : 'none';
+    const groups = { outlet: [], light: [], switch: [], other: [] };
+    for (const entry of config.devices) {
+      const d = known.get(entry.id);
+      (groups[d?.kind ?? 'other'] ?? groups.other).push({ entry, d });
+    }
+    const title = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', other: 'kOther' };
+    let html = '';
+    for (const [kind, list] of Object.entries(groups)) {
+      if (!list.length) { continue; }
+      html += `<div class="te-group"><div class="te-group-title"><span>${t(title[kind])}</span><span dir="ltr">${list.length}</span></div>`;
+      html += list.map(({ entry, d }) => {
+        const live = status.online.includes(entry.id);
+        const pill = !status.bridgeRunning ? `<span class="te-pill">${t('bridgeOff')}</span>` : live ? `<span class="te-pill te-ok">${t('connected')}</span>`
+          : changed ? `<span class="te-pill te-warn">${t('atRestart')}</span>` : `<span class="te-pill te-bad">${t('notReach')}</span>`;
+        const open = openDevice === entry.id;
+        let body = '';
+        if (removing === entry.id) {
+          body = `<div class="te-confirm"><strong>${t('removeAsk')}</strong><div class="te-row"><button class="btn btn-danger btn-sm" data-yes="${esc(entry.id)}">${t('yesRemove')}</button><button class="btn btn-outline-secondary btn-sm" data-no="1">${t('cancel')}</button></div></div>`;
+        } else if (open) {
+          const feats = entry.features ?? {};
+          body = `<div class="te-inline">
+            <label class="mb-1">${t('name')}</label><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto">
+            ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true : feats[p.key] !== false) ? 'checked' : ''}> <span>${esc(partLabel(p))}${p.trial ? ` <span class="te-pill te-warn">${t('trial')}</span><div class="te-muted">${t('inchNote')}</div>` : ''}</span></label>`).join('')}</div>` : ''}
+            <details class="mt-2"><summary>${t('advanced')}</summary><div class="te-muted">${t('advNote')}</div>
+              <div class="te-row mt-1"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" value="${esc(entry.host ?? '')}" style="max-width:190px">
+              <select class="form-control" id="te-o-ver" style="max-width:120px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details>
+            <div class="te-row mt-2"><button class="btn btn-primary btn-sm" data-apply="${esc(entry.id)}">${t('apply')}</button><button class="btn btn-outline-secondary btn-sm" data-no="1">${t('cancel')}</button></div></div>`;
+        }
+        return `<div class="te-dev"><div class="te-dev-head"><div class="te-grow"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>
+          <div class="te-muted">${d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : ''}${d?.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
+          ${pill}
+          <button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}">${ICON.gear}<span>${t('options')}</span></button>
+          <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div>${body}</div>`;
+      }).join('');
+      html += '</div>';
+    }
+    const box = $('te-mine');
+    box.innerHTML = html;
+    box.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { removing = null; openDevice = openDevice === el.dataset.open ? null : el.dataset.open; renderMine(); }; });
+    box.querySelectorAll('[data-rm]').forEach((el) => { el.onclick = () => { openDevice = null; removing = el.dataset.rm; renderMine(); }; });
+    box.querySelectorAll('[data-no]').forEach((el) => { el.onclick = () => { openDevice = null; removing = null; renderMine(); }; });
+    box.querySelectorAll('[data-yes]').forEach((el) => { el.onclick = async () => {
+      config.devices = config.devices.filter((x) => x.id !== el.dataset.yes);
+      removing = null;
+      await save();
+    }; });
+    box.querySelectorAll('[data-apply]').forEach((el) => { el.onclick = async () => {
+      const entry = config.devices.find((x) => x.id === el.dataset.apply);
+      const name = $('te-o-name').value.trim();
+      if (name && name !== entry.name) { entry.name = name; delete entry.nameSuggested; }
+      const features = {};
+      box.querySelectorAll('[data-part]').forEach((c) => { if (c.dataset.trial) { if (c.checked) { features[c.dataset.part] = true; } } else if (!c.checked) { features[c.dataset.part] = false; } });
+      if (Object.keys(features).length) { entry.features = features; } else { delete entry.features; }
+      const host = $('te-o-host').value.trim();
+      const version = $('te-o-ver').value;
+      if (host) { entry.host = host; } else { delete entry.host; }
+      if (host && version) { entry.version = version; } else { delete entry.version; }
+      openDevice = null;
+      await save();
+    }; });
+  }
+
+  async function renderImport() {
+    const box = $('te-import');
+    box.innerHTML = `<button class="btn btn-outline-secondary" id="te-import-btn">${t('importBtn')}</button>`;
+    $('te-import-btn').onclick = async () => {
+      try {
+        const list = await homebridge.request('/other-plugins');
+        if (!list.length) { box.innerHTML = `<div class="te-muted">${t('importNone')}</div>`; return; }
+        const r = await homebridge.request('/other-import');
+        status = r.status;
+        render();
+        $('te-import').innerHTML = `<div class="te-pill te-ok">${t('importDone').replace('{a}', `<span dir="ltr">${r.added}</span>`).replace('{b}', `<span dir="ltr">${r.skipped}</span>`)}</div>`;
+      } catch (err) { homebridge.toast.error(errorText(err)); }
+    };
+  }
+
+  function render() {
+    document.documentElement.setAttribute('lang', lang);
+    $('te-root').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    $('te-lang').textContent = lang === 'ar' ? 'English' : 'العربية';
+    $('te-version').textContent = status.version ? `v${status.version}` : '';
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-ph]').forEach((el) => { el.placeholder = t(el.dataset.ph); });
+    $('te-mode').innerHTML = `<option value="" ${config.mode ? '' : 'selected'} disabled>${t('modeChoose')}</option>
+      <option value="local" ${config.mode === 'local' ? 'selected' : ''}>${t('modeLocal')}</option>
+      <option value="hybrid" disabled>${t('modeHybrid')}</option><option value="cloud" disabled>${t('modeCloud')}</option>`;
+    $('te-m-type').innerHTML = `<option value="outlet">${t('tOutlet')}</option><option value="dimmer">${t('tDimmer')}</option>`;
+    $('te-after-mode').style.display = config.mode ? '' : 'none';
+    $('te-restart').style.display = changed ? '' : 'none';
+    renderLink();
+    renderBring();
+    renderMine();
+  }
+
+  async function refresh() {
+    try { status = await homebridge.request('/status'); } catch (err) { homebridge.toast.error(errorText(err)); }
+    render();
+  }
+
+  $('te-lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('te-lang', lang); } catch { /* not kept */ } render(); renderImport(); };
+  $('te-mode').onchange = async () => { config.mode = $('te-mode').value; await save(); };
+  $('te-m-add').onclick = async () => {
+    try {
+      const id = $('te-m-id').value.trim();
+      status = await homebridge.request('/manual-add', { id, key: $('te-m-key').value.trim(), name: $('te-m-name').value.trim(), type: $('te-m-type').value });
+      $('te-m-id').value = ''; $('te-m-key').value = ''; $('te-m-name').value = '';
+      render();
+    } catch (err) { homebridge.toast.error(errorText(err)); }
+  };
+  $('te-wipe').onclick = async () => {
+    try {
+      await homebridge.request('/wipe', { confirm: $('te-wipe-confirm').value.trim() });
+      $('te-wipe-confirm').value = '';
+      homebridge.toast.success(t('wiped'));
+      await refresh();
+    } catch (err) { homebridge.toast.error(errorText(err)); }
+  };
+
+  await refresh();
+  renderImport();
+  // The connection pills follow the bridge while the page is open.
+  setInterval(async () => {
+    if (bringRun || scanning || openDevice || removing) { return; }
+    try { const now = await homebridge.request('/status'); status = now; renderMine(); } catch { /* asked again */ }
+  }, 10000);
+})();
+</script>

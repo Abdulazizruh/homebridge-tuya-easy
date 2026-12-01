@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DeviceLink } from '../src/deviceLink.js';
+import { FakeScanner, FakeTuya, waitFor } from './support.js';
+
+const make = (extra = {}, device = {}) => {
+  const made = [];
+  const link = new DeviceLink({
+    id: 'dev1', key: '0123456789abcdef', retrySteps: [20, 20], ...extra,
+    createDevice: (options) => { const d = new FakeTuya(options, device.next?.() ?? device); made.push(d); return d; },
+  });
+  return { link, made };
+};
+
+test('it connects at the address the device announced and reports its state', async () => {
+  const scanner = new FakeScanner({ dev1: { id: 'dev1', ip: '192.168.1.41', version: '3.4' } });
+  const { link, made } = make({ scanner }, { dps: { 1: true } });
+  link.start();
+  await waitFor(() => link.online && link.state['1'] === true);
+  assert.equal(made[0].options.ip, '192.168.1.41');
+  assert.equal(made[0].options.version, '3.4');
+  assert.deepEqual(link.address, { ip: '192.168.1.41', version: '3.4' });
+  link.stop();
+});
+
+test('a command is sent as data points and shows at once', async () => {
+  const { link, made } = make({ host: '10.0.0.5', version: '3.3' });
+  link.start();
+  await waitFor(() => link.online);
+  await link.set({ 1: true });
+  assert.deepEqual(made[0].sent, [{ 1: true }]);
+  assert.equal(link.state['1'], true);
+  link.stop();
+});
+
+test('a change made at the device itself is passed on', async () => {
+  const { link, made } = make({ host: '10.0.0.5', version: '3.3' });
+  const changes = [];
+  link.on('state', (state, changed) => changes.push(changed));
+  link.start();
+  await waitFor(() => link.online && changes.length);
+  made[0].press({ 1: true });
+  assert.deepEqual(changes.at(-1), { 1: true });
+  link.stop();
+});
+
+test('a lost link is opened again by itself, at the new address when the device moved', async () => {
+  const scanner = new FakeScanner({ dev1: { id: 'dev1', ip: '192.168.1.41', version: '3.3' } });
+  const { link, made } = make({ scanner });
+  link.start();
+  await waitFor(() => link.online);
+  scanner.seen.set('dev1', { id: 'dev1', ip: '192.168.1.99', version: '3.3' });
+  made[0].drop();
+  assert.equal(link.online, false);
+  await waitFor(() => link.online);
+  assert.equal(made.at(-1).options.ip, '192.168.1.99');
+  link.stop();
+});
+
+test('with no address yet it waits, and connects as soon as the device is heard', async () => {
+  const scanner = new FakeScanner();
+  const { link, made } = make({ scanner, retrySteps: [60_000] });
+  link.start();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(made.length, 0);
+  scanner.hear({ id: 'dev1', ip: '192.168.1.50', version: '3.5' });
+  await waitFor(() => link.online);
+  assert.equal(made[0].options.version, '3.5');
+  link.stop();
+});
+
+test('an address typed by hand with no version tries the versions in turn', async () => {
+  let n = 0;
+  const { link, made } = make({ host: '10.0.0.5' }, { next: () => ({ reachable: (n += 1) >= 3 }) });
+  link.start();
+  await waitFor(() => link.online);
+  assert.deepEqual(made.map((d) => d.options.version), ['3.3', '3.4', '3.5']);
+  link.stop();
+});
+
+test('a command to a device that is not reachable is refused', async () => {
+  const { link } = make({ host: '10.0.0.5' }, { reachable: false });
+  await assert.rejects(link.set({ 1: true }), /not reachable/);
+});

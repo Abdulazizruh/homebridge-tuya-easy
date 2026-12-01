@@ -1,0 +1,79 @@
+{
+  "pluginAlias": "TuyaEasy",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Local control of Tuya and Smart Life devices. Use the form above to link your account once and bring your devices.",
+  "footerDisplay": "Unofficial project, not affiliated with Tuya. Run this plugin as a child bridge.",
+  "schema": {
+    "type": "object",
+    "required": ["name"],
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "Tuya Easy"
+      },
+      "mode": {
+        "title": "How the devices are reached",
+        "type": "string",
+        "description": "Chosen on the settings page. 0.1 offers local control on the home network.",
+        "oneOf": [
+          { "title": "Local only (home network)", "enum": ["local"] }
+        ]
+      },
+      "devices": {
+        "title": "Devices",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": {
+              "title": "Device ID (filled from the account)",
+              "type": "string",
+              "description": "Stable ID of the device. Keeps one accessory when the IP address changes. Do not edit."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Shown in HomeKit exactly as typed."
+            },
+            "enabled": {
+              "title": "Enabled",
+              "type": "boolean",
+              "default": true
+            },
+            "host": {
+              "title": "IP address (optional)",
+              "type": "string",
+              "placeholder": "192.168.1.50",
+              "description": "Only when the device is on another network and cannot be heard. Otherwise leave empty: the address is found and followed by itself."
+            },
+            "version": {
+              "title": "Protocol version (optional)",
+              "type": "string",
+              "description": "Only with an IP address typed by hand.",
+              "oneOf": [
+                { "title": "3.1", "enum": ["3.1"] },
+                { "title": "3.3", "enum": ["3.3"] },
+                { "title": "3.4", "enum": ["3.4"] },
+                { "title": "3.5", "enum": ["3.5"] }
+              ]
+            },
+            "features": {
+              "title": "Shown in HomeKit",
+              "type": "object",
+              "description": "One tick per part of the device (for example switch_1, switch_usb1, light). A part set to false is not shown; a trial part (inching) is shown only when set to true.",
+              "additionalProperties": { "type": "boolean" }
+            },
+            "nameSuggested": {
+              "title": "Name left as the account gave it",
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const here = path.dirname(fileURLToPath(import.meta.url));
+export const root = path.resolve(here, '..');
+
+const apiModule = await import(pathToFileURL(path.join(root, 'node_modules/homebridge/dist/api.js')).href);
+const userModule = await import(pathToFileURL(path.join(root, 'node_modules/homebridge/dist/user.js')).href);
+
+export function tmpDir(prefix = 'te-test-') {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+/** A real Homebridge API object (real HAP services), with registrations recorded. */
+export function makeApi(storagePath = tmpDir()) {
+  const api = new apiModule.HomebridgeAPI();
+  // Homebridge's User path is process-global; give each test its own.
+  Object.defineProperty(api, 'user', { value: { storagePath: () => storagePath, User: userModule.User } });
+  api.registered = [];
+  api.unregistered = [];
+  api.registerPlatformAccessories = (plugin, platform, list) => api.registered.push(...list.map((a) => ({ plugin, platform, accessory: a })));
+  api.unregisterPlatformAccessories = (plugin, platform, list) => api.unregistered.push(...list);
+  api.updatePlatformAccessories = () => {};
+  return api;
+}
+
+export const quietLog = Object.assign(() => {}, {
+  lines: [],
+  debug() {}, info(m) { quietLog.lines.push(['info', m]); }, warn(m) { quietLog.lines.push(['warn', m]); },
+  error(m) { quietLog.lines.push(['error', m]); }, success() {},
+});
+
+/** A Tuya device as tuyapi presents one: connects, reports its data points, accepts writes. */
+export class FakeTuya extends EventEmitter {
+  static made = [];
+
+  constructor(options, { dps = { 1: false }, reachable = true } = {}) {
+    super();
+    this.options = options;
+    this.dps = { ...dps };
+    this.reachable = reachable;
+    this.sent = [];
+    this.connected = false;
+    FakeTuya.made.push(this);
+  }
+
+  async connect() {
+    if (!this.reachable) {
+      throw new Error('connection timed out');
+    }
+    this.connected = true;
+    this.emit('connected');
+    queueMicrotask(() => this.emit('data', { dps: { ...this.dps } }));
+    return true;
+  }
+
+  async set({ data }) {
+    this.sent.push(data);
+    Object.assign(this.dps, data);
+    queueMicrotask(() => this.emit('data', { dps: { ...data } }));
+    return { dps: data };
+  }
+
+  /** A change made at the device itself. */
+  press(dps) {
+    Object.assign(this.dps, dps);
+    this.emit('data', { dps });
+  }
+
+  drop() {
+    this.connected = false;
+    this.emit('disconnected');
+  }
+
+  disconnect() {
+    this.connected = false;
+  }
+}
+
+/** A scanner that has heard what the test says it heard. */
+export class FakeScanner extends EventEmitter {
+  constructor(seen = {}) {
+    super();
+    this.seen = new Map(Object.entries(seen));
+  }
+
+  start() {}
+  stop() {}
+  get(id) { return this.seen.get(id) ?? null; }
+  hear(entry) { this.seen.set(entry.id, entry); this.emit('seen', entry, null); }
+}
+
+export async function waitFor(check, timeoutMs = 4000, stepMs = 20) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await check();
+    if (value) {
+      return value;
+    }
+    if (Date.now() > end) {
+      throw new Error('waitFor: condition not met in time');
+    }
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+}
+
+/** Records as the account gives them, for the kinds of device this version covers. */
+export const records = {
+  plug: {
+    id: 'plug0000000000000001', name: 'Kitchen Boiler', localKey: '0123456789abcdef', category: 'cz', productName: 'Smart Plug', sub: false,
+    functions: { switch_1: { type: 'Boolean', values: '{}' }, countdown_1: { type: 'Integer', values: '{"min":0,"max":86400}' } },
+    statusRange: { switch_1: { type: 'Boolean', values: '{}' }, cur_power: { type: 'Integer', values: '{}' } },
+    dpMap: { switch_1: { dp: 1, local: true }, countdown_1: { dp: 9, local: true }, cur_power: { dp: 19, local: true } },
+    status: { switch_1: false },
+  },
+  toaster: {
+    id: 'plug0000000000000002', name: 'Kitchen Toaster', localKey: 'fedcba9876543210', category: 'cz', productName: 'Wall Socket USB', sub: false,
+    functions: { switch_1: { type: 'Boolean', values: '{}' }, switch_usb1: { type: 'Boolean', values: '{}' } },
+    statusRange: {},
+    dpMap: { switch_1: { dp: 1, local: true }, switch_usb1: { dp: 7, local: true } },
+    status: { switch_1: false, switch_usb1: false },
+  },
+  dimmer: {
+    id: 'dimm0000000000000003', name: 'Down Light', localKey: 'aaaabbbbccccdddd', category: 'tgq', productName: 'Dimmer', sub: false,
+    functions: { switch_led_1: { type: 'Boolean', values: '{}' }, bright_value_1: { type: 'Integer', values: '{"min":10,"max":1000,"scale":0,"step":1}' } },
+    statusRange: {},
+    dpMap: { switch_led_1: { dp: 1, local: true }, bright_value_1: { dp: 2, local: true } },
+    status: { switch_led_1: true, bright_value_1: 350 },
+  },
+  sensor: {
+    id: 'sens0000000000000004', name: 'Door Sensor', localKey: 'aaaabbbbccccdddd', category: 'mcs', productName: 'Door Sensor', sub: true,
+    functions: {}, statusRange: { doorcontact_state: { type: 'Boolean', values: '{}' } }, dpMap: { doorcontact_state: { dp: 1, local: true } }, status: { doorcontact_state: false },
+  },
+};
+
+/** A plug that also has the app's "Inching" (auto-off) setting: on, 60 minutes. */
+records.boiler = {
+  ...records.plug, id: 'plug0000000000000005', name: 'Office Boiler',
+  functions: { ...records.plug.functions, switch_inching: { type: 'String', values: '{}' } },
+  dpMap: { ...records.plug.dpMap, switch_inching: { dp: 44, local: true } },
+  status: { switch_1: false, switch_inching: Buffer.from([1, 0x0e, 0x10]).toString('base64') },
+};

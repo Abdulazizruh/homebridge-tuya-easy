@@ -1,0 +1,70 @@
+{
+  "name": "homebridge-tuya-easy",
+  "displayName": "Tuya Easy",
+  "version": "0.1.0-beta.1",
+  "description": "No Tuya developer account, no keys typed by hand. Tuya and Smart Life plugs, switches and dimmers in Apple Home, controlled locally over your home network. Link your account once by scanning a code in the Tuya or Smart Life app; the plugin brings your devices, their names and their local keys by itself.",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "Abdulazizruh",
+  "homepage": "https://github.com/Abdulazizruh/homebridge-tuya-easy#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abdulazizruh/homebridge-tuya-easy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Abdulazizruh/homebridge-tuya-easy/issues"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "supports-hap",
+    "homebridge",
+    "homekit",
+    "tuya",
+    "tuya-smart",
+    "smart-life",
+    "smartlife",
+    "local",
+    "lan",
+    "no-cloud",
+    "plug",
+    "outlet",
+    "socket",
+    "switch",
+    "dimmer",
+    "light",
+    "تويا",
+    "سمارت",
+    "لايف",
+    "مقبس",
+    "إضاءة"
+  ],
+  "engines": {
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0",
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "homebridge-ui",
+    "assets/icon.svg",
+    "assets/icon.png",
+    "config.schema.json",
+    "CHANGELOG.md",
+    "README.ar.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "test": "node --test --test-reporter=spec \"test/*.test.js\"",
+    "check": "node scripts/check-syntax.js",
+    "prepublishOnly": "npm run check && npm test"
+  },
+  "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.3.0",
+    "qrcode-svg": "^1.1.0",
+    "tuyapi": "^7.7.1"
+  },
+  "devDependencies": {
+    "homebridge": "^2.5.0"
+  }
+}

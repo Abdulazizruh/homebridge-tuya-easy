@@ -1,0 +1,196 @@
+/**
+ * The link to one device on the home network (Tuya local protocol 3.1 to 3.5, through tuyapi).
+ *
+ * It stays connected, so a change made at the device or in the Tuya app shows in Apple Home at
+ * once. When the link is lost it is opened again by itself, at the address the device last
+ * announced: an IP address that changes is followed.
+ */
+import { EventEmitter } from 'node:events';
+import TuyAPI from 'tuyapi';
+
+const RETRY_STEPS_MS = [2_000, 5_000, 10_000, 30_000, 60_000];
+/** Tried in turn when the device has not announced its version (for example across a VLAN). */
+const VERSIONS = ['3.3', '3.4', '3.5', '3.1'];
+
+export class DeviceLink extends EventEmitter {
+  /**
+   * @param {{id: string, key: string, host?: string|null, version?: string|null, name?: string,
+   *   scanner?: import('./scan.js').LanScanner|null, log?: object, createDevice?: Function, retrySteps?: number[]}} options
+   */
+  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS }) {
+    super();
+    this.id = id;
+    this.key = key;
+    this.host = host || null;
+    this.version = version ? String(version) : null;
+    this.name = name;
+    this.scanner = scanner;
+    this.log = log;
+    this.createDevice = createDevice ?? ((options) => new TuyAPI(options));
+    this.retrySteps = retrySteps;
+    this.state = {}; // data point -> last value
+    this.online = false;
+    this.address = null; // {ip, version} in use now
+    this.device = null;
+    this.failures = 0;
+    this.versionTurn = 0;
+    this.timer = null;
+    this.stopped = true;
+    this.opening = false;
+    this.onSeen = (entry) => {
+      // Announced at a new address while the link is down: opened again at once.
+      if (entry.id === this.id && !this.online && !this.stopped) {
+        this.#schedule(200);
+      }
+    };
+  }
+
+  start() {
+    if (!this.stopped) {
+      return;
+    }
+    this.stopped = false;
+    this.scanner?.on('seen', this.onSeen);
+    this.#schedule(0);
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    this.scanner?.off('seen', this.onSeen);
+    this.#close();
+    this.#setOnline(false);
+  }
+
+  #schedule(ms) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { this.#open().catch(() => {}); }, ms);
+    this.timer.unref?.();
+  }
+
+  #close() {
+    const dev = this.device;
+    this.device = null;
+    if (dev) {
+      dev.removeAllListeners();
+      dev.on('error', () => {});
+      try { dev.disconnect(); } catch { /* already closed */ }
+    }
+  }
+
+  #setOnline(online) {
+    if (this.online !== online) {
+      this.online = online;
+      this.emit('online', online);
+    }
+  }
+
+  /** Where to connect: what the device announced last, else what the settings say. */
+  #target() {
+    const seen = this.scanner?.get(this.id);
+    const ip = seen?.ip ?? this.host;
+    if (!ip) {
+      return null;
+    }
+    const version = seen?.version ?? this.version ?? VERSIONS[this.versionTurn % VERSIONS.length];
+    return { ip, version: String(version), announced: Boolean(seen?.version) || Boolean(this.version) };
+  }
+
+  async #open() {
+    if (this.stopped || this.opening) {
+      return;
+    }
+    const target = this.#target();
+    if (!target) {
+      // Not announced yet and no address in the settings: asked again shortly.
+      this.#schedule(this.retrySteps[Math.min(this.failures, this.retrySteps.length - 1)]);
+      this.failures += 1;
+      return;
+    }
+    this.opening = true;
+    this.#close();
+    let dev;
+    try {
+      dev = this.createDevice({ id: this.id, key: this.key, ip: target.ip, version: target.version, issueGetOnConnect: true });
+    } catch (err) {
+      this.opening = false;
+      this.emit('fault', err);
+      return; // a key of the wrong length: nothing to retry until the settings change
+    }
+    this.device = dev;
+    dev.on('data', (data) => this.#onData(dev, data));
+    dev.on('dp-refresh', (data) => this.#onData(dev, data));
+    dev.on('error', (err) => { this.log?.debug?.(`[${this.name}] ${err?.message ?? err}`); });
+    dev.on('disconnected', () => {
+      if (this.device === dev) {
+        this.#lost();
+      }
+    });
+    try {
+      await dev.connect();
+      if (this.device !== dev || this.stopped) {
+        return;
+      }
+      this.address = { ip: target.ip, version: target.version };
+      this.failures = 0;
+      this.#setOnline(true);
+      this.emit('address', this.address);
+    } catch (err) {
+      if (this.device === dev) {
+        this.log?.debug?.(`[${this.name}] could not connect at ${target.ip} (protocol ${target.version}): ${err?.message ?? err}`);
+        if (!target.announced) {
+          this.versionTurn += 1;
+        }
+        this.#lost();
+      }
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  #lost() {
+    this.#close();
+    this.#setOnline(false);
+    if (this.stopped) {
+      return;
+    }
+    const wait = this.retrySteps[Math.min(this.failures, this.retrySteps.length - 1)];
+    this.failures += 1;
+    this.#schedule(wait);
+  }
+
+  #onData(dev, data) {
+    if (this.device !== dev || !data || typeof data !== 'object' || !data.dps || typeof data.dps !== 'object') {
+      return;
+    }
+    const changed = {};
+    for (const [dp, value] of Object.entries(data.dps)) {
+      if (this.state[dp] !== value) {
+        this.state[dp] = value;
+        changed[dp] = value;
+      }
+    }
+    this.emit('state', this.state, changed);
+  }
+
+  /** Send data points to the device. Rejects when the device is not reachable or does not answer. */
+  async set(dps) {
+    const dev = this.device;
+    if (!dev || !this.online) {
+      throw new Error('The device is not reachable.');
+    }
+    const data = Object.fromEntries(Object.entries(dps).map(([dp, value]) => [String(dp), value]));
+    await dev.set({ multiple: true, data });
+    // Shown at once; the device's own report follows and wins.
+    const changed = {};
+    for (const [dp, value] of Object.entries(data)) {
+      if (this.state[dp] !== value) {
+        this.state[dp] = value;
+        changed[dp] = value;
+      }
+    }
+    if (Object.keys(changed).length) {
+      this.emit('state', this.state, changed);
+    }
+  }
+}
