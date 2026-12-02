@@ -200,7 +200,7 @@ export class TuyaEasyPlatform {
       createDevice: this.overrides.createDevice,
       refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
       // The time left on a timer is shown: the device is asked, as it does not always say.
-      askMs: described.parts.some((p) => p.type === 'timer' && (entry.features?.[p.key] === true || entry.features?.[p.key] === 'own')) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
+      askMs: described.parts.some((p) => (p.type === 'timer' || p.type === 'autooff') && (entry.features?.[p.key] === true || entry.features?.[p.key] === 'own')) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
     }) : null;
     const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs });
     // A timer the owner asked for as an accessory of its own, so it can sit in another room
@@ -208,7 +208,7 @@ export class TuyaEasyPlatform {
     const satellites = new Map();
     const born = [];
     for (const part of described.parts) {
-      if (part.type !== 'timer' || entry.features?.[part.key] !== 'own') {
+      if ((part.type !== 'timer' && part.type !== 'autooff') || entry.features?.[part.key] !== 'own') {
         continue;
       }
       const id = this.api.hap.uuid.generate(`${UUID_NAMESPACE}${entry.id}:${part.key}`);

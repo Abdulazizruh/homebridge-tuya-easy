@@ -5,10 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 ## 0.3.5
 
 - **A timer as an accessory of its own.** Apple Home shows, at the top of a room, the average of the room's light sensors, so four timers in a kitchen read "15 lux" when one of them said 60. The time left can now be an accessory apart from its plug: make a room for timers in Apple Home and move it there once. The kitchen's top line is left alone, and every timer of the house is on one screen. This is what a newly ticked timer does; one ticked before stays with its plug until changed in the device's options ("With the plug" or "As an accessory of its own").
+- **The timer and the auto-off are two things, each with its own figure.** One figure used to carry whichever ended first. Now the device's options list them apart: *Timer: time left* (a time set once, after which the switch changes over) and *Auto-off: time left* (every time the switch comes on, it goes off by itself after the set time). Each is ticked on its own and placed on its own. A timer ticked before this version shows the timer alone now: tick the auto-off line to see its time left.
 
 **بالعربية**
 
 - **العدّاد ملحقًا مستقلًا.** تطبيق المنزل يعرض في أعلى الغرفة متوسط حساسات الإضاءة فيها، فأربعة عدّادات في المطبخ كانت تُقرأ «15 lux» وأحدها يقول 60. صار الوقت الباقي يُنشر ملحقًا منفصلًا عن مقبسه: تنشئ غرفة للعدّادات في تطبيق المنزل وتنقله إليها مرة واحدة، فيسلم شريط المطبخ وتجتمع عدّادات البيت في شاشة واحدة. هذا ما يفعله العدّاد الذي تحدّده من الآن، والمحدَّد سابقًا يبقى مع مقبسه حتى تغيّره من خيارات الجهاز («With the plug» أو «As an accessory of its own»).
+- **المؤقت والإطفاء التلقائي شيئان، ولكل واحد رقمه.** كان رقم واحد يحمل الأقرب انتهاءً منهما. صارت خيارات الجهاز تعرضهما منفصلين: «المؤقت: الوقت الباقي» (وقت يُضبط مرة وبعده ينعكس المفتاح) و«الإطفاء التلقائي: الوقت الباقي» (كلما اشتغل المفتاح انطفأ من نفسه بعد المدة المضبوطة). كل واحد يُحدَّد ويوضع في مكانه على حدة. والعدّاد المحدَّد قبل هذه النسخة صار للمؤقت وحده، فحدّد سطر الإطفاء التلقائي لترى وقته الباقي.
 
 ## 0.3.4
 

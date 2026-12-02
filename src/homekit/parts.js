@@ -33,7 +33,8 @@ export function serviceType(hap, part, parts) {
     case 'garage': return Service.GarageDoorOpener;
     case 'purifier': return Service.AirPurifier;
     case 'filter': return Service.FilterMaintenance;
-    case 'timer': return Service.LightSensor;
+    case 'timer':
+    case 'autooff': return Service.LightSensor;
     case 'humidifier': return Service.HumidifierDehumidifier;
     case 'valve': return Service.Valve;
     case 'battery': return Service.Battery;
@@ -72,6 +73,16 @@ export function wirePart(ctx, part, service) {
       }
     });
     return characteristic;
+  };
+
+  // Time left, in seconds, as a light sensor's figure: whole minutes, and the least it can say for none.
+  const asMinutes = (seconds) => (seconds > 0 ? Math.max(1, Math.ceil(seconds / 60)) : 0.0001);
+  // A figure that changes with time alone is shown again now and then, not only at a report.
+  const keepShowing = () => {
+    const show = shows.at(-1);
+    const tick = setInterval(() => { try { show(); } catch { /* not reachable now */ } }, 15_000);
+    tick.unref?.();
+    cleanups.push(() => clearInterval(tick));
   };
 
   switch (part.type) {
@@ -253,16 +264,27 @@ export function wirePart(ctx, part, service) {
       // after it). Counted down here from what the device last said, so it moves between reports.
       let seen = null;
       let at = Date.now();
-      // The auto-off (inching) is counted by the device without a word: its time left is worked
-      // out here, from its set time and the moment the switch was seen to come on. A switch
-      // already on when first seen has no known moment, and shows nothing until it is switched again.
+      bind(C.CurrentAmbientLightLevel, () => {
+        const raw = Number(read(part.code, 0));
+        if (raw !== seen) {
+          seen = raw;
+          at = Date.now();
+        }
+        return asMinutes(Number.isFinite(raw) ? raw / part.divide - (Date.now() - at) / 1000 : 0);
+      });
+      keepShowing();
+      break;
+    }
+
+    case 'autooff': {
+      // Minutes left until the auto-off (inching). The device counts it without a word, so it is
+      // worked out here: from the time set in the device and the moment the switch was seen to
+      // come on. A switch already on when first seen has no known moment, and shows nothing until
+      // it is switched again.
       const keep = ctx.keep ?? {};
       const onKey = `${part.key}:onAt`;
       let wasOn = null;
-      const autoOffLeft = () => {
-        if (!part.inching || !part.of) {
-          return 0;
-        }
+      bind(C.CurrentAmbientLightLevel, () => {
         const isOn = read(part.of, false) === true;
         if (isOn && wasOn === false) {
           keep[onKey] = Date.now();
@@ -271,25 +293,9 @@ export function wirePart(ctx, part, service) {
         }
         wasOn = isOn;
         const channel = inchingChannels(read(part.inching, null))?.[part.channel];
-        return isOn && channel?.on && Number.isFinite(keep[onKey]) ? channel.seconds - (Date.now() - keep[onKey]) / 1000 : 0;
-      };
-      const minutes = () => {
-        const raw = Number(read(part.code, 0));
-        if (raw !== seen) {
-          seen = raw;
-          at = Date.now();
-        }
-        const timer = Number.isFinite(raw) ? raw / part.divide - (Date.now() - at) / 1000 : 0;
-        const auto = autoOffLeft();
-        // Whichever comes first is the next thing to happen to the switch.
-        const left = timer > 0 && auto > 0 ? Math.min(timer, auto) : Math.max(timer, auto);
-        return left > 0 ? Math.max(1, Math.ceil(left / 60)) : 0.0001; // the least a light sensor can say
-      };
-      bind(C.CurrentAmbientLightLevel, minutes);
-      const show = shows.at(-1);
-      const tick = setInterval(() => { try { show(); } catch { /* not reachable now */ } }, 15_000);
-      tick.unref?.();
-      cleanups.push(() => clearInterval(tick));
+        return asMinutes(isOn && channel?.on && Number.isFinite(keep[onKey]) ? channel.seconds - (Date.now() - keep[onKey]) / 1000 : 0);
+      });
+      keepShowing();
       break;
     }
 

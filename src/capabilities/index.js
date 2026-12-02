@@ -329,23 +329,28 @@ export function describeDevice(record) {
     dps.switch_inching = record.dpMap.switch_inching.dp;
     parts.push({ key: 'inching', type: 'inching', label: 'Auto Off', code: 'switch_inching', dp: dps.switch_inching, trial: true });
   }
-  // The device's own timer, as a number in Apple Home. Apple gives a plug no place for time left,
-  // so it is offered (a trial, unticked) as a light sensor whose figure is the minutes left.
+  // Time left, as a number in Apple Home. Apple gives a plug no place for it, so each is offered
+  // (a trial, unticked) as a light sensor whose figure is the minutes left. Two different things,
+  // each with its own figure:
+  // - the timer: a time set once, after which the switch changes over (on to off, or off to on);
+  // - the auto-off: every time the switch comes on, it goes off by itself after the set time.
   const switches = parts.filter((p) => (p.type === 'outlet' || p.type === 'switch') && /^switch(?:_(?:\d+|usb\d+))?$/.test(p.code ?? ''));
-  for (const part of [...parts]) {
-    const m = (part.type === 'outlet' || part.type === 'switch') && /^switch((?:_(?:\d+|usb\d+))?)$/.exec(part.code ?? '');
-    const code = m ? `countdown${m[1]}` : null;
-    const v = code ? spec(code) : null;
-    const dp = code ? record?.dpMap?.[code]?.dp : null;
-    if (!code || functions[code]?.type !== 'Integer' || !['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) || !Number.isFinite(dp)) {
-      continue;
+  for (const part of switches) {
+    const suffix = /^switch(.*)$/.exec(part.code)[1];
+    const before = part.label ? `${part.label} ` : '';
+    const code = `countdown${suffix}`;
+    const v = spec(code);
+    const dp = record?.dpMap?.[code]?.dp;
+    if (functions[code]?.type === 'Integer' && ['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) && Number.isFinite(dp)) {
+      dps[code] = dp;
+      const scale = Number(v.scale);
+      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
     }
-    dps[code] = dp;
-    const scale = Number(v.scale);
-    parts.push({ key: `timer${m[1]}`, type: 'timer', label: part.label ? `${part.label} Timer` : 'Timer', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true,
-      // The switch it belongs to, and its place in the device's auto-off setting: the time left
-      // until an auto-off is counted here from the moment the switch came on.
-      of: part.code, inching: Number.isFinite(dps.switch_inching) ? 'switch_inching' : null, channel: switches.indexOf(part) });
+    // The device counts its auto-off without a word: the time left is worked out from the set
+    // time and the moment the switch came on. Its place in the device's setting is the switch's.
+    if (Number.isFinite(dps.switch_inching)) {
+      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Auto Off Timer`, of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
+    }
   }
   // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.
   const readings = {};
