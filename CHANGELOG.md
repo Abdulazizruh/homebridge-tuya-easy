@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.3
+
+- **The time left in Apple Home now follows the timer.** Some plugs count their timer down without saying so on the home network, so the figure stayed at zero. A plug whose time left is shown is now asked for its state every 20 seconds; between two answers the figure keeps counting down by itself.
+
+**بالعربية**
+
+- **الوقت الباقي في تطبيق المنزل صار يتبع المؤقت.** بعض المقابس تعدّ مؤقتها دون أن تعلن ذلك على الشبكة المحلية، فكان الرقم يبقى صفرًا. المقبس الذي يُعرض وقته الباقي يُسأل الآن عن حالته كل 20 ثانية، وبين الإجابتين يتناقص الرقم من نفسه.
+
 ## 0.3.2
 
 - **The time left on a plug's timer, in Apple Home (trial, your choice).** Apple gives a plug no place for time left, so it is offered as a light sensor beside the plug: its figure is the minutes left ("12 lux" reads as 12 minutes; the word is Apple's). Tick it in the device's options; it counts down between the device's reports, and can start an automation ("when it falls under 1"). The timer itself is still set in the device's own settings.

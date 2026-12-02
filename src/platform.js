@@ -13,6 +13,7 @@ import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './sto
 import { TuyaCloud } from './tuyaCloud.js';
 
 const START_GAP_MS = 300;
+const TIMER_ASK_MS = 20_000;
 /** A device found on the network that keeps refusing: its key is looked up again this often at most. */
 const KEY_CHECK_AFTER = 3;
 const KEY_CHECK_EVERY_MS = 6 * 60 * 60_000;
@@ -198,6 +199,8 @@ export class TuyaEasyPlatform {
       log: this.log,
       createDevice: this.overrides.createDevice,
       refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
+      // The time left on a timer is shown: the device is asked, as it does not always say.
+      askMs: described.parts.some((p) => p.type === 'timer' && entry.features?.[p.key] === true) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
     }) : null;
     const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs });
     const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });

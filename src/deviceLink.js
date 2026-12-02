@@ -19,7 +19,7 @@ export class DeviceLink extends EventEmitter {
    * @param {{id: string, key: string, host?: string|null, version?: string|null, name?: string,
    *   scanner?: import('./scan.js').LanScanner|null, log?: object, createDevice?: Function, retrySteps?: number[]}} options
    */
-  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS, refresh = false }) {
+  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS, refresh = false, askMs = 0 }) {
     super();
     this.id = id;
     this.key = key;
@@ -32,6 +32,10 @@ export class DeviceLink extends EventEmitter {
     this.retrySteps = retrySteps;
     /** Ask the device for fresh power readings with every keep-alive (about every 10 s). */
     this.refresh = refresh;
+    // Some values a device changes by itself without saying so (the time left on its timer):
+    // when one of them is shown, the device is asked for its state this often.
+    this.askMs = askMs;
+    this.askTimer = null;
     this.state = {}; // data point -> last value
     this.online = false;
     this.address = null; // {ip, version} in use now
@@ -75,6 +79,8 @@ export class DeviceLink extends EventEmitter {
   }
 
   #close() {
+    clearInterval(this.askTimer);
+    this.askTimer = null;
     const dev = this.device;
     this.device = null;
     if (dev) {
@@ -144,6 +150,12 @@ export class DeviceLink extends EventEmitter {
       this.problem = null;
       this.#setOnline(true);
       this.emit('address', this.address);
+      if (this.askMs > 0 && typeof dev.get === 'function') {
+        this.askTimer = setInterval(() => {
+          Promise.resolve().then(() => dev.get({ schema: true })).then((data) => this.#onData(dev, data, false)).catch(() => {});
+        }, this.askMs);
+        this.askTimer.unref?.();
+      }
     } catch (err) {
       if (this.device === dev) {
         this.problem = { kind: 'refused', ip: target.ip, version: target.version, message: String(err?.message ?? err).slice(0, 160) };

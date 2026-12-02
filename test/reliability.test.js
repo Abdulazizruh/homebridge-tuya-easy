@@ -354,7 +354,7 @@ test('the time left on a plug\'s timer can show in Apple Home as a number: minut
   const { Service, Characteristic } = makeApi().hap;
   records.timed = timed;
   const off = boot([{ id: timed.id, name: 'Boiler' }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 0 } } } });
-  const on = boot([{ id: timed.id, name: 'Boiler', features: { timer_1: true } }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 540 } } } });
+  const on = boot([{ id: timed.id, name: 'Boiler', features: { timer_1: true } }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 540 } } }, extra: { askMs: 40 } });
   delete records.timed;
   await off.platform.start();
   assert.equal(off.api.registered[0].accessory.services.some((s) => s.UUID === Service.LightSensor.UUID), false, 'not shown unless ticked');
@@ -366,7 +366,10 @@ test('the time left on a plug\'s timer can show in Apple Home as a number: minut
   assert.equal(sensor.displayName, 'Boiler Timer');
   const level = sensor.getCharacteristic(Characteristic.CurrentAmbientLightLevel);
   await waitFor(() => level.value === 9);
-  on.made[0].emit('data', { dps: { 9: 0 } }, 8);
+  // A device that changes the time by itself without saying so is asked.
+  on.made[0].dps[9] = 1200;
+  await waitFor(() => level.value === 20, 4000);
+  on.made[0].dps[9] = 0;
   await waitFor(() => level.value === 0.0001, 4000);
   on.platform.stop();
 });

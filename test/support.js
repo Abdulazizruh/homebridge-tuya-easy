@@ -57,6 +57,11 @@ export class FakeTuya extends EventEmitter {
     return true;
   }
 
+  /** Asked for its state: every data point as it is now. */
+  async get() {
+    return { dps: { ...this.dps } };
+  }
+
   async set({ data }) {
     this.sent.push(data);
     Object.assign(this.dps, data);
