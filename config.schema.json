@@ -66,8 +66,8 @@
             "features": {
               "title": "Shown in HomeKit",
               "type": "object",
-              "description": "One tick per part of the device (for example switch_1, switch_usb1, light). A part set to false is not shown; a trial part (inching) is shown only when set to true.",
-              "additionalProperties": { "type": "boolean" }
+              "description": "One entry per part of the device (for example switch_1, switch_usb1, light). A part set to false is not shown; a trial part (inching, a timer) is shown only when set to true. A timer set to \"own\" is an accessory of its own, which can be put in another room.",
+              "additionalProperties": { "type": ["boolean", "string"] }
             },
             "reversed": {
               "title": "Curtain: open and closed reversed",

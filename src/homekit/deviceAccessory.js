@@ -22,7 +22,7 @@ export class DeviceAccessory {
    * @param {{api: import('homebridge').API, log: object, accessory: import('homebridge').PlatformAccessory,
    *   entry: object, record: object, described: object, link: import('../channel.js').DeviceChannel, graceMs?: number}} options
    */
-  constructor({ api, log, accessory, entry, record, described, link, graceMs = OFFLINE_GRACE_MS }) {
+  constructor({ api, log, accessory, entry, record, described, link, graceMs = OFFLINE_GRACE_MS, satellites = null }) {
     this.api = api;
     this.log = log;
     this.accessory = accessory;
@@ -34,6 +34,7 @@ export class DeviceAccessory {
     this.shownOffline = false;
     this.everOnline = false;
     this.graceTimer = null;
+    this.satellites = satellites ?? new Map();
     const { Service, Characteristic } = api.hap;
     this.Characteristic = Characteristic;
 
@@ -46,16 +47,26 @@ export class DeviceAccessory {
     // A label typed in the settings replaces the part's own; an empty one leaves the device's name alone.
     const labels = entry.labels ?? {};
     // A trial part is shown only when ticked in the settings; the others unless unticked.
-    const chosen = described.parts.filter((part) => (part.trial ? hidden[part.key] === true : hidden[part.key] !== false))
+    const chosen = described.parts.filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false))
       .map((part) => (part.key in labels ? { ...part, label: String(labels[part.key] ?? '').trim() || null } : part));
     this.readings = chosen.find((p) => p.type === 'readings')?.readings ?? null;
     this.parts = chosen.filter((p) => p.type !== 'readings');
 
     // What is kept from before: a service of a part that is gone, or of another kind now, goes.
     const wanted = new Map(this.parts.map((part) => [part.key, serviceType(api.hap, part, described.parts)]));
-    for (const service of [...accessory.services]) {
-      if (service.subtype && wanted.get(service.subtype)?.UUID !== service.UUID) {
-        accessory.removeService(service);
+    // A part can live in an accessory of its own (a timer, put in another room): there, and not here.
+    const homeOf = (key) => this.satellites.get(key) ?? accessory;
+    for (const home of [accessory, ...this.satellites.values()]) {
+      for (const service of [...home.services]) {
+        if (service.subtype && (wanted.get(service.subtype)?.UUID !== service.UUID || homeOf(service.subtype) !== home)) {
+          home.removeService(service);
+        }
+      }
+      if (home !== accessory) {
+        home.getService(Service.AccessoryInformation)
+          .setCharacteristic(Characteristic.Manufacturer, 'Tuya')
+          .setCharacteristic(Characteristic.Model, 'Timer')
+          .setCharacteristic(Characteristic.SerialNumber, `${String(record.id).slice(0, 50)}-timer`);
       }
     }
     // Names are written when a part is created and when its name in the settings changes (the
@@ -74,11 +85,12 @@ export class DeviceAccessory {
     };
     for (const part of this.parts) {
       const type = wanted.get(part.key);
-      let service = accessory.getServiceById(type, part.key);
+      const home = homeOf(part.key);
+      let service = home.getServiceById(type, part.key);
       const shown = partName(this.name, part);
       shownNow[part.key] = shown;
       if (!service) {
-        service = accessory.addService(type, shown, part.key);
+        service = home.addService(type, shown, part.key);
         if (type === Service.Outlet) {
           service.setCharacteristic(Characteristic.OutletInUse, true);
         }

@@ -402,3 +402,34 @@ test('the time left until an auto-off shows too, counted from the moment the swi
   assert.equal(acc.context.kept['timer_1:onAt'], undefined);
   b.platform.stop();
 });
+
+test('a timer can be an accessory of its own, so it sits in another room; changing the choice moves it, without a restart', async () => {
+  const timed = { ...records.plug, id: 'plug0000000000000011',
+    functions: { ...records.plug.functions, countdown_1: { type: 'Integer', values: '{"unit":"s","min":0,"max":86400,"scale":0,"step":1}' } },
+    dpMap: { ...records.plug.dpMap, countdown_1: { dp: 9, local: true } } };
+  records.timed3 = timed;
+  const entry = { id: timed.id, name: 'Roast' };
+  const b = boot([{ ...entry, features: { timer_1: 'own' } }], { deviceOptions: { [timed.id]: { dps: { 1: true, 9: 1800 } } }, extra: { askMs: 40 } });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service, Characteristic } = b.api.hap;
+  const names = () => b.api.registered.map((r) => r.accessory.displayName);
+  assert.deepEqual(names(), ['Roast', 'Roast Timer']);
+  const [plug, timer] = b.api.registered.map((r) => r.accessory);
+  assert.equal(plug.services.some((s) => s.UUID === Service.LightSensor.UUID), false, 'not in the plug any more');
+  const sensor = timer.services.find((s) => s.UUID === Service.LightSensor.UUID);
+  await waitFor(() => sensor.getCharacteristic(Characteristic.CurrentAmbientLightLevel).value === 30);
+
+  // With the plug instead: the accessory of its own leaves, the sensor joins the plug.
+  b.platform.apply({ ...b.config, devices: [{ ...entry, features: { timer_1: true } }] });
+  assert.deepEqual(b.api.unregistered.map((a) => a.displayName), ['Roast Timer']);
+  assert.equal(plug.services.some((s) => s.UUID === Service.LightSensor.UUID), true);
+  // Not shown at all.
+  b.platform.apply({ ...b.config, devices: [entry] });
+  assert.equal(plug.services.some((s) => s.UUID === Service.LightSensor.UUID), false);
+  // And back as its own: the same identity as before.
+  b.platform.apply({ ...b.config, devices: [{ ...entry, features: { timer_1: 'own' } }] });
+  assert.equal(b.api.registered.at(-1).accessory.UUID, timer.UUID);
+  delete records.timed3;
+  b.platform.stop();
+});

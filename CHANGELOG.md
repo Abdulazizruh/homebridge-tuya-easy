@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.5
+
+- **A timer as an accessory of its own.** Apple Home shows, at the top of a room, the average of the room's light sensors, so four timers in a kitchen read "15 lux" when one of them said 60. The time left can now be an accessory apart from its plug: make a room for timers in Apple Home and move it there once. The kitchen's top line is left alone, and every timer of the house is on one screen. This is what a newly ticked timer does; one ticked before stays with its plug until changed in the device's options ("With the plug" or "As an accessory of its own").
+
+**بالعربية**
+
+- **العدّاد ملحقًا مستقلًا.** تطبيق المنزل يعرض في أعلى الغرفة متوسط حساسات الإضاءة فيها، فأربعة عدّادات في المطبخ كانت تُقرأ «15 lux» وأحدها يقول 60. صار الوقت الباقي يُنشر ملحقًا منفصلًا عن مقبسه: تنشئ غرفة للعدّادات في تطبيق المنزل وتنقله إليها مرة واحدة، فيسلم شريط المطبخ وتجتمع عدّادات البيت في شاشة واحدة. هذا ما يفعله العدّاد الذي تحدّده من الآن، والمحدَّد سابقًا يبقى مع مقبسه حتى تغيّره من خيارات الجهاز («With the plug» أو «As an accessory of its own»).
+
 ## 0.3.4
 
 - **The time left until an auto-off shows in Apple Home.** The figure beside the plug was the timer's alone; a plug counts its auto-off (inching) without a word, so nothing moved. It is now worked out here: from the auto-off time set in the device and the moment the switch came on. With a timer running too, the figure is whichever ends first. A switch that was already on when the plugin first saw it shows nothing until it is switched again.

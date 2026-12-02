@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { describeDevice } from './capabilities/index.js';
+import { describeDevice, partName } from './capabilities/index.js';
 import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
 import { DeviceLink } from './deviceLink.js';
@@ -200,10 +200,27 @@ export class TuyaEasyPlatform {
       createDevice: this.overrides.createDevice,
       refresh: entry.features?.readings !== false && described.parts.some((p) => p.type === 'readings'),
       // The time left on a timer is shown: the device is asked, as it does not always say.
-      askMs: described.parts.some((p) => p.type === 'timer' && entry.features?.[p.key] === true) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
+      askMs: described.parts.some((p) => p.type === 'timer' && (entry.features?.[p.key] === true || entry.features?.[p.key] === 'own')) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
     }) : null;
     const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs });
-    const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs });
+    // A timer the owner asked for as an accessory of its own, so it can sit in another room
+    // (Apple Home keeps a room for an accessory, not for one of its parts).
+    const satellites = new Map();
+    const born = [];
+    for (const part of described.parts) {
+      if (part.type !== 'timer' || entry.features?.[part.key] !== 'own') {
+        continue;
+      }
+      const id = this.api.hap.uuid.generate(`${UUID_NAMESPACE}${entry.id}:${part.key}`);
+      let own = this.cached.get(id);
+      if (!own) {
+        own = new this.api.platformAccessory(partName(name, part), id, this.api.hap.Categories.SENSOR);
+        this.cached.set(id, own);
+        born.push(own);
+      }
+      satellites.set(part.key, own);
+    }
+    const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs, satellites });
     local?.on('address', (address) => this.#keepAddress(entry.id, address));
     local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
     local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
@@ -218,13 +235,20 @@ export class TuyaEasyPlatform {
     } else {
       this.api.updatePlatformAccessories([accessory]);
     }
+    if (born.length) {
+      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, born);
+    }
+    const old = [...satellites.values()].filter((a) => !born.includes(a));
+    if (old.length) {
+      this.api.updatePlatformAccessories(old);
+    }
     const timer = setTimeout(() => {
       this.timers.delete(timer);
       link.start();
     }, gap);
     timer.unref?.();
     this.timers.add(timer);
-    this.devices.set(entry.id, { link, handler, accessory, entry, mark, timer });
+    this.devices.set(entry.id, { link, handler, accessory, entry, mark, timer, satellites: [...satellites.values()] });
   }
 
   /**
@@ -303,7 +327,7 @@ export class TuyaEasyPlatform {
 
   /** Accessories of devices that are no longer in the settings leave Apple Home. */
   #prune() {
-    const kept = new Set([...this.devices.values()].map((d) => d.accessory.UUID));
+    const kept = new Set([...this.devices.values()].flatMap((d) => [d.accessory.UUID, ...(d.satellites ?? []).map((a) => a.UUID)]));
     const stale = [...this.cached.values()].filter((a) => !kept.has(a.UUID));
     if (stale.length) {
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
