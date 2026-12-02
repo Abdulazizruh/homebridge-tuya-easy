@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.6
+
+- **Inching time left: no figure rather than a wrong one.** The time is counted from the moment the switch comes on, so it is shown only when that moment was really seen. A switch found on after the device was out of reach, or after the bridge was down, used to be counted from the moment it was found, which showed more time than was left. It now shows nothing until the switch is turned on again while watched. A moment kept across a restart is used only while its time is still running.
+
+**بالعربية**
+
+- **الوقت الباقي على Inching: بلا رقم أفضل من رقم خاطئ.** الوقت يُحسب من لحظة تشغيل المفتاح، فيُعرض فقط إذا شوهدت تلك اللحظة فعلًا. المفتاح الذي يُوجد مشتغلًا بعد انقطاع الوصول إلى الجهاز أو بعد توقف الجسر كان يُحسب من لحظة العثور عليه، فيعرض وقتًا أكثر من الباقي. صار يبقى بلا رقم حتى يُشغَّل من جديد وهو مراقَب. واللحظة المحفوظة عبر إعادة التشغيل تُستخدم ما دام وقتها لم ينتهِ.
+
 ## 0.3.5
 
 - **A timer as an accessory of its own.** Apple Home shows, at the top of a room, the average of the room's light sensors, so four timers in a kitchen read "15 lux" when one of them said 60. The time left can now be an accessory apart from its plug: make a room for timers in Apple Home and move it there once. The kitchen's top line is left alone, and every timer of the house is on one screen. This is what a newly ticked timer does; one ticked before stays with its plug until changed in the device's options ("With the plug" or "As an accessory of its own").

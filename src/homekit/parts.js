@@ -16,6 +16,9 @@ const scaled = (value, n, fallback = 0) => (Number.isFinite(Number(value)) && va
 const speedToPercent = (value, speed) => (speed.range ? choiceToPercent(value, speed.range) : levelToPercent(Number(value), speed));
 const percentToSpeed = (percent, speed) => (speed.range ? percentToChoice(percent, speed.range) : percentToLevel(percent, { min: Math.max(speed.min, 1), max: speed.max }));
 
+/** A switch is "watched" while it is looked at this often at least; a longer gap, and what happened in it is not known. */
+const AUTO_OFF_WATCH_MS = 60_000;
+
 /** A filter with this much life left, or less, asks to be changed. */
 const FILTER_LOW_PERCENT = 10;
 
@@ -281,19 +284,31 @@ export function wirePart(ctx, part, service) {
       // worked out here: from the time set in the device and the moment the switch was seen to
       // come on. A switch already on when first seen has no known moment, and shows nothing until
       // it is switched again.
+      // The figure is shown only when the moment is really known: the switch was watched going
+      // from off to on. Found on after a time it was not watched (the bridge was down, or the
+      // device out of reach), the moment is not known, and nothing is shown rather than a wrong time.
       const keep = ctx.keep ?? {};
       const onKey = `${part.key}:onAt`;
       let wasOn = null;
+      let watchedAt = 0;
       bind(C.CurrentAmbientLightLevel, () => {
-        const isOn = read(part.of, false) === true;
-        if (isOn && wasOn === false) {
-          keep[onKey] = Date.now();
-        } else if (!isOn) {
+        const isOn = read(part.of, false) === true; // throws while the device is out of reach
+        const now = Date.now();
+        const channel = inchingChannels(read(part.inching, null))?.[part.channel];
+        if (!isOn) {
           delete keep[onKey];
+        } else if (wasOn === false) {
+          if (now - watchedAt <= AUTO_OFF_WATCH_MS) {
+            keep[onKey] = now;
+          } else {
+            delete keep[onKey];
+          }
+        } else if (wasOn === null && Number.isFinite(keep[onKey]) && !(channel?.on && keep[onKey] + channel.seconds * 1000 > now)) {
+          delete keep[onKey]; // kept from before a restart, and its time is over: another turn of the switch
         }
         wasOn = isOn;
-        const channel = inchingChannels(read(part.inching, null))?.[part.channel];
-        return asMinutes(isOn && channel?.on && Number.isFinite(keep[onKey]) ? channel.seconds - (Date.now() - keep[onKey]) / 1000 : 0);
+        watchedAt = now;
+        return asMinutes(isOn && channel?.on && Number.isFinite(keep[onKey]) ? channel.seconds - (now - keep[onKey]) / 1000 : 0);
       });
       keepShowing();
       break;

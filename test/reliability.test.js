@@ -438,3 +438,83 @@ test('a timer can be an accessory of its own, so it sits in another room; changi
   delete records.timed3;
   b.platform.stop();
 });
+
+test('Inching time left: shown only when the moment the switch came on is really known', async () => {
+  const { wirePart } = await import('../src/homekit/parts.js');
+  const api = makeApi();
+  const { Service, Characteristic } = api.hap;
+  const inching = (on, seconds) => Buffer.from([on ? 1 : 0, seconds >> 8, seconds & 255]).toString('base64');
+  const state = { switch_1: false, switch_inching: inching(true, 600) };
+  let reachable = true;
+  const keep = {};
+  const realNow = Date.now;
+  let clock = realNow();
+  Date.now = () => clock;
+  try {
+    const service = new Service.LightSensor('Boiler Inching Timer', 'autooff_1');
+    const ctx = { hap: api.hap, options: {}, keep, read: (code, fallback) => { if (!reachable) { throw new Error('offline'); } return state[code] ?? fallback; }, send: async () => {} };
+    const show = wirePart(ctx, { key: 'autooff_1', type: 'autooff', of: 'switch_1', inching: 'switch_inching', channel: 0 }, service);
+    const figure = () => { try { show(); } catch { /* out of reach */ } return service.getCharacteristic(Characteristic.CurrentAmbientLightLevel).value; };
+    assert.equal(figure(), 0.0001);
+    // Watched going on: ten minutes, then counting down.
+    clock += 15_000; state.switch_1 = true;
+    assert.equal(figure(), 10);
+    clock += 4 * 60_000;
+    assert.equal(figure(), 6);
+    // The device turns itself off at the end.
+    clock += 6 * 60_000; state.switch_1 = false;
+    assert.equal(figure(), 0.0001);
+    // Out of reach for five minutes; found on afterwards: when it came on is not known.
+    reachable = false; clock += 5 * 60_000; figure();
+    reachable = true; state.switch_1 = true;
+    assert.equal(figure(), 0.0001, 'no figure rather than a wrong one');
+    // Switched again while watched: known again.
+    clock += 15_000; state.switch_1 = false; figure();
+    clock += 15_000; state.switch_1 = true;
+    assert.equal(figure(), 10);
+    // Inching turned off in the device: nothing is left to count.
+    state.switch_inching = inching(false, 600);
+    assert.equal(figure(), 0.0001);
+    // Each switch has its own time: the second one of a device with two.
+    show.stop();
+    const two = new Service.LightSensor('USB Inching Timer', 'autooff_usb1');
+    const state2 = { switch_usb1: false, switch_inching: Buffer.from([1, 0, 60, 1, 0x0e, 0x10]).toString('base64') };
+    const show2 = wirePart({ ...ctx, keep: {}, read: (code, fallback) => state2[code] ?? fallback }, { key: 'autooff_usb1', type: 'autooff', of: 'switch_usb1', inching: 'switch_inching', channel: 1 }, two);
+    show2(); clock += 15_000; state2.switch_usb1 = true; show2();
+    assert.equal(two.getCharacteristic(Characteristic.CurrentAmbientLightLevel).value, 60);
+    show2.stop();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('Timer time left: follows what the device says, and counts down between two answers', async () => {
+  const { wirePart } = await import('../src/homekit/parts.js');
+  const api = makeApi();
+  const { Service, Characteristic } = api.hap;
+  const state = { countdown_1: 0 };
+  const realNow = Date.now;
+  let clock = realNow();
+  Date.now = () => clock;
+  try {
+    const service = new Service.LightSensor('Boiler Timer', 'timer_1');
+    const show = wirePart({ hap: api.hap, options: {}, keep: {}, read: (code, fallback) => state[code] ?? fallback, send: async () => {} }, { key: 'timer_1', type: 'timer', code: 'countdown_1', divide: 1 }, service);
+    const figure = () => { show(); return service.getCharacteristic(Characteristic.CurrentAmbientLightLevel).value; };
+    assert.equal(figure(), 0.0001);
+    state.countdown_1 = 300;
+    assert.equal(figure(), 5);
+    // A device that keeps saying the set time: counted down here.
+    clock += 130_000;
+    assert.equal(figure(), 3);
+    // A device that says the time left: its word is taken.
+    state.countdown_1 = 45;
+    assert.equal(figure(), 1);
+    clock += 50_000;
+    assert.equal(figure(), 0.0001);
+    state.countdown_1 = 0;
+    assert.equal(figure(), 0.0001);
+    show.stop();
+  } finally {
+    Date.now = realNow;
+  }
+});
