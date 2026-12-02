@@ -373,3 +373,32 @@ test('the time left on a plug\'s timer can show in Apple Home as a number: minut
   await waitFor(() => level.value === 0.0001, 4000);
   on.platform.stop();
 });
+
+test('the time left until an auto-off shows too, counted from the moment the switch comes on', async () => {
+  const inching = Buffer.from([1, 0x02, 0x58]).toString('base64'); // on, 600 seconds
+  const timed = { ...records.plug, id: 'plug0000000000000010',
+    functions: { ...records.plug.functions, countdown_1: { type: 'Integer', values: '{"unit":"s","min":0,"max":86400,"scale":0,"step":1}' }, switch_inching: { type: 'String', values: '{}' } },
+    dpMap: { ...records.plug.dpMap, countdown_1: { dp: 9, local: true }, switch_inching: { dp: 44, local: true } } };
+  records.timed2 = timed;
+  const b = boot([{ id: timed.id, name: 'Boiler', features: { timer_1: true } }], { deviceOptions: { [timed.id]: { dps: { 1: false, 9: 0, 44: inching } } }, extra: { askMs: 30 } });
+  delete records.timed2;
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service, Characteristic } = b.api.hap;
+  const acc = b.api.registered[0].accessory;
+  const level = acc.services.find((s) => s.UUID === Service.LightSensor.UUID).getCharacteristic(Characteristic.CurrentAmbientLightLevel);
+  await waitFor(() => level.value === 0.0001);
+  // Switched on: ten minutes until the auto-off.
+  b.made[0].dps[1] = true;
+  await waitFor(() => level.value === 10, 4000);
+  assert.ok(Number.isFinite(acc.context.kept['timer_1:onAt']), 'the moment is kept with the accessory, for after a restart');
+  // A timer that ends sooner is the next thing to happen.
+  b.made[0].dps[9] = 120;
+  await waitFor(() => level.value === 2, 4000);
+  // Switched off: nothing is left.
+  b.made[0].dps[1] = false;
+  b.made[0].dps[9] = 0;
+  await waitFor(() => level.value === 0.0001, 4000);
+  assert.equal(acc.context.kept['timer_1:onAt'], undefined);
+  b.platform.stop();
+});

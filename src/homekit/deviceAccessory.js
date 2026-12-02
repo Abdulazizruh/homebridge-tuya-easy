@@ -67,6 +67,8 @@ export class DeviceAccessory {
     const ctx = {
       hap: api.hap,
       options: entry,
+      // Kept with the accessory, so it is still known after a restart (when a switch came on).
+      keep: (accessory.context.kept ??= {}),
       read: (code, fallback) => this.#read(code, fallback),
       send: (codes) => this.#send(codes),
     };

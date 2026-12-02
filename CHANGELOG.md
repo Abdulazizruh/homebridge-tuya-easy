@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.4
+
+- **The time left until an auto-off shows in Apple Home.** The figure beside the plug was the timer's alone; a plug counts its auto-off (inching) without a word, so nothing moved. It is now worked out here: from the auto-off time set in the device and the moment the switch came on. With a timer running too, the figure is whichever ends first. A switch that was already on when the plugin first saw it shows nothing until it is switched again.
+
+**بالعربية**
+
+- **الوقت الباقي حتى الإطفاء التلقائي يظهر في تطبيق المنزل.** كان الرقم بجانب المقبس للمؤقت وحده، والمقبس يعدّ إطفاءه التلقائي (inching) بصمت، فلم يتحرك شيء. صار يُحسب هنا: من مدة الإطفاء المضبوطة في الجهاز ولحظة تشغيل المفتاح. وإذا كان مؤقت يعمل معه فالرقم للأقرب انتهاءً. والمفتاح الذي كان مشتغلًا حين رأته الإضافة أول مرة يبقى بلا رقم حتى يُشغَّل من جديد.
+
 ## 0.3.3
 
 - **The time left in Apple Home now follows the timer.** Some plugs count their timer down without saying so on the home network, so the figure stayed at zero. A plug whose time left is shown is now asked for its state every 20 seconds; between two answers the figure keeps counting down by itself.

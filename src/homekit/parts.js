@@ -5,7 +5,7 @@
  *
  * Kinds beyond plugs, switches and dimmers follow Tuya's standard function codes and are a trial.
  */
-import { choiceToPercent, levelToPercent, percentToChoice, percentToLevel, readColour, writeColour } from '../capabilities/index.js';
+import { choiceToPercent, inchingChannels, levelToPercent, percentToChoice, percentToLevel, readColour, writeColour } from '../capabilities/index.js';
 
 const MIRED_WARM = 500;
 const MIRED_COOL = 140;
@@ -253,13 +253,36 @@ export function wirePart(ctx, part, service) {
       // after it). Counted down here from what the device last said, so it moves between reports.
       let seen = null;
       let at = Date.now();
+      // The auto-off (inching) is counted by the device without a word: its time left is worked
+      // out here, from its set time and the moment the switch was seen to come on. A switch
+      // already on when first seen has no known moment, and shows nothing until it is switched again.
+      const keep = ctx.keep ?? {};
+      const onKey = `${part.key}:onAt`;
+      let wasOn = null;
+      const autoOffLeft = () => {
+        if (!part.inching || !part.of) {
+          return 0;
+        }
+        const isOn = read(part.of, false) === true;
+        if (isOn && wasOn === false) {
+          keep[onKey] = Date.now();
+        } else if (!isOn) {
+          delete keep[onKey];
+        }
+        wasOn = isOn;
+        const channel = inchingChannels(read(part.inching, null))?.[part.channel];
+        return isOn && channel?.on && Number.isFinite(keep[onKey]) ? channel.seconds - (Date.now() - keep[onKey]) / 1000 : 0;
+      };
       const minutes = () => {
         const raw = Number(read(part.code, 0));
         if (raw !== seen) {
           seen = raw;
           at = Date.now();
         }
-        const left = Number.isFinite(raw) ? raw / part.divide - (Date.now() - at) / 1000 : 0;
+        const timer = Number.isFinite(raw) ? raw / part.divide - (Date.now() - at) / 1000 : 0;
+        const auto = autoOffLeft();
+        // Whichever comes first is the next thing to happen to the switch.
+        const left = timer > 0 && auto > 0 ? Math.min(timer, auto) : Math.max(timer, auto);
         return left > 0 ? Math.max(1, Math.ceil(left / 60)) : 0.0001; // the least a light sensor can say
       };
       bind(C.CurrentAmbientLightLevel, minutes);
