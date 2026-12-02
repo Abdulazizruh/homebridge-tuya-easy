@@ -6,7 +6,7 @@
  * so a voice command reaches one device. A name changed in Apple Home is kept: names are written
  * only when a part is first created, or when its name in the settings changes.
  */
-import { inchingState, inchingWith, partName } from '../capabilities/index.js';
+import { inchingState, inchingWith, partName, withLabels } from '../capabilities/index.js';
 import { eveCharacteristics } from './eve.js';
 import { serviceType, wirePart } from './parts.js';
 
@@ -47,8 +47,8 @@ export class DeviceAccessory {
     // A label typed in the settings replaces the part's own; an empty one leaves the device's name alone.
     const labels = entry.labels ?? {};
     // A trial part is shown only when ticked in the settings; the others unless unticked.
-    const chosen = described.parts.filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false))
-      .map((part) => (part.key in labels ? { ...part, label: String(labels[part.key] ?? '').trim() || null } : part));
+    const chosen = withLabels(described.parts, labels)
+      .filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false));
     this.readings = chosen.find((p) => p.type === 'readings')?.readings ?? null;
     this.parts = chosen.filter((p) => p.type !== 'readings');
 
@@ -67,6 +67,10 @@ export class DeviceAccessory {
           .setCharacteristic(Characteristic.Manufacturer, 'Tuya')
           .setCharacteristic(Characteristic.Model, 'Timer')
           .setCharacteristic(Characteristic.SerialNumber, `${String(record.id).slice(0, 50)}-timer`);
+        const its = this.parts.find((part) => homeOf(part.key) === home);
+        if (its) {
+          home.getService(Service.AccessoryInformation).setCharacteristic(Characteristic.Name, partName(this.name, its));
+        }
       }
     }
     // Names are written when a part is created and when its name in the settings changes (the

@@ -344,12 +344,12 @@ export function describeDevice(record) {
     if (functions[code]?.type === 'Integer' && ['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) && Number.isFinite(dp)) {
       dps[code] = dp;
       const scale = Number(v.scale);
-      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
+      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, owner: part.key, tail: 'Timer', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
     }
     // The device counts its auto-off without a word: the time left is worked out from the set
     // time and the moment the switch came on. Its place in the device's setting is the switch's.
     if (Number.isFinite(dps.switch_inching)) {
-      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inching Timer`, of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
+      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inching Timer`, owner: part.key, tail: 'Inching Timer', of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
     }
   }
   // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.
@@ -449,6 +449,24 @@ export function writeColour({ h, s, v }, v2) {
     local: hex(r, 2) + hex(g, 2) + hex(b, 2) + hex(h, 4) + hex((s / 100) * 255, 2) + hex((v / 100) * 255, 2),
     cloud: JSON.stringify({ h: Math.round(h), s: Math.round((s / 100) * 255), v: Math.round((v / 100) * 255) }),
   };
+}
+
+/**
+ * The parts with the owner's own words for them (the word typed after the device's name for each
+ * part; empty for the part that carries the device's name alone). A part that belongs to another
+ * (the time left on a switch) is named after that switch as the owner named it, not as it came.
+ * @param {object[]} parts
+ * @param {Record<string, string>} [labels] part key -> the owner's word
+ */
+export function withLabels(parts, labels = {}) {
+  const own = (part) => (part && part.key in labels ? String(labels[part.key] ?? '').trim() || null : part?.label ?? null);
+  const byKey = new Map(parts.map((part) => [part.key, part]));
+  return parts.map((part) => {
+    if (part.key in labels || !part.owner) {
+      return { ...part, label: own(part) };
+    }
+    return { ...part, label: [own(byKey.get(part.owner)), part.tail].filter(Boolean).join(' ') };
+  });
 }
 
 /** The name of one part in Apple Home: the device's name first, then a short label. */

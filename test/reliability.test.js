@@ -518,3 +518,28 @@ test('Timer time left: follows what the device says, and counts down between two
     Date.now = realNow;
   }
 });
+
+test('a timer is named after its switch as the owner named it: the word typed for the part, or the device\'s name alone', async () => {
+  const { describeDevice, withLabels, partName } = await import('../src/capabilities/index.js');
+  const two = { ...records.toaster, id: 'toaster0000000000002',
+    functions: { ...records.toaster.functions, countdown_1: { type: 'Integer', values: '{"unit":"s"}' }, countdown_usb1: { type: 'Integer', values: '{"unit":"s"}' } },
+    dpMap: { ...records.toaster.dpMap, countdown_1: { dp: 9, local: true }, countdown_usb1: { dp: 10, local: true } } };
+  const parts = describeDevice(two).parts;
+  const names = (labels) => withLabels(parts, labels).filter((p) => p.type === 'timer').map((p) => partName('Kitchen Toaster', p));
+  // As it comes, then with the owner's words: the main part alone, the other "Charger".
+  const [firstKey, secondKey] = parts.filter((p) => p.type === 'outlet').map((p) => p.key);
+  const asItComes = names({});
+  assert.equal(asItComes.length, 2);
+  assert.deepEqual(names({ [firstKey]: '', [secondKey]: 'Charger' }), ['Kitchen Toaster Timer', 'Kitchen Toaster Charger Timer']);
+  // A word typed for the timer itself is taken as it is.
+  assert.deepEqual(names({ [firstKey]: '', timer_1: 'Countdown' })[0], 'Kitchen Toaster Countdown');
+
+  records.two = two;
+  const b = boot([{ id: two.id, name: 'Kitchen Toaster', labels: { [firstKey]: '', [secondKey]: 'USB' }, features: { timer_1: 'own', timer_usb1: true } }]);
+  delete records.two;
+  await b.platform.start();
+  const { Service } = b.api.hap;
+  assert.deepEqual(b.api.registered.map((r) => r.accessory.displayName), ['Kitchen Toaster', 'Kitchen Toaster Timer']);
+  assert.deepEqual(b.api.registered[0].accessory.services.filter((s) => s.UUID === Service.LightSensor.UUID).map((s) => s.displayName), ['Kitchen Toaster USB Timer']);
+  b.platform.stop();
+});

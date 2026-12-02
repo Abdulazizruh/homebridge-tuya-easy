@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { describeDevice, partName } from './capabilities/index.js';
+import { describeDevice, partName, withLabels } from './capabilities/index.js';
 import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
 import { DeviceLink } from './deviceLink.js';
@@ -207,7 +207,7 @@ export class TuyaEasyPlatform {
     // (Apple Home keeps a room for an accessory, not for one of its parts).
     const satellites = new Map();
     const born = [];
-    for (const part of described.parts) {
+    for (const part of withLabels(described.parts, entry.labels ?? {})) {
       if ((part.type !== 'timer' && part.type !== 'autooff') || entry.features?.[part.key] !== 'own') {
         continue;
       }

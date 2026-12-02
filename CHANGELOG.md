@@ -5,10 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 ## 0.3.6
 
 - **Inching time left: no figure rather than a wrong one.** The time is counted from the moment the switch comes on, so it is shown only when that moment was really seen. A switch found on after the device was out of reach, or after the bridge was down, used to be counted from the moment it was found, which showed more time than was left. It now shows nothing until the switch is turned on again while watched. A moment kept across a restart is used only while its time is still running.
+- **A timer carries the name you gave its switch.** The time left was named after the part as it came ("Kitchen Toaster Switch 1 Timer") and not after the word typed for that part in the options. It now follows your word: "Kitchen Toaster Timer" for the part that carries the device's name alone, "Kitchen Toaster USB Timer" for the part you called USB. The same for Inching.
 
 **بالعربية**
 
 - **الوقت الباقي على Inching: بلا رقم أفضل من رقم خاطئ.** الوقت يُحسب من لحظة تشغيل المفتاح، فيُعرض فقط إذا شوهدت تلك اللحظة فعلًا. المفتاح الذي يُوجد مشتغلًا بعد انقطاع الوصول إلى الجهاز أو بعد توقف الجسر كان يُحسب من لحظة العثور عليه، فيعرض وقتًا أكثر من الباقي. صار يبقى بلا رقم حتى يُشغَّل من جديد وهو مراقَب. واللحظة المحفوظة عبر إعادة التشغيل تُستخدم ما دام وقتها لم ينتهِ.
+- **العدّاد يحمل الاسم الذي أعطيته لمفتاحه.** كان الوقت الباقي يُسمّى بالاسم الأصلي للجزء («Kitchen Toaster Switch 1 Timer») وليس بالكلمة التي كتبتها لذلك الجزء في الخيارات. صار يتبع كلمتك: «Kitchen Toaster Timer» للجزء الذي يحمل اسم الجهاز وحده، و«Kitchen Toaster USB Timer» للجزء الذي سمّيته USB. وكذلك عدّاد Inching.
 
 ## 0.3.5
 
