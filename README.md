@@ -39,9 +39,9 @@ Tuya and Smart Life devices in Apple Home, controlled locally over your home net
 | Socket with several switches or a USB port | One accessory that opens on round buttons, like a power strip: one for each switch and one for the USB port, each named after the device ("Kitchen Toaster USB") |
 | Wall switch | A switch for each gang |
 | Dimmer, simple light | A light with its brightness |
-| "Inching" (auto-off) of a plug | Optional switch that turns the feature on and off (trial; the time stays as set in the Tuya app) |
+| Inching (auto-off) of a plug | Optional switch that turns it on and off, and optionally the minutes left until it goes off (trial). Its time is set in the device's options |
 
-A socket with a USB port in Apple Home: one round button for the socket, one for the USB port, and the optional auto-off switch.
+A socket with a USB port in Apple Home: one round button for the socket, one for the USB port, and the optional Inching switch.
 <p align="center"><img src="assets/screenshots/home-round-buttons.png" width="260" alt="A socket with a USB port in Apple Home, on round buttons"></p>
 
 ### More kinds, as a trial (0.2)

@@ -77,7 +77,7 @@ test('the auto-off (inching) switch is a trial: shown only when ticked, and chan
   await waitFor(() => made[0]?.connected);
   const acc = api.registered[0].accessory;
   const sw = acc.getServiceById(api.hap.Service.Outlet, 'inching');
-  assert.equal(sw.displayName, 'Office Boiler Auto Off');
+  assert.equal(sw.displayName, 'Office Boiler Inching');
   await sw.getCharacteristic(api.hap.Characteristic.On).setValue(false);
   await waitFor(() => made[0].sent.length);
   const sent = made[0].sent[0]['44'];

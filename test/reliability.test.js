@@ -390,7 +390,7 @@ test('the timer and the auto-off are two things, each with its own figure; the a
   const figure = (key) => acc.services.find((s) => s.UUID === Service.LightSensor.UUID && s.subtype === key).getCharacteristic(Characteristic.CurrentAmbientLightLevel);
   const level = figure('autooff_1');
   const timer = figure('timer_1');
-  assert.deepEqual(acc.services.filter((s) => s.UUID === Service.LightSensor.UUID).map((s) => s.displayName), ['Boiler Timer', 'Boiler Auto Off Timer']);
+  assert.deepEqual(acc.services.filter((s) => s.UUID === Service.LightSensor.UUID).map((s) => s.displayName), ['Boiler Timer', 'Boiler Inching Timer']);
   await waitFor(() => level.value === 0.0001);
   // Switched on: ten minutes until the auto-off.
   b.made[0].dps[1] = true;
