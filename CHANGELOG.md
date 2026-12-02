@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.7
+
+- **Short names.** Apple Home cuts a long name on its tile. What follows the device's name is now kept short: "Timer" for the timer, "Inch" for the Inching time left ("Boiler Timer", "Boiler Inch"), and after a longer word for the part the timer shortens to "Tmr" ("Toaster Charger Tmr"). Each of them has a field in the device's options to put your own word instead.
+
+**بالعربية**
+
+- **أسماء قصيرة.** تطبيق المنزل يقطع الاسم الطويل على البلاطة. ما يأتي بعد اسم الجهاز صار قصيرًا: «Timer» للمؤقت و«Inch» للوقت الباقي على Inching («Boiler Timer» و«Boiler Inch»)، وبعد كلمة أطول للجزء يُختصر المؤقت إلى «Tmr» («Toaster Charger Tmr»). ولكل واحد خانة في خيارات الجهاز تكتب فيها كلمتك بدلها.
+
 ## 0.3.6
 
 - **Inching time left: no figure rather than a wrong one.** The time is counted from the moment the switch comes on, so it is shown only when that moment was really seen. A switch found on after the device was out of reach, or after the bridge was down, used to be counted from the moment it was found, which showed more time than was left. It now shows nothing until the switch is turned on again while watched. A moment kept across a restart is used only while its time is still running.

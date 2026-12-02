@@ -344,12 +344,12 @@ export function describeDevice(record) {
     if (functions[code]?.type === 'Integer' && ['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) && Number.isFinite(dp)) {
       dps[code] = dp;
       const scale = Number(v.scale);
-      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, owner: part.key, tail: 'Timer', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
+      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, owner: part.key, tail: 'Timer', short: 'Tmr', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
     }
     // The device counts its auto-off without a word: the time left is worked out from the set
     // time and the moment the switch came on. Its place in the device's setting is the switch's.
     if (Number.isFinite(dps.switch_inching)) {
-      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inching Timer`, owner: part.key, tail: 'Inching Timer', of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
+      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inch`, owner: part.key, tail: 'Inch', short: 'Inch', of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
     }
   }
   // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.
@@ -451,6 +451,9 @@ export function writeColour({ h, s, v }, v2) {
   };
 }
 
+/** What follows the device's name is kept within this many letters where a shorter form exists. */
+const NAME_TAIL_MAX = 9;
+
 /**
  * The parts with the owner's own words for them (the word typed after the device's name for each
  * part; empty for the part that carries the device's name alone). A part that belongs to another
@@ -465,7 +468,11 @@ export function withLabels(parts, labels = {}) {
     if (part.key in labels || !part.owner) {
       return { ...part, label: own(part) };
     }
-    return { ...part, label: [own(byKey.get(part.owner)), part.tail].filter(Boolean).join(' ') };
+    // Kept short: Apple Home cuts a long name on its tile. After the word for the switch, the
+    // shorter form is used when the two together would run long ("Charger Tmr", not "Charger Timer").
+    const before = own(byKey.get(part.owner));
+    const tail = before && part.short && `${before} ${part.tail}`.length > NAME_TAIL_MAX ? part.short : part.tail;
+    return { ...part, label: [before, tail].filter(Boolean).join(' ') };
   });
 }
 
