@@ -11,6 +11,7 @@ import TuyAPI from 'tuyapi';
 /** The Tuya command a device uses for a report of its own (a change, or an amount of energy used). */
 const STATUS_REPORT = 8;
 const RETRY_STEPS_MS = [2_000, 5_000, 10_000, 30_000, 60_000];
+const HASTEN_EVERY_MS = 10_000;
 /** Tried in turn when the device has not announced its version (for example across a VLAN). */
 const VERSIONS = ['3.3', '3.4', '3.5', '3.1'];
 
@@ -70,6 +71,7 @@ export class DeviceLink extends EventEmitter {
     this.scanner?.off('seen', this.onSeen);
     this.#close();
     this.#setOnline(false);
+    this.endWait?.(); // a command waiting for the device is answered now
   }
 
   #schedule(ms) {
@@ -217,6 +219,38 @@ export class DeviceLink extends EventEmitter {
       return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${plain ? `${plain} (${p.message})` : p.message}`;
     }
     return `the connection at ${p.ip} (protocol ${p.version}) was closed by the device`;
+  }
+
+  /**
+   * Resolves true once the device is reachable, false after `ms`. A device that dropped a moment
+   * ago is tried again at once (not more than once in ten seconds), so a command sent during a
+   * short loss is carried out rather than refused.
+   */
+  waitOnline(ms) {
+    if (this.online) {
+      return Promise.resolve(true);
+    }
+    if (this.stopped) {
+      return Promise.resolve(false);
+    }
+    const now = Date.now();
+    if (!this.opening && now - (this.hastened ?? 0) > HASTEN_EVERY_MS) {
+      this.hastened = now;
+      this.#schedule(0);
+    }
+    this.waiting ??= new Promise((resolve) => {
+      const done = (value) => {
+        clearTimeout(timer);
+        this.off('online', heard);
+        this.waiting = null;
+        resolve(value);
+      };
+      const heard = (online) => { if (online) { done(true); } };
+      const timer = setTimeout(() => done(false), ms);
+      this.on('online', heard);
+      this.endWait = () => done(false);
+    });
+    return this.waiting;
   }
 
   /** Send data points to the device. Rejects when the device is not reachable or does not answer. */

@@ -6,13 +6,19 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 The first stable release. The plugin has run in a real home on every way of reaching devices (local only, local first with the cloud as a fallback, cloud only), with the account linked by QR code and no developer account.
 
-- Nothing changes in how the plugin works since 0.3.9: this version marks it as stable. From here, a change that breaks a setting or a name comes only with a new major number.
+- **A command during a short loss is carried out.** A device that drops off the Wi-Fi for a few seconds used to refuse every command until it was back ("command not carried out: The device is not reachable"). The command now waits up to six seconds while the device is asked again at once, and goes through when it answers.
+- **A short loss is not shown.** A device that comes back within 35 seconds (20 before) is not marked "No Response" and writes nothing in the log. Devices that miss a moment at dawn and return half a minute later stay quiet.
+- **One line, not thirteen.** Dragging a light's slider while the light is away wrote the same refusal for every step. The same refusal is now written once in thirty seconds.
+- From here, a change that breaks a setting or a name comes only with a new major number.
 
 **بالعربية**
 
 أول إصدار مستقر. البلقن اشتغل في بيت حقيقي على كل طرق الوصول إلى الأجهزة (محلي فقط، محلي أولًا والسحابة احتياطًا، السحابة فقط)، والحساب مربوط برمز QR ودون حساب مطوّر.
 
-- بقي عمل البلقن كما هو في 0.3.9: هذا الإصدار يعلنه مستقرًا. ومن الآن يأتي أي تغيير يكسر إعدادًا أو اسمًا مع رقم رئيسي جديد فقط.
+- **الأمر أثناء انقطاع قصير يُنفَّذ.** الجهاز الذي يغيب عن الشبكة ثوانيَ كان يرفض كل أمر حتى يعود («command not carried out: The device is not reachable»). صار الأمر ينتظر حتى ست ثوانٍ، ويُسأل الجهاز من جديد فورًا، ويُنفَّذ عند رده.
+- **الانقطاع القصير يبقى مخفيًا.** الجهاز الذي يعود خلال 35 ثانية (كانت 20) يبقى دون علامة «No Response» ودون سطر في السجل. الأجهزة التي تغيب لحظة عند الفجر وتعود بعد نصف دقيقة تبقى هادئة.
+- **سطر واحد بدل ثلاثة عشر.** سحب شريط سطوع المصباح وهو غائب كان يكتب الرفض نفسه لكل خطوة. صار الرفض نفسه يُكتب مرة واحدة كل ثلاثين ثانية.
+- ومن الآن يأتي أي تغيير يكسر إعدادًا أو اسمًا مع رقم رئيسي جديد فقط.
 
 ## 0.3.9
 

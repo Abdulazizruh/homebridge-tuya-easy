@@ -99,3 +99,25 @@ test('a device that does not connect says why', async () => {
   assert.match(refused.link.problemText(), /found at 10\.0\.0\.5 \(protocol 3\.4\) but the connection failed: the device did not answer in time \(connection timed out\)/);
   refused.link.stop();
 });
+
+test('a command sent during a short loss can wait for the device to come back', async () => {
+  let n = 0;
+  const { link } = make({ host: '10.0.0.5', version: '3.3', retrySteps: [60_000] }, { next: () => ({ reachable: (n += 1) >= 2 }) });
+  link.start();
+  await waitFor(() => link.problem); // the first try failed; the next is a minute away
+  const [first, second] = [link.waitOnline(2000), link.waitOnline(2000)];
+  assert.equal(first, second, 'commands in a row share one wait');
+  assert.equal(await first, true, 'asked again at once, not a minute later');
+  await link.set({ 1: true });
+  link.stop();
+});
+
+test('the wait for a device that stays away ends without it', async () => {
+  const { link } = make({ host: '10.0.0.5', version: '3.3', retrySteps: [60_000] }, { reachable: false });
+  link.start();
+  await waitFor(() => link.problem);
+  assert.equal(await link.waitOnline(60), false);
+  assert.equal(await link.waitOnline(60), false);
+  link.stop();
+  assert.equal(await link.waitOnline(60), false);
+});

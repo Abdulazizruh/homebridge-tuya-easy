@@ -11,7 +11,8 @@ import { eveCharacteristics } from './eve.js';
 import { serviceType, wirePart } from './parts.js';
 
 /** A link lost for less than this is not shown; after it the device shows "No Response". */
-export const OFFLINE_GRACE_MS = 20_000;
+export const OFFLINE_GRACE_MS = 35_000;
+const REFUSAL_ONCE_MS = 30_000;
 /** Stamps this close, the home network's and the cloud's, are of one report. */
 const ENERGY_SAME_STAMP_MS = 5_000;
 /** Without a stamp: the same amount heard the other way within this long is taken as the same report. */
@@ -223,7 +224,12 @@ export class DeviceAccessory {
     try {
       await this.link.set(codes);
     } catch (err) {
-      this.log.warn(`[${this.name}] command not carried out: ${err.message}`);
+      // A slider sends many commands in a row: the same refusal is written once, not for each.
+      const now = Date.now();
+      if (err.message !== this.refusal?.message || now - this.refusal.at > REFUSAL_ONCE_MS) {
+        this.log.warn(`[${this.name}] command not carried out: ${err.message}`);
+      }
+      this.refusal = { message: err.message, at: now };
       throw this.#fault();
     }
   }

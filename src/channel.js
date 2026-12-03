@@ -17,6 +17,8 @@ import { EventEmitter } from 'node:events';
  * Commands do not wait: one sent meanwhile goes through the cloud at once.
  */
 export const CLOUD_HOLD_MS = 5000;
+/** How long a command waits for a device that dropped a moment ago. Apple Home gives a command about ten seconds. */
+export const COMMAND_WAIT_MS = 6_000;
 
 /** When a report was made, as the device or the cloud stamped it, in milliseconds; null when it carries no time. */
 function deviceTime(t) {
@@ -196,6 +198,11 @@ export class DeviceChannel extends EventEmitter {
   async set(codes) {
     const pick = (value, way) => (value && typeof value === 'object' && 'local' in value && 'cloud' in value ? value[way] : value);
     const entries = Object.entries(codes);
+    // A short loss on the home network with no cloud to fall back on: the command waits a few
+    // seconds for the device to come back rather than being refused at once.
+    if (this.local && !this.local.online && !this.#cloudUp()) {
+      await this.local.waitOnline?.(COMMAND_WAIT_MS);
+    }
     const localOk = this.local?.online && entries.every(([code]) => Number.isFinite(this.dps[code]));
     if (localOk) {
       await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.dps[code], pick(value, 'local')])));
