@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.9
+
+- **Screenshots.** The pictures in the README follow the redrawn settings page. Nothing changes in how the plugin works.
+
+**بالعربية**
+
+- **الصور.** صور الشرح في README صارت بشكل صفحة الإعدادات الجديد. بقي عمل البلقن كما هو دون تغيير.
+
 ## 0.3.8
 
 The settings page, redrawn. Every option, note and button is kept; what changed is how they are laid out and how the page answers.
