@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.0.0
+
+The first stable release. The plugin has run in a real home on every way of reaching devices (local only, local first with the cloud as a fallback, cloud only), with the account linked by QR code and no developer account.
+
+- Nothing changes in how the plugin works since 0.3.9: this version marks it as stable. From here, a change that breaks a setting or a name comes only with a new major number.
+
+**بالعربية**
+
+أول إصدار مستقر. البلقن اشتغل في بيت حقيقي على كل طرق الوصول إلى الأجهزة (محلي فقط، محلي أولًا والسحابة احتياطًا، السحابة فقط)، والحساب مربوط برمز QR ودون حساب مطوّر.
+
+- بقي عمل البلقن كما هو في 0.3.9: هذا الإصدار يعلنه مستقرًا. ومن الآن يأتي أي تغيير يكسر إعدادًا أو اسمًا مع رقم رئيسي جديد فقط.
+
 ## 0.3.9
 
 - **Screenshots.** The pictures in the README follow the redrawn settings page. Nothing changes in how the plugin works.
