@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 0.3.8
+
+The settings page, redrawn. Every option, note and button is kept; what changed is how they are laid out and how the page answers.
+
+- **Easier on a phone.** Each device is a row of its own: name, address and room, state, then Options and Remove side by side with room between them. Fields are large enough to type in without the page zooming, and nothing runs off the side.
+- **Options in sections.** A device's options are grouped under plain headings: Name, Shown in HomeKit, The device's own settings, Advanced. The long notes fold away behind a "What is this?" line and open when pressed, so the choices come first and the explanation is one press away.
+- **The device's own settings read at a glance.** Each setting is a line with its field and its state beside it ("not running", "Inching is on").
+- **It answers.** A pressed button shows that it is working and cannot be pressed twice; the device's settings show a placeholder while they are read; the list is redrawn only when something really changed, so the page stays still.
+- **Dark mode.** The page follows Homebridge's light or dark.
+
+**بالعربية**
+
+صفحة الإعدادات برسم جديد. بقيت كل الخيارات والملاحظات والأزرار؛ الذي تغيّر هو ترتيبها وطريقة استجابة الصفحة.
+
+- **أسهل على الجوال.** كل جهاز في صف مستقل: الاسم، العنوان والغرفة، الحالة، ثم «خيارات» و«إزالة» متجاورين وبينهما مسافة. الخانات بحجم يسمح بالكتابة دون تكبير الصفحة، ولا يخرج شيء عن حافة الشاشة.
+- **الخيارات في أقسام.** خيارات الجهاز مجموعة تحت عناوين واضحة: الاسم، ما يظهر في HomeKit، إعدادات الجهاز نفسه، متقدم. الملاحظات الطويلة مطوية خلف سطر «ما هذا؟» وتُفتح بضغطة، فتأتي الخيارات أولًا والشرح على بعد ضغطة.
+- **إعدادات الجهاز نفسه تُقرأ بنظرة.** كل إعداد في سطر، بجانبه خانته وحالته («غير مشتغل»، «Inching مفعّل»).
+- **تستجيب.** الزر المضغوط يُظهر أنه يعمل ولا يُضغط مرتين؛ وإعدادات الجهاز تعرض شكلًا مؤقتًا أثناء قراءتها؛ والقائمة تُرسم من جديد فقط إذا تغيّر شيء فعلًا، فتبقى الصفحة ثابتة.
+- **الوضع الداكن.** الصفحة تتبع وضع Homebridge الفاتح أو الداكن.
+
 ## 0.3.7
 
 - **Short names.** Apple Home cuts a long name on its tile. What follows the device's name is now kept short: "Timer" for the timer, "Inch" for the Inching time left ("Boiler Timer", "Boiler Inch"), and after a longer word for the part the timer shortens to "Tmr" ("Toaster Charger Tmr"). Each of them has a field in the device's options to put your own word instead.

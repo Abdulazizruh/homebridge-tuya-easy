@@ -45,6 +45,69 @@
   .te-alert-warn { padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #7a5200; border: 1px solid #f1c75a; font-size: .84rem; }
   .te-way { border-top: 1px solid rgba(128,128,128,.2); padding-top: 10px; margin-top: 10px; }
   details.te-more > summary { cursor: pointer; font-weight: 700; }
+
+  /* One device in the list: its name and state on a line, what can be done with it beside or under. */
+  .te-dev-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; }
+  .te-dev-name { min-width: 0; } .te-dev-name strong { overflow-wrap: anywhere; }
+  .te-dev-meta { font-size: .82rem; opacity: .7; }
+  .te-dev-acts { display: flex; gap: 6px; }
+  .te-dev.te-is-open { background: rgba(232,112,26,.05); margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+  /* The options of a device, in sections with a title each. */
+  .te-sec { padding: 12px 0; border-top: 1px solid rgba(128,128,128,.22); }
+  .te-sec:first-child { border-top: 0; padding-top: 2px; }
+  .te-sec-t { font-size: .78rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; opacity: .65; margin: 0 0 8px; }
+  [dir=rtl] .te-sec-t { letter-spacing: 0; font-size: .86rem; }
+  .te-part { padding: 6px 0; }
+  .te-part + .te-part { border-top: 1px dashed rgba(128,128,128,.22); }
+  .te-part-main { display: flex; gap: 10px; align-items: center; margin: 0; cursor: pointer; flex-wrap: wrap; }
+  .te-part-main > input[type=checkbox] { width: 20px; height: 20px; flex: none; margin: 0; }
+  .te-part-main .te-part-t { flex: 1 1 140px; min-width: 0; font-weight: 600; }
+  .te-part-main input[type=text] { flex: 0 1 150px; min-width: 90px; }
+  .te-part-sub { display: grid; grid-template-columns: minmax(120px, 36%) minmax(0, 1fr); gap: 6px 12px; align-items: center; margin: 8px 0 2px; padding-inline-start: 30px; }
+  .te-part-sub > span { font-size: .84rem; opacity: .8; }
+  .te-part.te-part-off .te-part-sub { display: none; }
+  .te-chips { display: flex; flex-wrap: wrap; gap: 4px; padding-inline-start: 30px; margin-top: 4px; }
+  /* What a thing is, kept one tap away so the page reads as a list and not as a text. */
+  details.te-info { padding-inline-start: 30px; margin-top: 4px; font-size: .84rem; }
+  details.te-info.te-flat { padding-inline-start: 0; }
+  details.te-info > summary { cursor: pointer; opacity: .75; list-style: none; display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; }
+  details.te-info > summary::-webkit-details-marker { display: none; }
+  details.te-info > summary::before { content: 'i'; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: .68rem; font-weight: 700; font-style: normal; }
+  details.te-info[open] > summary { opacity: 1; }
+  details.te-info > div { opacity: .8; padding: 4px 0 2px; }
+  /* The device's own settings: a name and its control on a line. */
+  .te-set { display: grid; grid-template-columns: minmax(130px, 36%) minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+  .te-set > label { margin: 0; font-weight: 600; }
+  .te-set-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .te-set-ctl select { flex: 1 1 160px; max-width: 280px; min-width: 0; }
+  .te-set-ctl input[type=number] { flex: 0 0 92px; width: 92px; }
+  .te-left { font-variant-numeric: tabular-nums; }
+  .te-skel { display: flex; align-items: center; gap: 8px; opacity: .75; padding: 6px 0; }
+  .te-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(128,128,128,.25); }
+  .te-actions .btn { min-width: 96px; }
+  .btn.te-busy { pointer-events: none; opacity: .75; }
+  .btn.te-busy::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 6px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; vertical-align: -1px; animation: te-spin .8s linear infinite; }
+
+  /* A phone: one column, bigger touch targets, and inputs that do not make the page zoom. */
+  @media (max-width: 560px) {
+    .te-wrap .form-control { font-size: 16px; }
+    .te-card { padding: 12px; }
+    .te-dev-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .te-dev-acts { grid-column: 1 / -1; justify-content: flex-end; }
+    .te-ico { flex-direction: row; gap: 6px; min-width: 0; padding: 7px 12px; font-size: .82rem; }
+    .te-set, .te-part-sub { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .te-set > label { margin-top: 8px; } .te-set > label:first-child { margin-top: 0; }
+    .te-part-sub { padding-inline-start: 30px; }
+    .te-set-ctl select { max-width: none; }
+    .te-actions .btn { flex: 1; min-height: 42px; }
+    .te-row > .btn { min-height: 40px; }
+  }
+  /* Homebridge's dark theme: the light papers become dark ones, the words stay readable. */
+  .te-dark .te-pick, .te-dark .te-pick:focus { background-color: rgba(241,199,90,.14) !important; color: #ffd978 !important; border-color: rgba(241,199,90,.6) !important; }
+  .te-dark .te-pick option { color: #eee; background: #2b2b2b; }
+  .te-dark .te-tick { color: #ffd978; background: rgba(241,199,90,.14); border-color: rgba(241,199,90,.6); }
+  .te-dark .te-note, .te-dark .te-alert-warn { background: #3a3116; color: #ffe08a; border-color: #6b5a1e; }
+  .te-dark .te-group-title { color: #ffb37a; }
 </style>
 
 <div class="te-wrap" id="te-root">
@@ -173,7 +236,7 @@
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
-      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Inching (auto-off): on or off', partTimer: 'Timer: time left, in Apple Home', whereOwn: 'As an accessory of its own (put it in a room for timers)', wherePlug: 'With the plug, in the plug\'s room', timerPartNote: 'A time you set once below; when it ends the switch changes over (on to off, or off to on). This is the minutes left on it. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', partAutoOff: 'Inching: time left until it goes off, in Apple Home', nameWord: 'Its word after the device\'s name:', nameAutoTimer: 'Timer (automatic)', nameAutoInch: 'Inch (automatic)', autoOffPartNote: 'Inching is the Tuya app\'s name for auto-off: every time the switch comes on it goes off by itself after the set time. This is the minutes left, counted from when it came on. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', trial: 'Trial', inchNote: 'Its time is set under the device\'s own settings, below.', labelPh: 'name alone', partReadings: 'Power readings', readHas: 'This device reports:', rk_power: 'watts', rk_voltage: 'volts', rk_current: 'amps', rk_energy: 'energy used (kWh)', hasReadings: 'power readings',
+      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Inching (auto-off): on or off', partTimer: 'Timer: time left, in Apple Home', whereOwn: 'Its own accessory', wherePlug: 'With the plug', whereShown: 'Where it shows:', about: 'What is this?', aboutWords: 'About the word after the name', aboutOwn: 'Where are these kept?', minShort: 'min', aboutTimer: 'What happens when the time ends?', timerPartNote: 'A time you set once below; when it ends the switch changes over (on to off, or off to on). This is the minutes left on it. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', partAutoOff: 'Inching: time left, in Apple Home', nameWord: 'Its word after the device\'s name:', nameAutoTimer: 'Timer (automatic)', nameAutoInch: 'Inch (automatic)', autoOffPartNote: 'Inching is the Tuya app\'s name for auto-off: every time the switch comes on it goes off by itself after the set time. This is the minutes left, counted from when it came on. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', trial: 'Trial', inchNote: 'Its time is set under the device\'s own settings, below.', labelPh: 'name alone', partReadings: 'Power readings', readHas: 'This device reports:', rk_power: 'watts', rk_voltage: 'volts', rk_current: 'amps', rk_energy: 'energy used (kWh)', hasReadings: 'power readings',
       readNote: 'Shown in the Eve app and other HomeKit apps that read them; Apple\'s Home app does not display power figures. Energy used is counted from when this is switched on.',
       labelNote: 'The word after the device\'s name for each part (for example USB). Leave it empty for the part that carries the device\'s name alone.',
       whyUnheard: 'This device has not announced itself on the network Homebridge is on. If it is on another network (a guest or IoT network), open Options and type its IP address under Advanced.',
@@ -222,7 +285,7 @@
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
-      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'Inching (الإطفاء التلقائي): تفعيل أو إيقاف', partTimer: 'المؤقت: الوقت الباقي، في تطبيق المنزل', whereOwn: 'ملحقًا مستقلًا (ضعه في غرفة للعدّادات)', wherePlug: 'مع المقبس، في غرفة المقبس', timerPartNote: 'وقت تضبطه مرة من الأسفل، وعند انتهائه ينعكس المفتاح (المشتغل ينطفئ والمطفأ يشتغل). وهذا عدد الدقائق الباقية عليه. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', partAutoOff: 'Inching: الوقت الباقي حتى ينطفئ، في تطبيق المنزل', nameWord: 'كلمته بعد اسم الجهاز:', nameAutoTimer: 'Timer (تلقائي)', nameAutoInch: 'Inch (تلقائي)', autoOffPartNote: 'Inching هو اسم الإطفاء التلقائي في تطبيق Tuya: كلما اشتغل المفتاح انطفأ من نفسه بعد المدة المضبوطة. وهذا عدد الدقائق الباقية محسوبًا من لحظة التشغيل. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', trial: 'تجريبي', inchNote: 'مدته تُضبط من إعدادات الجهاز نفسه في الأسفل.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء', readHas: 'يرسل هذا الجهاز:', rk_power: 'الواط', rk_voltage: 'الفولت', rk_current: 'الأمبير', rk_energy: 'الاستهلاك (kWh)', hasReadings: 'قراءات الكهرباء',
+      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'Inching (الإطفاء التلقائي): تفعيل أو إيقاف', partTimer: 'المؤقت: الوقت الباقي، في تطبيق المنزل', whereOwn: 'ملحق مستقل', wherePlug: 'مع المقبس', whereShown: 'مكان ظهوره:', about: 'ما هذا؟', aboutWords: 'عن الكلمة بعد الاسم', aboutOwn: 'أين تُحفظ هذه؟', minShort: 'دقيقة', aboutTimer: 'ماذا يحدث عند انتهاء الوقت؟', timerPartNote: 'وقت تضبطه مرة من الأسفل، وعند انتهائه ينعكس المفتاح (المشتغل ينطفئ والمطفأ يشتغل). وهذا عدد الدقائق الباقية عليه. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', partAutoOff: 'Inching: الوقت الباقي، في تطبيق المنزل', nameWord: 'كلمته بعد اسم الجهاز:', nameAutoTimer: 'Timer (تلقائي)', nameAutoInch: 'Inch (تلقائي)', autoOffPartNote: 'Inching هو اسم الإطفاء التلقائي في تطبيق Tuya: كلما اشتغل المفتاح انطفأ من نفسه بعد المدة المضبوطة. وهذا عدد الدقائق الباقية محسوبًا من لحظة التشغيل. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', trial: 'تجريبي', inchNote: 'مدته تُضبط من إعدادات الجهاز نفسه في الأسفل.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء', readHas: 'يرسل هذا الجهاز:', rk_power: 'الواط', rk_voltage: 'الفولت', rk_current: 'الأمبير', rk_energy: 'الاستهلاك (kWh)', hasReadings: 'قراءات الكهرباء',
       readNote: 'تظهر في تطبيق Eve وتطبيقات HomeKit الأخرى التي تقرؤها؛ تطبيق المنزل من Apple يخلو من عرض أرقام الكهرباء. يبدأ عدّ الاستهلاك من لحظة تفعيل هذا الخيار.',
       labelNote: 'الكلمة التي تأتي بعد اسم الجهاز لكل جزء (مثل USB). اتركها فارغة للجزء الذي يحمل اسم الجهاز وحده.',
       whyUnheard: 'لم يعلن هذا الجهاز عن نفسه على الشبكة التي عليها Homebridge. إذا كان على شبكة أخرى (شبكة ضيوف أو شبكة IoT) فافتح «خيارات» واكتب عنوان IP له تحت «متقدم».',
@@ -440,22 +503,45 @@
           body = `<div class="te-confirm"><strong>${t('removeAsk')}</strong><div class="te-row"><button class="btn btn-danger btn-sm" data-yes="${esc(entry.id)}">${t('yesRemove')}</button><button class="btn btn-outline-secondary btn-sm" data-no="1">${t('cancel')}</button></div></div>`;
         } else if (open) {
           const feats = entry.features ?? {};
+          const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
+          const ticked = (p) => (p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
+          const partRow = (p) => {
+            const tick = `<input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${ticked(p) ? 'checked' : ''}>`;
+            if (p.type === 'readings') {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${t('partReadings')}</span></label>
+                <div class="te-chips">${(p.kinds ?? []).map((k) => `<span class="te-pill">${t(`rk_${k}`)}</span>`).join('')}</div>${info(t('readNote'))}</div>`;
+            }
+            if (p.type === 'timer' || p.type === 'autooff') {
+              return `<div class="te-part ${ticked(p) ? '' : 'te-part-off'}"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span><span class="te-pill te-warn">${t('trial')}</span></label>
+                <div class="te-part-sub"><span>${t('nameWord')}</span><input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="" value="${esc((entry.labels ?? {})[p.key] ?? '')}" placeholder="${t(p.type === 'timer' ? 'nameAutoTimer' : 'nameAutoInch')}">
+                  <span>${t('whereShown')}</span><select class="form-control form-control-sm" data-where="${esc(p.key)}"><option value="own" ${feats[p.key] === true ? '' : 'selected'}>${t('whereOwn')}</option><option value="plug" ${feats[p.key] === true ? 'selected' : ''}>${t('wherePlug')}</option></select></div>
+                ${info(t(p.type === 'timer' ? 'timerPartNote' : 'autoOffPartNote'))}</div>`;
+            }
+            if (p.trial) {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span><span class="te-pill te-warn">${t('trial')}</span></label>${info(t('inchNote'))}</div>`;
+            }
+            return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t" dir="auto">${esc(entry.name ?? d.name)}</span>
+              <input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}" aria-label="${t('labelPh')}"></label></div>`;
+          };
+          const several = d && d.parts.length > 1;
+          const hasWords = several && d.parts.some((p) => !p.trial && p.type !== 'readings');
           body = `<div class="te-inline">
-            <label class="mb-1">${t('name')}</label><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto">
-            ${d && d.parts.length > 1 ? `<div class="mt-2"><strong>${t('shown')}</strong>${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${(p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false) ? 'checked' : ''}> <span style="flex:1">${p.type === 'readings' ? `${t('partReadings')}<div><strong>${t('readHas')}</strong> ${(p.kinds ?? []).map((k) => t(`rk_${k}`)).join(lang === 'ar' ? '، ' : ', ')}</div><div class="te-muted">${t('readNote')}</div>` : p.trial ? `${esc(partLabel(p))} <span class="te-pill te-warn">${t('trial')}</span>${p.type === 'timer' || p.type === 'autooff' ? `<span class="te-row mt-1"><span class="te-muted">${t('nameWord')}</span><input type="text" class="form-control form-control-sm" style="max-width:150px" dir="auto" data-label="${esc(p.key)}" data-default="" value="${esc((entry.labels ?? {})[p.key] ?? '')}" placeholder="${t(p.type === 'timer' ? 'nameAutoTimer' : 'nameAutoInch')}"></span><select class="form-control form-control-sm mt-1" data-where="${esc(p.key)}" style="max-width:330px"><option value="own" ${feats[p.key] === true ? '' : 'selected'}>${t('whereOwn')}</option><option value="plug" ${feats[p.key] === true ? 'selected' : ''}>${t('wherePlug')}</option></select>` : ''}<div class="te-muted">${t(p.type === 'timer' ? 'timerPartNote' : p.type === 'autooff' ? 'autoOffPartNote' : 'inchNote')}</div>` : `<span class="te-row"><span dir="auto">${esc(entry.name ?? d.name)}</span><input type="text" class="form-control form-control-sm" style="max-width:150px" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}"></span>`}</span></label>`).join('')}<div class="te-muted">${t('labelNote')}</div></div>` : ''}
-            ${d?.kind === 'cover' ? `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}> <span>${t('reversed')}</span></label>` : ''}
-            ${d?.trial ? `<div class="te-alert-warn mt-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
-            ${d?.settings?.length && status.account?.linked ? `<div class="mt-2" id="te-o-own" data-id="${esc(entry.id)}"><strong>${t('ownSettings')}</strong><div class="te-muted">${t('ownNote')}</div><div class="te-muted mt-1" id="te-o-own-body">${t('ownAsk')}</div></div>` : ''}
-            <details class="mt-3"><summary style="padding:8px 0">${t('advanced')}</summary><div class="te-muted">${t('advNote')}</div>
-              <div class="te-row mt-1"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" value="${esc(entry.host ?? '')}" style="max-width:190px">
-              <select class="form-control" id="te-o-ver" style="max-width:120px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details>
-            <div class="te-row" style="margin-top:20px;padding-top:14px;border-top:1px solid rgba(128,128,128,.25)"><button class="btn btn-primary btn-sm" data-apply="${esc(entry.id)}">${t('apply')}</button><button class="btn btn-outline-secondary btn-sm" data-no="1">${t('cancel')}</button></div></div>`;
+            <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
+            ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${d.parts.map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
+            ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}
+            ${d?.trial ? `<div class="te-alert-warn mt-2 mb-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
+            ${d?.settings?.length && status.account?.linked ? `<div class="te-sec" id="te-o-own" data-id="${esc(entry.id)}"><div class="te-sec-t">${t('ownSettings')}</div><div id="te-o-own-body"><div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div></div>${info(t('ownNote'), true, 'aboutOwn')}</div>` : ''}
+            <div class="te-sec"><details><summary style="cursor:pointer;font-weight:600;padding:4px 0">${t('advanced')}</summary><div class="te-muted mt-1">${t('advNote')}</div>
+              <div class="te-row mt-2"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" inputmode="decimal" value="${esc(entry.host ?? '')}" style="max-width:190px">
+              <select class="form-control" id="te-o-ver" style="max-width:130px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details></div>
+            <div class="te-actions"><button class="btn btn-primary" data-apply="${esc(entry.id)}">${t('apply')}</button><button class="btn btn-outline-secondary" data-no="1">${t('cancel')}</button></div></div>`;
         }
-        return `<div class="te-dev"><div class="te-dev-head"><div class="te-grow"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>${d?.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}
-          <div class="te-muted">${d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : ''}${d?.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
-          ${pill}
-          <button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}">${ICON.gear}<span>${t('options')}</span></button>
-          <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div>${why}${body}</div>`;
+        const meta = [d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : '', d?.room ? `<span dir="auto">${esc(d.room)}</span>` : ''].filter(Boolean).join(' · ');
+        return `<div class="te-dev ${open ? 'te-is-open' : ''}"><div class="te-dev-head"><div class="te-dev-name"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>${d?.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}
+          ${meta ? `<div class="te-dev-meta">${meta}</div>` : ''}</div>
+          <div>${pill}</div>
+          <div class="te-dev-acts"><button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}" aria-expanded="${open}">${ICON.gear}<span>${t('options')}</span></button>
+          <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div></div>${why}${body}</div>`;
       }).join('');
       html += '</div>';
     }
@@ -470,7 +556,9 @@
       removing = null;
       await save();
     }; });
+    box.querySelectorAll('.te-part [data-part]').forEach((el) => { el.addEventListener('change', () => el.closest('.te-part').classList.toggle('te-part-off', !el.checked)); });
     box.querySelectorAll('[data-apply]').forEach((el) => { el.onclick = async () => {
+      el.classList.add('te-busy');
       const entry = config.devices.find((x) => x.id === el.dataset.apply);
       const name = $('te-o-name').value.trim();
       if (name && name !== entry.name) { entry.name = name; delete entry.nameSuggested; }
@@ -553,20 +641,20 @@
       const got = await homebridge.request('/device-settings', { id });
       if (!$('te-o-own') || $('te-o-own').dataset.id !== id) { return; }
       if (got.online === false) { body.textContent = t('ownOff'); return; }
-      body.classList.remove('te-muted');
       const clock = (sec) => { const n = Math.max(0, Math.round(Number(sec) || 0)); const h = Math.floor(n / 3600); const m = Math.floor((n % 3600) / 60); const r = n % 60; return `${h ? `${h}:` : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(r).padStart(2, '0')}`; };
-      const row = (name, inner) => `<div class="te-row mt-1" style="align-items:center"><label style="min-width:150px;margin:0">${esc(name)}</label>${inner}</div>`;
-      const timerName = (code) => { const n = /_(\w+)$/.exec(code)?.[1]; return n ? t('setTimerPart').replace('{n}', n.replace(/^usb\d*$/, 'USB')) : t('setTimer'); };
+      const row = (name, inner) => `<label>${esc(name)}</label><div class="te-set-ctl">${inner}</div>`;
+      const timers = got.settings.filter((x) => x.type === 'timer').length;
+      const timerName = (code) => { const n = /_(\w+)$/.exec(code)?.[1]; return n && timers > 1 ? t('setTimerPart').replace('{n}', n.replace(/^usb\d*$/, 'USB')) : t('setTimer'); };
       let anyTimer = false;
       body.innerHTML = got.settings.map((s) => {
         if (s.type === 'timer') {
           anyTimer = true;
           // Counted down on the page from what the device said, and read from the device again at the end.
-          const left = Number(s.value) > 0 ? t('timerLeft').replace('{t}', `<span dir="ltr" data-left="${Number(s.value)}" data-at="${Date.now()}">${clock(s.value)}</span>`) : t('timerOff');
-          return row(timerName(s.code), `<input type="number" class="form-control" data-timer="${esc(s.code)}" min="${Math.max(1, Math.ceil(s.minSeconds / 60))}" max="${Math.floor(s.maxSeconds / 60)}" placeholder="${t('minutes')}" style="max-width:110px" dir="ltr">
+          const left = Number(s.value) > 0 ? `<span class="te-pill te-warn te-left">${t('timerLeft').replace('{t}', `<span dir="ltr" data-left="${Number(s.value)}" data-at="${Date.now()}">${clock(s.value)}</span>`)}</span>` : `<span class="te-pill">${t('timerOff')}</span>`;
+          return row(timerName(s.code), `<input type="number" inputmode="numeric" class="form-control" data-timer="${esc(s.code)}" min="${Math.max(1, Math.ceil(s.minSeconds / 60))}" max="${Math.floor(s.maxSeconds / 60)}" aria-label="${t('minutes')}" placeholder="${t('minShort')}" dir="ltr">
             <button class="btn btn-outline-secondary btn-sm" data-timer-set="${esc(s.code)}">${t('setBtn')}</button>
             ${Number(s.value) > 0 ? `<button class="btn btn-outline-secondary btn-sm" data-timer-stop="${esc(s.code)}">${t('stopBtn')}</button>` : ''}
-            <span class="te-muted">${left}</span>`);
+            ${left}`);
         }
         if (s.type === 'info') {
           return row(t('setLeft'), `<span>${Number(s.value) > 0 ? `<span dir="ltr">${esc(s.value)}</span> ${esc(s.unit === 'min' ? t('minutes') : s.unit)}` : t('timerOff')}</span>`);
@@ -574,21 +662,24 @@
         if (s.type === 'inching') {
           // Each switch has its own time: one line for each, changed apart.
           const channels = Array.isArray(s.value) && s.value.length ? s.value : [null];
-          return channels.map((c, i) => row(channels.length > 1 ? t('setInchingPart').replace('{n}', i + 1) : t('setInching'), `<input type="number" class="form-control" data-inching="${i}" min="${s.min}" max="${s.max}" value="${c ? c.seconds : ''}" placeholder="${t('seconds')}" style="max-width:110px" dir="ltr">
+          return channels.map((c, i) => row(channels.length > 1 ? t('setInchingPart').replace('{n}', i + 1) : t('setInching'), `<input type="number" inputmode="numeric" class="form-control" data-inching="${i}" min="${s.min}" max="${s.max}" value="${c ? c.seconds : ''}" aria-label="${t('seconds')}" placeholder="${t('seconds')}" dir="ltr">
             <button class="btn btn-outline-secondary btn-sm" data-inching-set="${esc(s.code)}" data-channel="${i}">${t('setBtn')}</button>
-            <span class="te-muted">${t('seconds')}${c ? ` · ${t(c.on ? 'inchingOn' : 'inchingOff')}` : ''}</span>`)).join('');
+            <span class="te-muted">${t('seconds')}</span>${c ? `<span class="te-pill ${c.on ? 'te-ok' : ''}">${t(c.on ? 'inchingOn' : 'inchingOff')}</span>` : ''}`)).join('');
         }
         const options = s.type === 'bool' ? ['true', 'false'] : s.options;
-        return row(label(`set_${s.code}`, s.code), `<select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" style="max-width:240px">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select>`);
-      }).join('') + (anyTimer ? `<div class="te-muted mt-1">${t('timerNote')}</div>` : '') + `<div class="mt-2 mb-2"><button class="btn btn-link btn-sm p-0" id="te-o-own-again">${t('againBtn')}</button></div>`;
-      const again = () => { body.textContent = t('ownAsk'); body.classList.add('te-muted'); loadOwnSettings(); };
+        return row(label(`set_${s.code}`, s.code), `<select class="form-control" data-own="${esc(s.code)}" data-bool="${s.type === 'bool' ? 1 : ''}" aria-label="${esc(label(`set_${s.code}`, s.code))}">${s.value === null ? '<option value="" selected disabled>—</option>' : ''}${options.map((o) => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(label(`opt_${o}`, o))}</option>`).join('')}</select>`);
+      }).join('');
+      body.innerHTML = `<div class="te-set">${body.innerHTML}</div>${anyTimer ? `<details class="te-info te-flat"><summary>${t('aboutTimer')}</summary><div>${t('timerNote')}</div></details>` : ''}<div class="mt-2"><button class="btn btn-link btn-sm p-0" id="te-o-own-again">${t('againBtn')}</button></div>`;
+      const again = () => { body.innerHTML = `<div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div>`; loadOwnSettings(); };
       // A change the device did not take is not left on the page: what the device holds is read again.
       const sendOwn = async (el, code, value) => {
         el.disabled = true;
+        el.classList.add('te-busy');
         try {
           await homebridge.request('/device-setting', { id, code, value });
           homebridge.toast.success(t('setDone'));
           el.disabled = false;
+          el.classList.remove('te-busy');
           return true;
         } catch (err) {
           homebridge.toast.error(`${t('setFailed')} ${errorText(err)}`);
@@ -662,9 +753,18 @@
   await refresh();
   renderImport();
   // The connection pills follow the bridge while the page is open.
+  // Homebridge's own light or dark, asked once: the page's papers follow it.
+  try { if (await homebridge.userCurrentLightingMode?.() === 'dark') { $('te-root').classList.add('te-dark'); } } catch { /* light */ }
+
   setInterval(async () => {
     if (bringRun || scanning || openDevice || removing) { return; }
-    try { const now = await homebridge.request('/status'); status = now; renderMine(); } catch { /* asked again */ }
+    try {
+      const now = await homebridge.request('/status');
+      const seen = (x) => JSON.stringify([x.bridgeRunning, x.live, x.online, x.cloud, x.problems, x.devices?.map((d) => [d.id, d.ip, d.version])]);
+      const same = seen(now) === seen(status);
+      status = now;
+      if (!same) { renderMine(); renderBring(); }
+    } catch { /* asked again */ }
   }, 10000);
 })();
 </script>
