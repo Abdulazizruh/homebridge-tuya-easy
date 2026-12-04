@@ -12,6 +12,8 @@ import TuyAPI from 'tuyapi';
 const STATUS_REPORT = 8;
 const RETRY_STEPS_MS = [2_000, 5_000, 10_000, 30_000, 60_000];
 const HASTEN_EVERY_MS = 10_000;
+/** A device announces itself every few seconds; silent for longer than this, it is not heard. */
+const HEARD_LATELY_MS = 60_000;
 /** Tried in turn when the device has not announced its version (for example across a VLAN). */
 const VERSIONS = ['3.3', '3.4', '3.5', '3.1'];
 
@@ -203,6 +205,23 @@ export class DeviceLink extends EventEmitter {
     this.emit('state', this.state, changed);
   }
 
+  /**
+   * Whether the device still announces itself, which tells two causes apart: a device that is
+   * heard but does not accept the connection is busy or stuck; one that is not heard is cut off
+   * from this computer, whatever the router lists.
+   */
+  #heardText() {
+    const at = this.scanner?.get(this.id)?.at;
+    if (!Number.isFinite(at)) {
+      return '';
+    }
+    const ago = Date.now() - at;
+    if (ago <= HEARD_LATELY_MS) {
+      return '. It still announces itself, so it is powered and on the Wi-Fi, but it does not accept the connection: a Tuya device accepts very few local connections, and another plugin or app that talks to it on the home network (a second Tuya plugin, Home Assistant) can hold them. Switching the device off and on frees it';
+    }
+    return `. It has not announced itself for ${Math.max(1, Math.round(ago / 60_000))} min: this computer does not hear it at all, even if the router lists it as connected (the Wi-Fi keeps its devices apart from this computer, or the access point stopped passing its traffic)`;
+  }
+
   /** The problem in a sentence, for the log. */
   problemText() {
     const p = this.problem;
@@ -216,7 +235,7 @@ export class DeviceLink extends EventEmitter {
       const plain = /EHOSTUNREACH|ENETUNREACH/.test(p.message) ? 'this computer cannot reach that address at all: the device is not answering on the network (asleep, isolated by the Wi-Fi, or blocked)'
         : /ECONNREFUSED/.test(p.message) ? 'the device refused the connection'
           : /ETIMEDOUT|timed out|timeout/i.test(p.message) ? 'the device did not answer in time' : null;
-      return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${plain ? `${plain} (${p.message})` : p.message}`;
+      return `found at ${p.ip} (protocol ${p.version}) but the connection failed: ${plain ? `${plain} (${p.message})` : p.message}${this.#heardText()}`;
     }
     return `the connection at ${p.ip} (protocol ${p.version}) was closed by the device`;
   }

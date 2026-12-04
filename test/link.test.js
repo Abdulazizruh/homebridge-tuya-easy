@@ -121,3 +121,19 @@ test('the wait for a device that stays away ends without it', async () => {
   link.stop();
   assert.equal(await link.waitOnline(60), false);
 });
+
+test('a device that does not connect says whether it is still heard on the network', async () => {
+  const heard = new FakeScanner({ dev1: { id: 'dev1', ip: '10.0.0.5', version: '3.3', at: Date.now() } });
+  const a = make({ scanner: heard, retrySteps: [60_000] }, { reachable: false });
+  a.link.start();
+  await waitFor(() => a.link.problem);
+  assert.match(a.link.problemText(), /still announces itself.*another plugin or app/);
+  a.link.stop();
+
+  const silent = new FakeScanner({ dev1: { id: 'dev1', ip: '10.0.0.5', version: '3.3', at: Date.now() - 10 * 60_000 } });
+  const b = make({ scanner: silent, retrySteps: [60_000] }, { reachable: false });
+  b.link.start();
+  await waitFor(() => b.link.problem);
+  assert.match(b.link.problemText(), /has not announced itself for 10 min/);
+  b.link.stop();
+});

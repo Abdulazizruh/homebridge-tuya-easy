@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.0.1
+
+- **Why a device stays "No Response" is said more exactly.** When a device does not connect, the log now tells the two causes apart. Still announcing itself: it is on the Wi-Fi but does not accept the connection, which is what happens when another plugin or app holds its few local connections, or the device needs to be switched off and on. Not heard for some minutes: this computer does not hear it at all, even if the router lists it as connected.
+
+**بالعربية**
+
+- **سبب بقاء الجهاز على «No Response» صار أدق.** عند فشل الاتصال بجهاز يفرّق السجل بين سببين. الجهاز ما زال يعلن عن نفسه: هو على الشبكة لكنه يرفض الاتصال، وهذا يحدث حين يمسك بلقن أو تطبيق آخر اتصالاته المحلية القليلة، أو حين يحتاج الجهاز إلى فصل الكهرباء وإعادتها. الجهاز صامت منذ دقائق: هذا الحاسب يعجز عن سماعه أصلًا، حتى لو أظهره الراوتر متصلًا.
+
 ## 1.0.0
 
 The first stable release. The plugin has run in a real home on every way of reaching devices (local only, local first with the cloud as a fallback, cloud only), with the account linked by QR code and no developer account.
