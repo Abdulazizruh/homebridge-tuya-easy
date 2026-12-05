@@ -276,7 +276,9 @@ export class MatterSide {
    * @param {string} options.plugin plugin identifier
    * @param {string} options.platform platform name
    */
-  constructor({ api, log, plugin, platform }) {
+  constructor({ api, log, plugin, platform, energyEveryMs = ENERGY_EVERY_MS, retryMs = RETRY_MS }) {
+    this.energyEveryMs = energyEveryMs;
+    this.retryMs = retryMs;
     this.api = api;
     this.matter = api.matter;
     this.log = log;
@@ -496,6 +498,7 @@ export class MatterSide {
     }
     entry.sent = all ? {} : entry.sent ?? {};
     entry.energyAt ??= {};
+    let again = 0;
     for (const [part, target] of entry.targets) {
       for (const [cluster, attributes] of Object.entries(target.state())) {
         const key = `${part}/${cluster}`;
@@ -503,22 +506,59 @@ export class MatterSide {
         if (entry.sent[key] === text) {
           continue;
         }
-        if (cluster === 'electricalEnergyMeasurement') {
-          if (!all && Date.now() - (entry.energyAt[part] ?? 0) < ENERGY_EVERY_MS) {
-            continue; // the next change carries it
+        if (cluster === 'electricalEnergyMeasurement' && !all) {
+          const wait = this.energyEveryMs - (Date.now() - (entry.energyAt[part] ?? 0));
+          if (wait > 0) {
+            // Kept for the end of the minute: sent then even when nothing else changes.
+            again = again ? Math.min(again, wait) : wait;
+            continue;
           }
-          entry.energyAt[part] = Date.now();
         }
-        entry.sent[key] = text;
         try {
           await this.matter.updateAccessoryState(uuid, cluster, attributes, part || undefined);
+          // Marked as sent only once it was: a value that did not go is tried again.
+          entry.sent[key] = text;
+          entry.fails = 0;
+          if (cluster === 'electricalEnergyMeasurement') {
+            entry.energyAt[part] = Date.now();
+          }
         } catch (err) {
           this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+          entry.fails = (entry.fails ?? 0) + 1;
+          if (entry.fails <= RETRIES) {
+            again = again ? Math.min(again, this.retryMs) : this.retryMs;
+          }
         }
       }
     }
+    if (again) {
+      this.#later(uuid, again + 20);
+    }
   }
 
+  /** One pending push for an accessory: what waits (an energy total, a value that did not go) is sent then. */
+  #later(uuid, ms) {
+    const entry = this.live.get(uuid);
+    if (!entry || this.stopped) {
+      return;
+    }
+    const due = Date.now() + ms;
+    if (entry.pending) {
+      if (entry.pendingAt <= due) {
+        return; // one is already coming, sooner
+      }
+      clearTimeout(entry.pending);
+      this.timers.delete(entry.pending);
+    }
+    entry.pendingAt = due;
+    entry.pending = setTimeout(() => {
+      this.timers.delete(entry.pending);
+      entry.pending = null;
+      this.#push(uuid).catch(() => {});
+    }, ms);
+    entry.pending.unref?.();
+    this.timers.add(entry.pending);
+  }
 
   /** The device is closed (to be opened again, or for good): its listeners go, its endpoints stay. */
   release(deviceId) {

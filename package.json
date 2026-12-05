@@ -1,7 +1,7 @@
 {
   "name": "homebridge-tuya-easy",
   "displayName": "Tuya Easy",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "No Tuya developer account, no keys typed by hand. Tuya and Smart Life devices in Apple Home over HomeKit or Matter (and over Matter in Google Home, Alexa and SmartThings), controlled locally over your home network, with Tuya's cloud as an optional fallback. Link your account once by scanning a code in the Tuya or Smart Life app; the plugin brings your devices, their names and their local keys by itself.",
   "type": "module",
   "main": "index.js",

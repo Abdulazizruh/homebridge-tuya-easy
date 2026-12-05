@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.6
+
+Closer keeping of the Matter side, after an outside review.
+
+- **A value that did not go is sent again.** A state was marked as sent before the Matter server had taken it; when the server refused it once, it was not tried again until the value changed. It is now marked only once taken, and tried again a few times.
+- **The last energy total is not left behind.** Energy totals are sent at most once a minute; one that arrived inside the minute waited for the next change, which may not come when the device stops drawing power. It is now sent when the minute ends.
+- **Said before you save:** for a device whose parts are in one Matter accessory, the settings say that ticking or unticking a part adds the device again over Matter.
+- On the project's own checks, the Matter tests can no longer be skipped: no Matter server there is a failure.
+
+**بالعربية**
+
+ضبط أدق لجهة Matter، بعد مراجعة خارجية.
+
+- **القيمة التي لم تُقبل تُرسل من جديد.** كانت الحالة تُسجَّل «مرسلة» قبل أن يقبلها خادم Matter، فإن رفضها مرة لم تُعَد المحاولة حتى تتغير القيمة. صارت تُسجَّل بعد قبولها فقط، وتُعاد المحاولة مرات معدودة.
+- **آخر قراءة للاستهلاك تصل دائمًا.** الاستهلاك يُرسل مرة في الدقيقة على الأكثر، والقراءة التي تصل داخل الدقيقة كانت تنتظر تغييرًا تاليًا قد يتأخر إذا توقف الجهاز عن السحب. صارت تُرسل عند نهاية الدقيقة.
+- **يُذكر قبل الحفظ:** للجهاز الذي أجزاؤه في ملحق Matter واحد، تذكر الإعدادات أن تفعيل جزء أو إلغاءه يضيف الجهاز من جديد عبر Matter.
+- في فحوصات المشروع نفسها لم يعد ممكنًا تجاوز اختبارات Matter: تعذّر تشغيل خادم Matter هناك يُعدّ فشلًا.
+
 ## 1.2.5
 
 - The plugin's description (what Homebridge and npm show before installing) and the top of the README now say that devices are shown over HomeKit or Matter. No change in behaviour.

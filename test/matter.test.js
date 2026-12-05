@@ -8,7 +8,13 @@ import { FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } fr
 let real;
 // Where the Matter server cannot be built at all (no network stack for it), these are skipped
 // and said so, rather than failed for a reason that is not the plugin's.
-before(async () => { real = await realMatter(tmpDir()).catch(() => null); });
+before(async () => {
+  real = await realMatter(tmpDir()).catch(() => null);
+  // On the project's own checks a skip would hide these tests: there, no server is a failure.
+  if (!real && process.env.CI) {
+    throw new Error('The Matter server could not be built, so the Matter tests cannot run.');
+  }
+});
 after(async () => { await real?.stop(); });
 // One Matter server for every test, as one bridge has one: emptied between tests.
 afterEach(async () => {
@@ -21,7 +27,7 @@ afterEach(async () => {
   }
 });
 
-async function open(record, dps, { via, extra = {}, withMatter = true } = {}) {
+async function open(record, dps, { via, extra = {}, withMatter = true, over = {} } = {}) {
   const storage = tmpDir();
   const api = makeApi(storage);
   if (withMatter) {
@@ -34,7 +40,7 @@ async function open(record, dps, { via, extra = {}, withMatter = true } = {}) {
   const platform = new TuyaEasyPlatform(quietLog, config, api, {
     createScanner: () => new FakeScanner({ [record.id]: { id: record.id, ip: '192.168.1.50', version: '3.4' } }),
     createDevice: (options) => { const d = new FakeTuya(options, { dps }); made.push(d); return d; },
-    graceMs: 40, watch: false, matterSweepMs: 20, homeAskMs: 60_000,
+    graceMs: 40, watch: false, matterSweepMs: 20, homeAskMs: 60_000, ...over,
   });
   await platform.start();
   await waitFor(() => made[0]?.connected);
@@ -210,5 +216,45 @@ test('Matter alone: time left set to its own accessory stays in HomeKit, the plu
   assert.ok(inHomeKit[0].services.some((s) => s.UUID === S.LightSensor.UUID));
   assert.ok(!inHomeKit[0].services.some((s) => s.UUID === S.Outlet.UUID));
   assert.equal(b.state('switch_1', 'onOff').onOff, true, 'the plug is over Matter');
+  b.platform.stop();
+});
+
+test('an energy total that arrives inside the minute is sent when the minute ends, with nothing else changing', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const meter = { ...records.plug, id: 'plug0000000000000010',
+    statusRange: { ...records.plug.statusRange, add_ele: { type: 'Integer', values: '{"scale":3}' } },
+    dpMap: { ...records.plug.dpMap, add_ele: { dp: 17, local: true } } };
+  const b = await open(meter, { 1: true, 9: 0 }, { extra: { via: 'both' }, over: { matterEnergyMs: 200 } });
+  const total = () => b.state('switch_1', 'electricalEnergyMeasurement')?.cumulativeEnergyImported?.energy ?? 0;
+  const before = total();
+  b.made[0].press({ 17: 250 }); // 0.25 kWh more, heard right after the first total was sent
+  await new Promise((r) => { setTimeout(r, 60); });
+  assert.equal(total(), before, 'held back inside the minute');
+  await waitFor(() => total() === before + 250_000);
+  b.platform.stop();
+});
+
+test('a value the Matter server did not take is sent again', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.plug, { 1: false, 9: 0 }, { extra: { via: 'both' }, over: { matterRetryMs: 40 } });
+  const send = real.matter.updateAccessoryState;
+  let refused = 0;
+  real.matter.updateAccessoryState = (...args) => {
+    if (args[1] === 'onOff' && refused === 0) {
+      refused += 1;
+      return Promise.reject(new Error('busy'));
+    }
+    return send(...args);
+  };
+  t.after(() => { real.matter.updateAccessoryState = send; });
+  b.made[0].press({ 1: true });
+  await waitFor(() => refused === 1);
+  await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
   b.platform.stop();
 });

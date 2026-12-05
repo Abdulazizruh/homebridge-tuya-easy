@@ -69,7 +69,7 @@ export class TuyaEasyPlatform {
     this.matterSide = null;
     try {
       if (api.matter && (typeof api.isMatterEnabled !== 'function' || api.isMatterEnabled())) {
-        this.matterSide = new MatterSide({ api, log, plugin: PLUGIN_NAME, platform: PLATFORM_NAME });
+        this.matterSide = new MatterSide({ api, log, plugin: PLUGIN_NAME, platform: PLATFORM_NAME, energyEveryMs: overrides.matterEnergyMs, retryMs: overrides.matterRetryMs });
       }
     } catch (err) {
       this.log.warn(`Matter could not be prepared: ${err.message} HomeKit is not affected.`);
