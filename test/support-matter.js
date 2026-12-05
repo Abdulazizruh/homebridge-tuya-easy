@@ -21,8 +21,8 @@ export async function realMatter(storage, port = 5599) {
     deviceTypes, deviceRequirements, clusterNames,
     registerPlatformAccessories: (plugin, platform, list) => server.registerPlatformAccessories(plugin, platform, list),
     unregisterPlatformAccessories: (plugin, platform, list) => server.unregisterPlatformAccessories(plugin, platform, list),
-    updateAccessoryState: (uuid, cluster, attributes) => server.updateAccessoryState(uuid, cluster, attributes),
-    getAccessoryState: async (uuid, cluster) => server.getAccessoryState(uuid, cluster),
+    updateAccessoryState: (uuid, cluster, attributes, partId) => server.updateAccessoryState(uuid, cluster, attributes, partId),
+    getAccessoryState: async (uuid, cluster, partId) => server.getAccessoryState(uuid, cluster, partId),
   };
   return { matter, server, stop: () => server.stop().catch(() => {}) };
 }

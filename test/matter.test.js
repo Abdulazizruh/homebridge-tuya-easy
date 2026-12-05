@@ -39,8 +39,9 @@ async function open(record, dps, { via, extra = {}, withMatter = true } = {}) {
   await platform.start();
   await waitFor(() => made[0]?.connected);
   await new Promise((r) => { setTimeout(r, 60); });
-  const uuid = (key) => platform.matterSide?.uuid(record.id, key);
-  return { api, platform, config, made, uuid, state: (key, cluster) => real.server.getAccessoryState(uuid(key), cluster), command: (key, cluster, name, args) => real.server.triggerCommand(uuid(key), cluster, name, args) };
+  const at = (key) => platform.matterSide?.where(record.id, key) ?? {};
+  const uuid = (key) => at(key).uuid;
+  return { api, platform, config, made, uuid, at, state: (key, cluster) => real.server.getAccessoryState(at(key).uuid, cluster, at(key).partId), command: (key, cluster, name, args) => real.server.triggerCommand(at(key).uuid, cluster, name, args, at(key).partId) };
 }
 const shape = (api) => api.registered.map((r) => [r.accessory.UUID, r.accessory.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`)]);
 
@@ -165,5 +166,35 @@ test('a device with several parts: an accessory for each part, and what 1.1.1 ma
   b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid(records.toaster.id, 'whole:switch_1=266,switch_usb1=266') });
   assert.equal(await b.platform.matterSide.sweep(), 1);
   assert.equal(b.state('switch_usb1', 'onOff').onOff, true);
+  b.platform.stop();
+});
+
+test('the trial: a device with several parts held in one Matter accessory, said in the log', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both', matterGroup: true } });
+  const socket = b.at('switch_1');
+  const usb = b.at('switch_usb1');
+  assert.ok(socket.uuid && socket.uuid === usb.uuid, 'one accessory');
+  assert.equal(usb.partId, 'switch_usb1');
+  await b.command('switch_usb1', 'onOff', 'on');
+  await waitFor(() => b.made[0].sent.length === 1);
+  assert.deepEqual(b.made[0].sent[0], { 7: true });
+  await waitFor(() => b.state('switch_usb1', 'onOff').onOff === true);
+  assert.equal(b.state('switch_1', 'onOff').onOff, false);
+  b.made[0].press({ 1: true });
+  await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
+  assert.ok(quietLog.lines.some(([level, m]) => level === 'info' && /one accessory holding its 2 parts/.test(m)));
+
+  // Switched off in the settings: each part its own accessory again, and the whole is swept.
+  b.config.devices[0] = { ...b.config.devices[0] };
+  delete b.config.devices[0].matterGroup;
+  await b.platform.apply(b.config);
+  await waitFor(() => b.at('switch_1').uuid && b.at('switch_1').uuid !== socket.uuid && !b.at('switch_1').partId);
+  await b.platform.matterSide.sweep();
+  assert.equal(real.server.getAccessoryState(socket.uuid, 'onOff', 'switch_1'), undefined);
+  assert.notEqual(b.at('switch_1').uuid, b.at('switch_usb1').uuid);
   b.platform.stop();
 });

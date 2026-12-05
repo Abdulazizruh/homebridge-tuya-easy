@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.1.3
+
+**A trial, for one device at a time: over Matter, its parts in one accessory.**
+
+- In a device's Options, under "Shown through", a device with several parts has a new choice: **Trial: over Matter, hold its parts in one accessory**. Off unless you tick it, so nothing changes for anyone by itself.
+- Ticked, the device is shown over Matter as one accessory holding its parts, as HomeKit shows it, and a line in the log says so. If the other app does not show it within a few minutes, untick it and each part is its own accessory again.
+- Either change adds that device again over Matter, so its room is set once more. HomeKit is not affected.
+
+**بالعربية**
+
+**تجربة، لجهاز واحد في كل مرة: عبر Matter، أجزاؤه في ملحق واحد.**
+
+- في خيارات الجهاز، تحت «طريقة الربط»، للجهاز متعدد الأجزاء خيار جديد: **تجربة: عبر Matter، اجمع أجزاءه في ملحق واحد**. يبقى مطفأً حتى تفعّله، فلا يتغير شيء تلقائيًا.
+- عند تفعيله يُعرض الجهاز عبر Matter ملحقًا واحدًا يجمع أجزاءه كما يعرضه HomeKit، ويُكتب سطر بذلك في السجل. إذا لم يعرضه التطبيق الآخر خلال دقائق فألغِ الخيار ليعود كل جزء ملحقًا مستقلًا.
+- كل تغيير هنا يضيف ذلك الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.
+
 ## 1.1.2
 
 **Over Matter, each part of a device is its own accessory again.**

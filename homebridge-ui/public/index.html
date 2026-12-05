@@ -255,6 +255,7 @@
       matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
       matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
       viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', viaSame: 'The same name, parts and options either way.',
+      groupTitle: 'Trial: over Matter, hold its parts in one accessory', groupNote: 'Its parts are shown as one accessory over Matter, as in HomeKit, in place of an accessory for each part. A trial: if the device does not appear in the other app within a few minutes, untick this. Either change adds the device again over Matter, so its room is set once more. HomeKit is not affected.',
       via_homekit: 'HomeKit', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
       viaNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', viaNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: switched from one side, it changes on the other.',
       viaNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. Time left on a timer is not shown over Matter.',
@@ -315,6 +316,7 @@
       matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
       matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
       viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل كل الأجهزة', viaSame: 'نفس الاسم والأجزاء والخيارات في الحالتين.',
+      groupTitle: 'تجربة: عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'تُعرض أجزاؤه ملحقًا واحدًا عبر Matter كما في HomeKit، بدل ملحق لكل جزء. هذه تجربة: إذا لم يظهر الجهاز في التطبيق الآخر خلال دقائق فألغِ هذا الخيار. كل تغيير هنا يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',
       via_homekit: 'HomeKit', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
       viaNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', viaNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
       viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. والوقت الباقي للمؤقت يبقى دون عرض عبر Matter.',
@@ -554,7 +556,7 @@
           const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
           const ticked = (p) => (p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
           /** How this device is shown: as all devices are, or its own choice. Only where Matter is on for the bridge. */
-          const viaSec = (entry) => {
+          const viaSec = (entry, d) => {
             if (!status.matter) { return ''; }
             const all = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
             const mine = ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : '';
@@ -562,7 +564,8 @@
               <select class="form-control" id="te-o-via" aria-label="${t('viaTitle')}" style="max-width:320px">
                 <option value="">${t('viaAsAll')}: ${t(`via_${all}`)}</option>
                 ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
-              </select><div class="te-muted mt-2">${t('viaSame')}</div></div>`;
+              </select><div class="te-muted mt-2">${t('viaSame')}</div>
+              ${d && d.parts.filter((p) => !p.trial && p.type !== 'readings').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup === true ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>` : ''}</div>`;
           };
           // A number inside a sentence keeps its own direction, so it is not turned round in Arabic.
           const ltr = (text) => `\u2066${text}\u2069`;
@@ -603,7 +606,7 @@
             <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
             ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${d.parts.map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
             ${tempSec(d, entry)}
-            ${viaSec(entry)}
+            ${viaSec(entry, d)}
             ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}
             ${d?.trial ? `<div class="te-alert-warn mt-2 mb-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
             ${d?.settings?.length && status.account?.linked ? `<div class="te-sec" id="te-o-own" data-id="${esc(entry.id)}"><div class="te-sec-t">${t('ownSettings')} <span class="te-pill" style="text-transform:none;font-weight:400">${t('needsNet')}</span></div><div id="te-o-own-body"><div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div></div>${info(t('ownNote'), true, 'aboutOwn')}</div>` : ''}
@@ -645,6 +648,7 @@
       box.querySelectorAll('[data-label]').forEach((c) => { const v = c.value.trim(); if (v !== c.dataset.default) { labels[c.dataset.label] = v; } });
       if (Object.keys(labels).length) { entry.labels = labels; } else { delete entry.labels; }
       if ($('te-o-rev')) { if ($('te-o-rev').checked) { entry.reversed = true; } else { delete entry.reversed; } }
+      if ($('te-o-group')) { if ($('te-o-group').checked) { entry.matterGroup = true; } else { delete entry.matterGroup; } }
       if ($('te-o-via')) { if ($('te-o-via').value) { entry.via = $('te-o-via').value; } else { delete entry.via; } }
       if ($('te-o-temp')) { if ($('te-o-temp').value === '1') { entry.tempStep = 1; } else { delete entry.tempStep; } }
       const host = $('te-o-host').value.trim();

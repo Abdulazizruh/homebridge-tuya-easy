@@ -93,6 +93,11 @@
                 { "title": "Matter alone", "enum": ["matter"] }
               ]
             },
+            "matterGroup": {
+              "title": "Over Matter, hold the parts in one accessory (trial)",
+              "type": "boolean",
+              "description": "For a device with several parts. Chosen on the settings page."
+            },
             "tempStep": {
               "title": "Temperature step in Apple Home",
               "type": "number",
