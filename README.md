@@ -81,7 +81,7 @@ Where the two things are in the Tuya or Smart Life app: the **User Code** at the
 <p align="center"><img src="assets/screenshots/scan-button.png" width="320" alt="The scan button at the top of the Me tab in the Tuya app"></p>
 
 The settings page once the account is linked and the devices are added: each device with its address on your network and whether it is connected.
-<p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="The settings page with the account linked and the devices connected"></p>
+<p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="The settings page with the account linked and the devices connected, each marked with how it is shown: here, over Matter"></p>
 
 A device that is switched off when you bring your devices can still be added; it connects by itself when it is back. An IP address that changes is followed.
 

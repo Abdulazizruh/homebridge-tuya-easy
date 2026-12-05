@@ -87,7 +87,7 @@
 <p align="center"><img src="assets/screenshots/scan-button.png" width="320" alt="زر المسح في أعلى تبويب Me في تطبيق Tuya"></p>
 
 صفحة الإعدادات بعد ربط الحساب وإضافة الأجهزة: كل جهاز مع عنوانه على شبكتك وحالة اتصاله.
-<p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="صفحة الإعدادات بعد ربط الحساب واتصال الأجهزة"></p>
+<p align="center"><img src="assets/screenshots/settings-page.png" width="300" alt="صفحة الإعدادات بعد ربط الحساب واتصال الأجهزة، وعلى كل جهاز وسم طريقة ربطه: هنا عبر Matter"></p>
 
 يمكن إضافة الجهاز المطفأ وقت الجلب، ويتصل بنفسه عند عودته. وإذا تغيّر عنوان IP للجهاز تتبعه الإضافة.
 
