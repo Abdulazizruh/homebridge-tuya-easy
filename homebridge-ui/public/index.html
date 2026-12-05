@@ -565,7 +565,7 @@
                 <option value="">${t('viaAsAll')}: ${t(`via_${all}`)}</option>
                 ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
               </select><div class="te-muted mt-2">${t('viaSame')}</div>
-              ${d && d.parts.filter((p) => !p.trial && p.type !== 'readings').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>` : ''}</div>`;
+              ${d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>` : ''}</div>`;
           };
           // A number inside a sentence keeps its own direction, so it is not turned round in Arabic.
           const ltr = (text) => `\u2066${text}\u2069`;

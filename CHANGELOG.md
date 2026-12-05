@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.1
+
+- The choice "Over Matter, hold its parts in one accessory" was offered only for devices with several sockets or buttons. It is now offered for every device that is shown over Matter with more than one part, such as a plug whose Inching switch is shown with it.
+
+**بالعربية**
+
+- خيار «عبر Matter، اجمع أجزاءه في ملحق واحد» كان يظهر فقط للأجهزة ذات المقابس أو الأزرار المتعددة. صار يظهر لكل جهاز يُعرض عبر Matter بأكثر من جزء، مثل المقبس الذي يُعرض معه مفتاح Inching.
+
 ## 1.2.0
 
 **Over Matter, a device with several parts is one accessory, as in HomeKit.**
