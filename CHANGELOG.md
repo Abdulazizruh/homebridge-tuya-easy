@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.0.3
+
+- **The log names the Wi-Fi when it is the Wi-Fi.** A device that still announces itself but gives no answer at all to a connection was said to be busy with another plugin. Seen in a real home, the cause was the network: what the device sent arrived, what was sent to it did not, and reconnecting it from the router brought it back. The log now says so, and keeps the "another plugin or app holds its connections" explanation for a device that turns the connection away.
+
+**بالعربية**
+
+- **السجل يسمّي الشبكة اللاسلكية حين تكون هي السبب.** الجهاز الذي ما زال يعلن عن نفسه لكنه يبقى دون أي رد على الاتصال كان يوصف بأنه مشغول ببلقن آخر. في بيت حقيقي تبيّن أن السبب هو الشبكة: ما يرسله الجهاز يصل، وما يُرسل إليه يضيع، وإعادة ربطه من الراوتر أعادته. صار السجل يقول ذلك، ويبقى تفسير «بلقن أو تطبيق آخر يمسك اتصالاته» للجهاز الذي يرفض الاتصال صراحة.
+
 ## 1.0.2
 
 A part switched off in the settings no longer lingers in the Home app as "No Response".

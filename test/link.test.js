@@ -127,7 +127,11 @@ test('a device that does not connect says whether it is still heard on the netwo
   const a = make({ scanner: heard, retrySteps: [60_000] }, { reachable: false });
   a.link.start();
   await waitFor(() => a.link.problem);
-  assert.match(a.link.problemText(), /still announces itself.*another plugin or app/);
+  // No answer at all (the fake's "connection timed out"): the way to the device is cut.
+  assert.match(a.link.problemText(), /still announces itself.*gets no answer.*Reconnecting the device from the router/);
+  // Turned away: something else holds its few connections.
+  a.link.problem = { ...a.link.problem, message: 'connect ECONNREFUSED 10.0.0.5:6668' };
+  assert.match(a.link.problemText(), /turns the connection away.*another plugin or app/);
   a.link.stop();
 
   const silent = new FakeScanner({ dev1: { id: 'dev1', ip: '10.0.0.5', version: '3.3', at: Date.now() - 10 * 60_000 } });
