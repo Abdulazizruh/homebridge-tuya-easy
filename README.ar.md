@@ -21,7 +21,7 @@
 <br>
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-tuya-easy"></a>
 <br>
-<a href="#matter-اختياري"><img alt="Matter: optional, beside HomeKit or alone" src="https://badgen.net/badge/Matter/optional%2C%20beside%20HomeKit%20or%20alone/blue"></a>
+<a href="#matter-اختياري"><img alt="Matter: supported, alone or beside HomeKit" src="https://badgen.net/badge/Matter/supported%2C%20alone%20or%20beside%20HomeKit/blue"></a>
 <a href="#readme"><img alt="HomeKit supported" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
 </p>
 
