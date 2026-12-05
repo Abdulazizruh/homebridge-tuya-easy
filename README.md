@@ -129,6 +129,10 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 
 The name, the parts and the options of a device are the same either way, and there is one state: switched from one side, it changes on the other. Shown over Matter: plugs and switches (with power, voltage, current and energy where the plug measures them), lights (brightness, warmth, colour), air conditioners and heaters, curtains, fans, valves, and contact, motion, presence, leak, temperature and humidity sensors. HomeKit only: time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors.
 
+Where a plug measures power, the Home app shows it on the tile next to On:
+
+<p align="center"><img src="assets/screenshots/matter-power.png" width="640" alt="Plugs in the Apple Home app over Matter, with the power drawn shown on the tile: On, 1.75 kW and On, 58 W"></p>
+
 A device shown both ways and linked to Apple Home both ways appears there twice. For Apple Home through Matter, choose **Matter alone** for that device: it leaves HomeKit and comes back in Apple Home as a new accessory, so its room, scenes and automations are set again.
 
 Homebridge's Matter support is new and is not certified; some apps warn about that when linking.
