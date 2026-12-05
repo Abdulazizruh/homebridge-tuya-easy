@@ -313,8 +313,8 @@ export class MatterSide {
   }
 
   /**
-   * Shows a device over Matter, one Matter accessory for each of its parts. With `group`
-   * (a trial, chosen for a device) its parts are held in one accessory, as HomeKit shows them.
+   * Shows a device over Matter as HomeKit shows it: its parts held in one accessory (`group`),
+   * or, where that is switched off for the device, one Matter accessory for each part.
    * @param {string} deviceId
    * @param {{ name: string, accessory: import('homebridge').PlatformAccessory, record: object, online: () => boolean, group?: boolean } | null} what
    *   null takes the device off Matter
@@ -356,7 +356,8 @@ export class MatterSide {
     if (!items.length) {
       return;
     }
-    // Each part is its own accessory. One accessory holding the parts is a trial, chosen for a device.
+    // Several parts are held in one accessory, as HomeKit shows the device, unless the device
+    // is set to show each part on its own.
     const whole = what.group === true && items.length > 1;
     const groups = whole ? [items] : items.map((i) => [i]);
     const info = what.accessory.getService(S.AccessoryInformation);
@@ -439,8 +440,7 @@ export class MatterSide {
         await this.matter.registerPlatformAccessories(this.plugin, this.platform, fresh);
         fresh.forEach((a) => this.kept.delete(a.UUID));
         if (whole) {
-          // A trial: said in the log, so that what the other app then shows can be set against it.
-          this.log.info(`[${what.name}] shown over Matter as one accessory holding its ${items.length} parts (${items.map((i) => i.name).join(', ')}). Homebridge took it; if the other app does not show it within a few minutes, switch the grouping off for this device.`);
+          this.log.info(`[${what.name}] shown over Matter as one accessory holding its ${items.length} parts (${items.map((i) => i.name).join(', ')}).`);
         }
       } catch (err) {
         fresh.forEach((a) => this.live.delete(a.UUID));

@@ -427,7 +427,7 @@ export class TuyaEasyPlatform {
       this.api.updatePlatformAccessories([accessory]);
     }
     // The same parts, names and options over Matter, when the device is to be shown there.
-    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup === true })
+    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup !== false })
       .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
     if (born.length) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, born);

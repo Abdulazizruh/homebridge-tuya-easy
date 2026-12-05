@@ -156,7 +156,7 @@ test('a device with several parts: an accessory for each part, and what 1.1.1 ma
     t.skip('the Matter server could not be built here');
     return;
   }
-  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both' } });
+  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both', matterGroup: false } });
   assert.notEqual(b.uuid('switch_1'), b.uuid('switch_usb1'));
   await b.command('switch_usb1', 'onOff', 'on');
   await waitFor(() => b.made[0].sent.length === 1);
@@ -169,12 +169,12 @@ test('a device with several parts: an accessory for each part, and what 1.1.1 ma
   b.platform.stop();
 });
 
-test('the trial: a device with several parts held in one Matter accessory, said in the log', async (t) => {
+test('a device with several parts is one Matter accessory holding them, said in the log', async (t) => {
   if (!real) {
     t.skip('the Matter server could not be built here');
     return;
   }
-  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both', matterGroup: true } });
+  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both' } });
   const socket = b.at('switch_1');
   const usb = b.at('switch_usb1');
   assert.ok(socket.uuid && socket.uuid === usb.uuid, 'one accessory');
@@ -189,8 +189,7 @@ test('the trial: a device with several parts held in one Matter accessory, said 
   assert.ok(quietLog.lines.some(([level, m]) => level === 'info' && /one accessory holding its 2 parts/.test(m)));
 
   // Switched off in the settings: each part its own accessory again, and the whole is swept.
-  b.config.devices[0] = { ...b.config.devices[0] };
-  delete b.config.devices[0].matterGroup;
+  b.config.devices[0] = { ...b.config.devices[0], matterGroup: false };
   await b.platform.apply(b.config);
   await waitFor(() => b.at('switch_1').uuid && b.at('switch_1').uuid !== socket.uuid && !b.at('switch_1').partId);
   await b.platform.matterSide.sweep();

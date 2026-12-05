@@ -94,9 +94,9 @@
               ]
             },
             "matterGroup": {
-              "title": "Over Matter, hold the parts in one accessory (trial)",
+              "title": "Over Matter, hold the parts in one accessory",
               "type": "boolean",
-              "description": "For a device with several parts. Chosen on the settings page."
+              "description": "For a device with several parts. On unless set to false. Chosen on the settings page."
             },
             "tempStep": {
               "title": "Temperature step in Apple Home",

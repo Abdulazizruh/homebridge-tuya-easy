@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.0
+
+**Over Matter, a device with several parts is one accessory, as in HomeKit.**
+
+- The trial of 1.1.3 worked in the Home app, so it is now how every device with several parts is shown over Matter: one accessory holding its parts (a socket with its USB ports, a switch with three buttons). The other app can still show them as separate tiles.
+- Each device has its own choice in its Options, under "Shown through": **Over Matter, hold its parts in one accessory**. Untick it and each part is its own accessory, with its own room.
+- **Once, after updating:** devices with several parts are added again over Matter as one accessory, in the app's default room, so their room is set once more. Devices with a single part, and everything in HomeKit, stay as they are.
+- A Matter controller decides the room of a new accessory; the plugin has no say in it.
+
+**بالعربية**
+
+**عبر Matter، الجهاز متعدد الأجزاء ملحق واحد كما في HomeKit.**
+
+- تجربة 1.1.3 نجحت في تطبيق المنزل، فصارت هي طريقة عرض كل جهاز متعدد الأجزاء عبر Matter: ملحق واحد يجمع أجزاءه (مقبس مع منافذ USB، مفتاح بثلاثة أزرار). ويستطيع التطبيق الآخر عرضها بطاقات منفصلة.
+- لكل جهاز اختياره في خياراته تحت «طريقة الربط»: **عبر Matter، اجمع أجزاءه في ملحق واحد**. عند إلغائه يكون كل جزء ملحقًا مستقلًا له غرفته.
+- **مرة واحدة بعد التحديث:** الأجهزة متعددة الأجزاء تُضاف من جديد عبر Matter ملحقًا واحدًا في الغرفة الافتراضية للتطبيق، فتُضبط غرفتها مرة أخرى. الأجهزة ذات الجزء الواحد وكل ما في HomeKit تبقى كما هي.
+- غرفة الملحق الجديد يحددها تطبيق التحكم عبر Matter، وليس للإضافة يد فيها.
+
 ## 1.1.3
 
 **A trial, for one device at a time: over Matter, its parts in one accessory.**
