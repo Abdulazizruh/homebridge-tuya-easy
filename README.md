@@ -5,7 +5,6 @@
 <p align="center">
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy"></a>
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
-<a href="#matter-optional"><img alt="Matter supported" src="https://badgen.net/badge/Matter/supported/green"></a>
 <br>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="total downloads" src="https://badgen.net/npm/dt/homebridge-tuya-easy"></a>
@@ -17,6 +16,9 @@
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-tuya-easy"></a>
 <br>
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-tuya-easy"></a>
+<br>
+<a href="#matter-optional"><img alt="Matter: optional, beside HomeKit or alone" src="https://badgen.net/badge/Matter/optional%2C%20beside%20HomeKit%20or%20alone/blue"></a>
+<a href="#readme"><img alt="HomeKit supported" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
 </p>
 
 Tuya and Smart Life devices in Apple Home, over HomeKit or Matter, controlled locally over your home network, with Tuya's cloud as an optional fallback. [بالعربية](README.ar.md)
