@@ -4,10 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.0.3
 
+- **Temperature step in Apple Home.** An air conditioner, heater or thermostat that takes half degrees (or finer) has a choice in its options: as the device, or a whole degree. The step is never finer than the device takes, it applies to every temperature dial of the device, and it is applied without a restart. A device that takes whole degrees only says so and has nothing to choose.
+- **Fahrenheit devices.** A device that counts its set temperature in Fahrenheit is now converted both ways (Apple Home counts in Celsius), and its dial moves half a degree Celsius, which is one degree Fahrenheit at a time. It has nothing to choose: a whole degree Celsius would jump about 2°F.
+- The value sent is rounded to the nearest one the device takes, within its range, and a dial whose range narrows no longer writes "illegal value" in the log.
 - **The log names the Wi-Fi when it is the Wi-Fi.** A device that still announces itself but gives no answer at all to a connection was said to be busy with another plugin. Seen in a real home, the cause was the network: what the device sent arrived, what was sent to it did not, and reconnecting it from the router brought it back. The log now says so, and keeps the "another plugin or app holds its connections" explanation for a device that turns the connection away.
 
 **بالعربية**
 
+- **خطوة الحرارة في تطبيق المنزل.** المكيف أو الدفاية أو الثرموستات الذي يقبل نصف درجة (أو أدق) صار له اختيار في خياراته: حسب الجهاز، أو درجة كاملة. الخطوة تبقى دائمًا ضمن ما يقبله الجهاز، وتُطبَّق على كل مؤشرات الحرارة فيه ودون إعادة تشغيل. والجهاز الذي يقبل الدرجة الكاملة فقط يذكر ذلك دون اختيار.
+- **أجهزة الفهرنهايت.** الجهاز الذي يعدّ حرارته بالفهرنهايت صارت قيمه تُحوَّل في الاتجاهين (تطبيق المنزل يحسب بالمئوية)، ومؤشره يتحرك نصف درجة مئوية، أي درجة فهرنهايت في كل خطوة. يبقى دون اختيار، لأن الدرجة المئوية الكاملة تقفز نحو درجتين فهرنهايت.
+- القيمة المرسلة تُقرَّب إلى أقرب قيمة يقبلها الجهاز وضمن مداه، والمؤشر الذي يضيق مداه توقف عن كتابة «illegal value» في السجل.
 - **السجل يسمّي الشبكة اللاسلكية حين تكون هي السبب.** الجهاز الذي ما زال يعلن عن نفسه لكنه يبقى دون أي رد على الاتصال كان يوصف بأنه مشغول ببلقن آخر. في بيت حقيقي تبيّن أن السبب هو الشبكة: ما يرسله الجهاز يصل، وما يُرسل إليه يضيع، وإعادة ربطه من الراوتر أعادته. صار السجل يقول ذلك، ويبقى تفسير «بلقن أو تطبيق آخر يمسك اتصالاته» للجهاز الذي يرفض الاتصال صراحة.
 
 ## 1.0.2

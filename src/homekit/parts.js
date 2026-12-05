@@ -5,7 +5,7 @@
  *
  * Kinds beyond plugs, switches and dimmers follow Tuya's standard function codes and are a trial.
  */
-import { choiceToPercent, inchingChannels, levelToPercent, percentToChoice, percentToLevel, readColour, writeColour } from '../capabilities/index.js';
+import { choiceToPercent, inFahrenheit, inchingChannels, levelToPercent, percentToChoice, percentToLevel, readColour, tempStep, writeColour } from '../capabilities/index.js';
 
 const MIRED_WARM = 500;
 const MIRED_COOL = 140;
@@ -170,17 +170,41 @@ export function wirePart(ctx, part, service) {
         return mode && part.mode ? send({ [part.mode.code]: mode }) : Promise.resolve();
       }).setProps({ validValues: valid.length ? valid : [only] });
       const temp = part.current ?? part.target;
-      bind(C.CurrentTemperature, () => clamp(scaled(read(temp.code, null), temp, 0), -270, 100));
+      bind(C.CurrentTemperature, () => clamp(inFahrenheit(temp) ? Math.round(((scaled(read(temp.code, null), temp, 32) - 32) / 1.8) * 10) / 10 : scaled(read(temp.code, null), temp, 0), -270, 100));
       if (part.target) {
-        const props = { minValue: part.target.min / part.target.divide, maxValue: part.target.max / part.target.divide, minStep: Math.max(0.1, part.target.step / part.target.divide) };
-        const get = () => clamp(scaled(read(part.target.code, null), part.target, props.minValue), props.minValue, props.maxValue);
-        const set = (v) => send({ [part.target.code]: Math.round(Number(v) * part.target.divide) });
+        // Apple Home counts in Celsius; a device that counts in Fahrenheit is converted both ways.
+        const { step: minStep, fahrenheit } = tempStep(part.target, ctx.options?.tempStep);
+        const toC = (n) => (fahrenheit ? Math.round(((n - 32) / 1.8) * 10) / 10 : n);
+        // The ends of the dial sit on its step (Apple Home counts steps from the lowest value),
+        // inside what the device takes.
+        const tidy = (n) => Math.round(n * 10) / 10;
+        const props = {
+          minValue: tidy(Math.ceil(tidy(toC(part.target.min / part.target.divide) / minStep)) * minStep),
+          maxValue: tidy(Math.floor(tidy(toC(part.target.max / part.target.divide) / minStep)) * minStep),
+          minStep,
+        };
+        const onStep = (n) => Math.round(Math.round(n / minStep) * minStep * 10) / 10;
+        const get = () => clamp(onStep(toC(scaled(read(part.target.code, null), part.target, part.target.min / part.target.divide))), props.minValue, props.maxValue);
+        // What Apple Home sends is on the chosen step; the last rounding is to the nearest value
+        // the device takes, within its range.
+        const grid = Math.max(1, Number(part.target.step) || 1);
+        const set = (v) => {
+          const wanted = (fahrenheit ? Number(v) * 1.8 + 32 : Number(v)) * part.target.divide;
+          return send({ [part.target.code]: clamp(Math.round(wanted / grid) * grid, part.target.min, part.target.max) });
+        };
         const kinds = valid.length ? valid : [only];
+        // The value kept from before is brought inside the new range first, so narrowing the
+        // range is not reported as an illegal value.
+        const dial = (type) => {
+          const kept = service.getCharacteristic(type);
+          kept.value = clamp(Number.isFinite(Number(kept.value)) ? onStep(Number(kept.value)) : props.minValue, props.minValue, props.maxValue);
+          bind(type, get, set).setProps(props);
+        };
         if (kinds.includes(T.COOL) || kinds.includes(T.AUTO)) {
-          bind(C.CoolingThresholdTemperature, get, set).setProps(props);
+          dial(C.CoolingThresholdTemperature);
         }
         if (kinds.includes(T.HEAT) || kinds.includes(T.AUTO)) {
-          bind(C.HeatingThresholdTemperature, get, set).setProps(props);
+          dial(C.HeatingThresholdTemperature);
         }
       }
       if (part.fan) {

@@ -78,6 +78,29 @@ function describeManual(record) {
  *   `supported` is for control on the home network alone; with the cloud as a fallback a device
  *   whose `reason` is through_hub, cloud_only or no_key works too.
  */
+/** A temperature the device counts in Fahrenheit, by the unit it reports ("℉", "°F", "f"). */
+export const inFahrenheit = (n) => /℉|°\s*f\b|^f$|fahrenheit/i.test(String(n?.unit ?? '').trim());
+
+/**
+ * How finely a set temperature moves in Apple Home, which always counts in Celsius.
+ * - own: what the device itself takes. In Celsius, its reported step with its scale (a device
+ *   that reports none takes whole degrees). In Fahrenheit, half a degree Celsius: that is about
+ *   one degree Fahrenheit (1°F ≈ 0.56°C), so the dial moves a degree Fahrenheit at a time.
+ * - choice: whether there is anything to choose. Only a Celsius device finer than a degree can be
+ *   asked to move by whole degrees; a whole degree forced on a Fahrenheit device would jump
+ *   about 2°F and lose values it takes.
+ * - step: what is applied. Never finer than the device's own.
+ * @param {{step: number, divide: number, unit?: string}} target the set temperature's function
+ * @param {unknown} chosen the device's tempStep in the settings (1 for whole degrees)
+ */
+export function tempStep(target, chosen) {
+  const fahrenheit = inFahrenheit(target);
+  const reported = Number(target?.step) / Number(target?.divide);
+  const own = fahrenheit ? 0.5 : (Number.isFinite(reported) && reported > 0 ? Math.max(0.1, Math.round(reported * 10) / 10) : 1);
+  const choice = !fahrenheit && own < 1;
+  return { own, fahrenheit, choice, step: choice && Number(chosen) === 1 ? 1 : own };
+}
+
 export function describeDevice(record) {
   if (record?.manual) {
     return describeManual(record);
@@ -119,7 +142,7 @@ export function describeDevice(record) {
   const number = (code) => {
     const v = spec(code);
     const scale = Number(v.scale);
-    return { code: use(code), min: Number.isFinite(v.min) ? v.min : 0, max: Number.isFinite(v.max) ? v.max : 100, step: Number.isFinite(v.step) ? v.step : 1, divide: 10 ** (Number.isFinite(scale) ? scale : 0) };
+    return { code: use(code), min: Number.isFinite(v.min) ? v.min : 0, max: Number.isFinite(v.max) ? v.max : 100, step: Number.isFinite(v.step) ? v.step : 1, divide: 10 ** (Number.isFinite(scale) ? scale : 0), unit: String(v.unit ?? '') };
   };
   /** A function with named values. */
   const choice = (code) => ({ code: use(code), range: Array.isArray(spec(code).range) ? spec(code).range.map(String) : [] });

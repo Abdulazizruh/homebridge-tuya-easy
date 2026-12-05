@@ -217,3 +217,16 @@ export class FakeHub extends EventEmitter {
     this.sent.push([id, commands]);
   }
 }
+
+// An air conditioner that takes whole degrees only, and one that counts in Fahrenheit.
+records.acWhole = {
+  ...records.ac, id: 'ac000000000000000019', name: 'Hall AC',
+  functions: { ...records.ac.functions, temp_set: fn('Integer', { min: 16, max: 30, scale: 0, step: 1 }) },
+  status: { ...records.ac.status, temp_set: 24 },
+};
+records.acF = {
+  ...records.ac, id: 'ac000000000000000029', name: 'Cabin AC',
+  functions: { ...records.ac.functions, temp_set: fn('Integer', { min: 61, max: 86, scale: 0, step: 1, unit: '℉' }) },
+  statusRange: { temp_current: fn('Integer', { min: 0, max: 120, scale: 0, unit: '℉' }) },
+  status: { ...records.ac.status, temp_set: 75, temp_current: 79 },
+};

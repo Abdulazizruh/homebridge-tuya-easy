@@ -73,6 +73,14 @@
               "title": "Curtain: open and closed reversed",
               "type": "boolean"
             },
+            "tempStep": {
+              "title": "Temperature step in Apple Home",
+              "type": "number",
+              "description": "Kept only when whole degrees were chosen for a device that takes finer ones (in Celsius). Never finer than the device takes.",
+              "oneOf": [
+                { "title": "A whole degree (1°)", "enum": [1] }
+              ]
+            },
             "labels": {
               "title": "Part labels",
               "type": "object",

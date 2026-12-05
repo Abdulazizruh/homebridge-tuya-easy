@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
 import QRCode from 'qrcode-svg';
-import { describeDevice } from '../src/capabilities/index.js';
+import { describeDevice, tempStep } from '../src/capabilities/index.js';
 import { rememberNames } from '../src/names.js';
 import { scanNetwork } from '../src/scan.js';
 import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
@@ -119,6 +119,15 @@ class UiServer extends HomebridgePluginUiServer {
       cloudOnly: described.cloudOnly,
       reason: described.reason,
       guessed: described.guessed,
+      // How finely its set temperature moves, and whether there is anything to choose.
+      temp: (() => {
+        const target = described.parts.find((p) => p.type === 'climate')?.target;
+        if (!target) {
+          return null;
+        }
+        const { own, fahrenheit, choice } = tempStep(target, null);
+        return { own, fahrenheit, choice };
+      })(),
       settings: record.source === 'account' || !record.source ? settingsOf(record).map((s) => s.code) : [],
       source: record.source ?? 'account',
       ip: seen?.ip ?? null,

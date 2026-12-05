@@ -51,7 +51,7 @@ These follow Tuya's published standard functions for each kind. They are marked 
 | Device | In Apple Home |
 |---|---|
 | Colour and white bulbs, light strips | Light with brightness, warmth and colour |
-| Air conditioner, heater, thermostat | Heater/cooler: power, mode, set temperature, room temperature, fan steps, swing |
+| Air conditioner, heater, thermostat | Heater/cooler: power, mode, set temperature, room temperature, fan steps, swing. A device that takes half degrees can be made to move by whole degrees ("Temperature step in Apple Home" in its options); the step is never finer than the device takes |
 | Fan (and its light) | Fan with speed, swing and direction |
 | Curtain, blind, window | Window covering with position ("reverse" in its options if open and closed are the wrong way round) |
 | Garage door | Garage door opener |
