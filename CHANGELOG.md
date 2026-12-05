@@ -4,17 +4,21 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.1.1
 
-**A quieter log in hybrid mode.**
+**Over Matter, a device with several parts is one accessory, as in HomeKit. And a quieter log in hybrid mode.**
 
+- **One accessory for a device with several parts.** A socket with its USB ports, or a switch with three buttons, was shown over Matter as a separate accessory for each part. It is now one accessory holding its parts, each with its own name and control, the way HomeKit shows it. A device with a single part is as it was.
+- **Once, after updating:** a device with several parts is added again over Matter as one accessory, and the separate ones are removed. Its room and any scenes or automations that use it over Matter need to be set once more. HomeKit is not touched, and devices with a single part keep their place.
 - A device that misses one answer on the home network is still reached through the cloud at once, but the move is written in the log only when it lasts a minute, and the return only when the move was written. A hop of a few seconds and back, which some networks produce every few minutes, is no longer written each time.
-- Nothing else changes: commands, the state shown in the Home app, HomeKit and Matter work as in 1.1.0.
+- Commands, the state shown in the Home app and HomeKit work as in 1.1.0.
 
 **بالعربية**
 
-**سجل أهدأ في الوضع الهجين.**
+**عبر Matter، الجهاز متعدد الأجزاء ملحق واحد كما في HomeKit. وسجل أهدأ في الوضع الهجين.**
 
+- **ملحق واحد للجهاز متعدد الأجزاء.** المقبس مع منافذ USB، أو المفتاح بثلاثة أزرار، كان يظهر عبر Matter ملحقًا مستقلًا لكل جزء. صار ملحقًا واحدًا يجمع أجزاءه، ولكل جزء اسمه وتحكمه، كما يعرضه HomeKit. والجهاز ذو الجزء الواحد كما كان.
+- **مرة واحدة بعد التحديث:** الجهاز متعدد الأجزاء يُضاف من جديد عبر Matter ملحقًا واحدًا، وتُزال الملحقات المنفصلة. غرفته وما يستخدمه من مشاهد وأتمتة عبر Matter تُضبط مرة أخرى. HomeKit دون مساس، والأجهزة ذات الجزء الواحد تبقى في مكانها.
 - الجهاز الذي يفوته رد واحد على الشبكة المحلية يُوصَل إليه عبر السحابة فورًا كما كان، لكن الانتقال يُكتب في السجل فقط إذا استمر دقيقة، والعودة تُكتب فقط إذا كُتب الانتقال. القفزة التي تدوم ثوانيَ ثم تعود، وتتكرر في بعض الشبكات كل بضع دقائق، لم تعد تُكتب كل مرة.
-- ما سوى ذلك كما هو: الأوامر، والحالة الظاهرة في تطبيق المنزل، و HomeKit و Matter تعمل كما في 1.1.0.
+- الأوامر، والحالة الظاهرة في تطبيق المنزل، و HomeKit تعمل كما في 1.1.0.
 
 ## 1.1.0
 

@@ -283,7 +283,7 @@ export class MatterSide {
     this.plugin = plugin;
     this.platform = platform;
     this.maps = mappers(api.hap, api.matter);
-    /** uuid -> what is registered in this run: { type, target } (target is swapped on a reopen). */
+    /** uuid -> what is registered in this run: { kind, targets } (targets are swapped on a reopen). */
     this.live = new Map();
     /** uuid -> accessory kept by Homebridge from an earlier run. */
     this.kept = new Map();
@@ -304,7 +304,18 @@ export class MatterSide {
   }
 
   /**
-   * Shows a device over Matter, one Matter accessory for each of its parts.
+   * Where a part of a device is over Matter: the accessory, and the part inside it when the
+   * device is shown as one accessory with several parts.
+   * @returns {{ uuid: string, partId?: string } | null}
+   */
+  where(deviceId, subtype) {
+    return this.shown.get(deviceId)?.places.get(subtype) ?? null;
+  }
+
+  /**
+   * Shows a device over Matter as HomeKit shows it: a device with one part is one accessory,
+   * and a device with several parts (three switches, a plug and its USB ports) is one accessory
+   * holding them together, each with its own name and control.
    * @param {string} deviceId
    * @param {{ name: string, accessory: import('homebridge').PlatformAccessory, record: object, online: () => boolean } | null} what
    *   null takes the device off Matter
@@ -316,15 +327,12 @@ export class MatterSide {
     }
     const { Characteristic: C, Service: S, CharacteristicEventTypes: E } = this.api.hap;
     const undo = [];
-    const uuids = [];
-    const fresh = [];
+    const items = [];
     for (const service of what.accessory.services) {
       const map = this.maps.get(service.UUID);
       if (!map || !service.subtype || homeKitOnly(service)) {
         continue;
       }
-      const uuid = this.uuid(deviceId, service.subtype);
-      const type = map.kind(service);
       const put = async (characteristic, value) => {
         if (!what.online()) {
           throw new Error(`${what.name} is not reachable.`);
@@ -337,42 +345,80 @@ export class MatterSide {
           throw new Error(`${what.name} did not take the command.`);
         }
       };
-      const target = { handlers: map.handlers(service, put), state: () => map.state(service) };
       const named = service.testCharacteristic(C.ConfiguredName) ? service.getCharacteristic(C.ConfiguredName).value : service.testCharacteristic(C.Name) ? service.getCharacteristic(C.Name).value : null;
-      const info = what.accessory.getService(S.AccessoryInformation);
-      const before = this.live.get(uuid);
-      if (before && before.type !== type) {
-        await this.#unregister([uuid]); // another kind now: a new endpoint
-      }
-      if (this.live.has(uuid)) {
-        this.live.get(uuid).target = target;
-      } else {
-        this.live.set(uuid, { type, target });
-        fresh.push({
-          UUID: uuid,
-          displayName: String(named || what.name).slice(0, 32),
-          deviceType: type,
-          serialNumber: String(`${deviceId}-${service.subtype}`).slice(0, 32),
-          manufacturer: String(info?.getCharacteristic(C.Manufacturer).value || 'Tuya').slice(0, 32),
-          model: String(info?.getCharacteristic(C.Model).value || 'Tuya device').slice(0, 32),
-          context: { device: deviceId, part: service.subtype },
-          clusters: target.state(),
-          handlers: this.#handlers(uuid, target.handlers),
-        });
-      }
-      uuids.push(uuid);
-      // What the device reports reaches the HomeKit values first; their changes are passed on.
-      let queued = false;
-      const tell = () => {
-        if (queued) {
-          return;
-        }
-        queued = true;
-        queueMicrotask(() => {
-          queued = false;
-          this.#push(uuid).catch(() => {});
-        });
+      items.push({
+        service,
+        map,
+        type: map.kind(service),
+        name: String(named || what.name).slice(0, 32),
+        target: { handlers: map.handlers(service, put), state: () => map.state(service) },
+      });
+    }
+    if (!items.length) {
+      return;
+    }
+    const whole = items.length > 1;
+    // Several parts: one accessory. Its identity carries its shape, because a controller that
+    // meets the same identity with other parts keeps a broken record of it; another shape is
+    // another accessory, and the earlier one is swept.
+    const shape = items.map((i) => `${i.service.subtype}=${i.type.deviceType ?? i.type.name ?? ''}`).join(',');
+    const uuid = whole ? this.uuid(deviceId, `whole:${shape}`) : this.uuid(deviceId, items[0].service.subtype);
+    const kind = whole ? shape : items[0].type;
+    const info = what.accessory.getService(S.AccessoryInformation);
+    const before = this.live.get(uuid);
+    if (before && before.kind !== kind) {
+      await this.#unregister([uuid]); // another kind now: a new endpoint
+    }
+    const targets = new Map(items.map((i) => [whole ? i.service.subtype : '', i.target]));
+    const places = new Map(items.map((i) => [i.service.subtype, whole ? { uuid, partId: i.service.subtype } : { uuid }]));
+    let fresh = null;
+    if (this.live.has(uuid)) {
+      this.live.get(uuid).targets = targets;
+    } else {
+      this.live.set(uuid, { kind, targets });
+      const common = {
+        UUID: uuid,
+        manufacturer: String(info?.getCharacteristic(C.Manufacturer).value || 'Tuya').slice(0, 32),
+        model: String(info?.getCharacteristic(C.Model).value || 'Tuya device').slice(0, 32),
       };
+      fresh = whole
+        ? {
+            ...common,
+            displayName: String(what.name).slice(0, 32),
+            deviceType: this.matter.deviceTypes.BridgedNode,
+            serialNumber: String(deviceId).slice(0, 32),
+            context: { device: deviceId, whole: true },
+            parts: items.map((i) => ({
+              id: i.service.subtype,
+              displayName: i.name,
+              deviceType: i.type,
+              clusters: i.target.state(),
+              handlers: this.#handlers(uuid, i.service.subtype, i.target.handlers),
+            })),
+          }
+        : {
+            ...common,
+            displayName: items[0].name,
+            deviceType: items[0].type,
+            serialNumber: String(`${deviceId}-${items[0].service.subtype}`).slice(0, 32),
+            context: { device: deviceId, part: items[0].service.subtype },
+            clusters: items[0].target.state(),
+            handlers: this.#handlers(uuid, '', items[0].target.handlers),
+          };
+    }
+    // What the device reports reaches the HomeKit values first; their changes are passed on.
+    let queued = false;
+    const tell = () => {
+      if (queued) {
+        return;
+      }
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        this.#push(uuid).catch(() => {});
+      });
+    };
+    for (const { service, map } of items) {
       const followed = typeof map.follow === 'function'
         ? map.follow(service)
         : map.follow.filter((type) => service.testCharacteristic(type)).map((type) => service.getCharacteristic(type));
@@ -381,13 +427,13 @@ export class MatterSide {
         undo.push(() => c.removeListener(E.CHANGE, tell));
       }
     }
-    this.shown.set(deviceId, { uuids, undo });
-    if (fresh.length) {
+    this.shown.set(deviceId, { uuids: [uuid], undo, places });
+    if (fresh) {
       try {
-        await this.matter.registerPlatformAccessories(this.plugin, this.platform, fresh);
-        fresh.forEach((a) => this.kept.delete(a.UUID));
+        await this.matter.registerPlatformAccessories(this.plugin, this.platform, [fresh]);
+        this.kept.delete(uuid);
       } catch (err) {
-        fresh.forEach((a) => this.live.delete(a.UUID));
+        this.live.delete(uuid);
         // The bridge's Matter server may still be starting: tried again a few times, quietly.
         const tries = (this.tries.get(deviceId) ?? 0) + 1;
         if (tries <= RETRIES && !this.stopped) {
@@ -408,17 +454,17 @@ export class MatterSide {
       this.tries.delete(deviceId);
     }
     // Kept from an earlier run or shown a moment ago: brought to the present values.
-    await Promise.all(uuids.map((uuid) => this.#push(uuid, true).catch(() => {})));
+    await this.#push(uuid, true).catch(() => {});
   }
 
   /** One set of handlers for the life of the endpoint; they call whatever is behind it now. */
-  #handlers(uuid, shape) {
+  #handlers(uuid, part, shape) {
     const out = {};
     for (const [cluster, commands] of Object.entries(shape)) {
       out[cluster] = {};
       for (const name of Object.keys(commands)) {
         out[cluster][name] = async (args) => {
-          const now = this.live.get(uuid)?.target?.handlers?.[cluster]?.[name];
+          const now = this.live.get(uuid)?.targets?.get(part)?.handlers?.[cluster]?.[name];
           if (!now || this.stopped) {
             throw new Error('The device is not open.');
           }
@@ -432,32 +478,34 @@ export class MatterSide {
   /** Sends what changed since the last time (everything when `all`). */
   async #push(uuid, all = false) {
     const entry = this.live.get(uuid);
-    if (!entry?.target || this.stopped) {
+    if (!entry?.targets || this.stopped) {
       return;
     }
-    const state = entry.target.state();
     entry.sent = all ? {} : entry.sent ?? {};
-    for (const [cluster, attributes] of Object.entries(state)) {
-      const text = JSON.stringify(attributes);
-      if (entry.sent[cluster] === text) {
-        continue;
-      }
-      if (cluster === 'electricalEnergyMeasurement' && !all) {
-        if (Date.now() - (entry.energyAt ?? 0) < ENERGY_EVERY_MS) {
-          continue; // the next change carries it
+    entry.energyAt ??= {};
+    for (const [part, target] of entry.targets) {
+      for (const [cluster, attributes] of Object.entries(target.state())) {
+        const key = `${part}/${cluster}`;
+        const text = JSON.stringify(attributes);
+        if (entry.sent[key] === text) {
+          continue;
         }
-      }
-      if (cluster === 'electricalEnergyMeasurement') {
-        entry.energyAt = Date.now();
-      }
-      entry.sent[cluster] = text;
-      try {
-        await this.matter.updateAccessoryState(uuid, cluster, attributes);
-      } catch (err) {
-        this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+        if (cluster === 'electricalEnergyMeasurement') {
+          if (!all && Date.now() - (entry.energyAt[part] ?? 0) < ENERGY_EVERY_MS) {
+            continue; // the next change carries it
+          }
+          entry.energyAt[part] = Date.now();
+        }
+        entry.sent[key] = text;
+        try {
+          await this.matter.updateAccessoryState(uuid, cluster, attributes, part || undefined);
+        } catch (err) {
+          this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+        }
       }
     }
   }
+
 
   /** The device is closed (to be opened again, or for good): its listeners go, its endpoints stay. */
   release(deviceId) {
@@ -466,7 +514,7 @@ export class MatterSide {
       return;
     }
     shown.undo.forEach((off) => off());
-    shown.uuids.forEach((uuid) => { const e = this.live.get(uuid); if (e) { e.target = null; } });
+    shown.uuids.forEach((uuid) => { const e = this.live.get(uuid); if (e) { e.targets = null; } });
     this.shown.delete(deviceId);
   }
 
