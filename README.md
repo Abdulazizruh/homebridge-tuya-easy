@@ -5,6 +5,7 @@
 <p align="center">
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-tuya-easy"></a>
 <a href="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-tuya-easy/actions/workflows/ci.yml/badge.svg"></a>
+<a href="#matter-optional"><img alt="Matter supported" src="https://badgen.net/badge/Matter/supported/green"></a>
 <br>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-tuya-easy"></a>
 <a href="https://www.npmjs.com/package/homebridge-tuya-easy"><img alt="total downloads" src="https://badgen.net/npm/dt/homebridge-tuya-easy"></a>
