@@ -175,11 +175,11 @@
       <textarea class="form-control mt-2" id="te-diag-text" rows="8" readonly dir="ltr" spellcheck="false" style="display:none;font-family:monospace;font-size:12px"></textarea>
       <div class="te-sec mt-3">
         <div class="te-sec-t" data-t="homeTitle"></div>
-        <div class="te-row">
+        <div class="te-muted" data-t="homeNote"></div>
+        <div class="te-row mt-2">
           <button class="btn btn-outline-secondary" id="te-home" data-t="homeBtn"></button>
-          <span class="te-muted" id="te-home-said"></span>
+          <span class="te-muted" id="te-home-said" role="status"></span>
         </div>
-        <div class="te-muted mt-2" data-t="homeNote"></div>
       </div>
     </details>
   </div>
@@ -233,8 +233,8 @@
       manualKinds: 'Any other kind (air conditioner, fan, sensor…) is added from the account, which knows its data points.', add: 'Add',
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
-      homeTitle: 'The Home app', homeBtn: 'Refresh the Home app', homeAsked: 'Asked. Close the Home app fully and open it again.', homeOff: 'This plugin\'s bridge is not running: start it, then press again.',
-      homeNote: 'A part you switched off here that stays "No Response" in the Home app is the app\'s own kept copy. This button makes the Home app read every device again, without a restart and without anything being lost.',
+      homeTitle: 'Refresh the Home app', homeBtn: 'Refresh the Home app', homeAsked: 'Asked: the Home app reads the accessories again within a minute.', homeOff: 'The bridge is not running: start it, then press again.',
+      homeNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.',
       diagTitle: 'Support and troubleshooting', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
       diagMake: 'Make the report', diagCopy: 'Copy', diagSave: 'Save as a file', copied: 'Copied.',
       ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and sent through your account, like the Tuya app does. Not shown in Apple Home.', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
@@ -284,7 +284,7 @@
       manualKinds: 'أي نوع آخر (مكيف، مروحة، حساس…) يُضاف من الحساب، فهو يعرف نقاط بياناته.', add: 'أضف',
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
-      homeTitle: 'تطبيق المنزل', homeBtn: 'حدّث تطبيق المنزل', homeAsked: 'تم الطلب. أغلق تطبيق المنزل كليًا ثم افتحه.', homeOff: 'جسر هذه الإضافة متوقف: شغّله ثم اضغط من جديد.',
+      homeTitle: 'تحديث تطبيق المنزل', homeBtn: 'حدّث تطبيق المنزل', homeAsked: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.',
       homeNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.',
       diagTitle: 'الدعم وحل المشكلات', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
       diagMake: 'أنشئ التقرير', diagCopy: 'نسخ', diagSave: 'احفظه ملفًا', copied: 'تم النسخ.',

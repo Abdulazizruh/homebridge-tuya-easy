@@ -25,6 +25,8 @@ const MODES = ['local', 'hybrid', 'cloud'];
 const HOME_ASK_AFTER_MS = 15_000;
 /** The mark that makes Apple Home read again is taken back off this long after it is put. */
 const HOME_MARK_MS = 5_000;
+/** A request to read again within this long of the last one is left out. */
+const HOME_GAP_MS = 30_000;
 
 /**
  * Homebridge dynamic platform. Glue only: it reads the settings and what was brought from the
@@ -60,6 +62,7 @@ export class TuyaEasyPlatform {
     this.watched = [];
     this.trimmed = 0; // parts taken out of kept accessories before the bridge was shown
     this.homeTimer = null;
+    this.homeAskedAt = 0;
 
     api.on('didFinishLaunching', () => {
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
@@ -119,10 +122,14 @@ export class TuyaEasyPlatform {
    */
   #trim(accessory) {
     const { Service, Characteristic } = this.api.hap;
-    // A mark left by a refresh that a shutdown cut short.
+    // A mark of this plugin's own, left by a refresh that a shutdown cut short. A hardware
+    // revision that was there from the start is someone else's and is not touched.
     const info = accessory.getService(Service.AccessoryInformation);
-    if (info?.testCharacteristic(Characteristic.HardwareRevision)) {
-      info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
+    if (accessory.context?.homeMark) {
+      delete accessory.context.homeMark;
+      if (info?.testCharacteristic(Characteristic.HardwareRevision)) {
+        info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
+      }
     }
     const plan = this.#early().get(accessory.UUID);
     if (!plan) {
@@ -147,8 +154,11 @@ export class TuyaEasyPlatform {
     this.timers.delete(this.homeTimer);
     this.homeTimer = setTimeout(() => {
       this.timers.delete(this.homeTimer);
-      this.refreshHome(reason);
-    }, this.overrides.homeAskMs ?? HOME_ASK_AFTER_MS);
+      // Asked a moment ago (the button): this one waits its turn, so the removal is still told.
+      if (!this.refreshHome(reason)) {
+        this.#homeLater(reason);
+      }
+    }, Math.max(this.overrides.homeAskMs ?? HOME_ASK_AFTER_MS, this.homeAskedAt + (this.overrides.homeGapMs ?? HOME_GAP_MS) - Date.now() + 50));
     this.homeTimer.unref?.();
     this.timers.add(this.homeTimer);
   }
@@ -158,25 +168,33 @@ export class TuyaEasyPlatform {
    * optional characteristic (the hardware revision) is added to each accessory's information and
    * taken off five seconds later. Both are real changes to the accessory, so the bridge raises
    * its configuration number twice and Apple Home fetches the list twice, ending on the right one.
-   * @param {string} reason for the log
+   * The device, its UUID, its services, their values and its room in Apple Home do not change.
+   * A request within thirty seconds of the last one is left out, so the changes do not pile up.
+   * @param {string} why for the log
+   * @returns {boolean} whether it was done
    */
-  refreshHome(reason) {
-    if (this.stopping) {
-      return;
+  refreshHome(why) {
+    const now = Date.now();
+    if (this.stopping || now - this.homeAskedAt < (this.overrides.homeGapMs ?? HOME_GAP_MS)) {
+      return false;
     }
+    this.homeAskedAt = now;
     const { Service, Characteristic } = this.api.hap;
     const marked = [];
     for (const accessory of [...this.devices.values()].flatMap((d) => [d.accessory, ...(d.satellites ?? [])])) {
       const info = accessory.getService(Service.AccessoryInformation);
+      // One that has a hardware revision from the start is not touched.
       if (info && !info.testCharacteristic(Characteristic.HardwareRevision)) {
         info.setCharacteristic(Characteristic.HardwareRevision, '1.0');
-        marked.push(info);
+        accessory.context.homeMark = true;
+        marked.push([accessory, info]);
       }
     }
-    this.log.info(`Apple Home is asked to read the devices again (${reason}).`);
+    this.log.info(`Asking the Home app to read every accessory again (${why}).`);
     const back = setTimeout(() => {
       this.timers.delete(back);
-      for (const info of marked) {
+      for (const [accessory, info] of marked) {
+        delete accessory.context.homeMark;
         if (info.testCharacteristic(Characteristic.HardwareRevision)) {
           info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
         }
@@ -184,6 +202,7 @@ export class TuyaEasyPlatform {
     }, this.overrides.homeMarkMs ?? HOME_MARK_MS);
     back.unref?.();
     this.timers.add(back);
+    return true;
   }
 
   async start() {
@@ -545,7 +564,7 @@ export class TuyaEasyPlatform {
     // The button in the settings page: its file changes, Apple Home is asked to read again.
     fs.watchFile(this.paths.homeRefresh, { interval: 2000, persistent: false }, (now, before) => {
       if (now.mtimeMs !== before.mtimeMs && now.mtimeMs > 0) {
-        this.refreshHome('asked for in the settings page');
+        this.refreshHome('asked from the settings page');
       }
     });
     // The account too: unlinked or linked again in the settings page, the cloud follows at once.

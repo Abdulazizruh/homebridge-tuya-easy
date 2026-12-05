@@ -8,7 +8,7 @@ A part switched off in the settings no longer lingers in the Home app as "No Res
 
 - **Gone before Apple Home sees it.** Homebridge shows the accessories it kept to Apple Home before the plugin has built its devices. A part you switched off was shown for a moment and then taken away, and the Home app could miss the second change. Such a part is now taken out of the kept accessory before the bridge is shown. Only a part that is plainly switched off is removed; the device itself, its room, name and automations are untouched.
 - **Apple Home is told to read again.** Fifteen seconds after any part is removed (at start, or when settings are applied without a restart) the plugin makes Apple Home fetch the device list again. One line in the log says so, with the reason.
-- **A button: "Refresh the Home app".** Under "Support and troubleshooting" in the settings page. It does the same on request, without a restart and without anything being lost.
+- **A button: "Refresh the Home app".** Under "Support and troubleshooting" in the settings page. It does the same on request, without a restart and without anything being lost. A second press within thirty seconds is left out, so the changes do not pile up. The device, its UUID, its services and its room in Apple Home do not change.
 - **Troubleshooting** in the README: what to try, in order, when a part still stays.
 
 **بالعربية**
@@ -17,7 +17,7 @@ A part switched off in the settings no longer lingers in the Home app as "No Res
 
 - **يُحذف قبل أن يراه Apple Home.** Homebridge يعرض الأجهزة المحفوظة على Apple Home قبل أن تكمل الإضافة بناء أجهزتها. الجزء الملغى كان يظهر لحظة ثم يُحذف، وقد يفوت تطبيق المنزل التغيير الثاني. صار هذا الجزء يُحذف من الجهاز المحفوظ قبل عرض الجسر. يُحذف فقط الجزء الملغى بوضوح، ويبقى الجهاز نفسه وغرفته واسمه وأتمتته كما هي.
 - **إبلاغ Apple Home ليقرأ من جديد.** بعد 15 ثانية من حذف أي جزء (عند التشغيل، أو عند تطبيق الإعدادات دون إعادة تشغيل) تجعل الإضافة Apple Home يجلب قائمة الأجهزة من جديد. ويُكتب سطر واحد في السجل مع السبب.
-- **زر «حدّث تطبيق المنزل».** تحت «الدعم وحل المشكلات» في صفحة الإعدادات. يفعل الشيء نفسه عند الطلب، دون إعادة تشغيل ودون أن يضيع شيء.
+- **زر «حدّث تطبيق المنزل».** تحت «الدعم وحل المشكلات» في صفحة الإعدادات. يفعل الشيء نفسه عند الطلب، دون إعادة تشغيل ودون أن يضيع شيء. الضغطة الثانية خلال ثلاثين ثانية تُتجاهل حتى تبقى التغييرات دون تراكم. ويبقى الجهاز و UUID الخاص به وخدماته وغرفته في Apple Home كما هي.
 - **قسم «حل المشكلات»** في README: ما تجربه بالترتيب إذا بقي الجزء.
 
 ## 1.0.1
