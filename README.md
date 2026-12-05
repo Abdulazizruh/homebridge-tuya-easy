@@ -125,6 +125,8 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 2. In this plugin's settings page, under **Matter (optional)**, choose how all devices are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any single device can have its own choice under **Shown through** in its Options.
 3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**.
 
+<p align="center"><img src="assets/screenshots/matter-enable.png" width="300" alt="Enable Matter switched on in the child bridge settings, with the Matter pairing code below it"> <img src="assets/screenshots/matter-choice.png" width="300" alt="The Matter section of the settings page: HomeKit, HomeKit and Matter, or Matter alone"></p>
+
 The name, the parts and the options of a device are the same either way, and there is one state: switched from one side, it changes on the other. Shown over Matter: plugs and switches (with power, voltage, current and energy where the plug measures them), lights (brightness, warmth, colour), air conditioners and heaters, curtains, fans, valves, and contact, motion, presence, leak, temperature and humidity sensors. HomeKit only: time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors.
 
 A device shown both ways and linked to Apple Home both ways appears there twice. For Apple Home through Matter, choose **Matter alone** for that device: it leaves HomeKit and comes back in Apple Home as a new accessory, so its room, scenes and automations are set again.
