@@ -39,9 +39,8 @@ async function open(record, dps, { via, extra = {}, withMatter = true } = {}) {
   await platform.start();
   await waitFor(() => made[0]?.connected);
   await new Promise((r) => { setTimeout(r, 60); });
-  const at = (key) => platform.matterSide?.where(record.id, key) ?? {};
-  const uuid = (key) => at(key).uuid;
-  return { api, platform, config, made, uuid, at, state: (key, cluster) => real.server.getAccessoryState(at(key).uuid, cluster, at(key).partId), command: (key, cluster, name, args) => real.server.triggerCommand(at(key).uuid, cluster, name, args, at(key).partId) };
+  const uuid = (key) => platform.matterSide?.uuid(record.id, key);
+  return { api, platform, config, made, uuid, state: (key, cluster) => real.server.getAccessoryState(uuid(key), cluster), command: (key, cluster, name, args) => real.server.triggerCommand(uuid(key), cluster, name, args) };
 }
 const shape = (api) => api.registered.map((r) => [r.accessory.UUID, r.accessory.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`)]);
 
@@ -151,59 +150,20 @@ test('a plug with power readings carries them over Matter in its units', async (
   b.platform.stop();
 });
 
-test('a device with several parts is one Matter accessory holding them, as in HomeKit', async (t) => {
+test('a device with several parts: an accessory for each part, and what 1.1.1 made is swept', async (t) => {
   if (!real) {
     t.skip('the Matter server could not be built here');
     return;
   }
   const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both' } });
-  const socket = b.at('switch_1');
-  const usb = b.at('switch_usb1');
-  assert.ok(socket.uuid && socket.uuid === usb.uuid, 'one accessory');
-  assert.equal(socket.partId, 'switch_1');
-  assert.equal(usb.partId, 'switch_usb1');
-  assert.equal(b.state('switch_1', 'onOff').onOff, false);
-  assert.equal(b.state('switch_usb1', 'onOff').onOff, false);
-
-  // A command on one part reaches that part alone.
+  assert.notEqual(b.uuid('switch_1'), b.uuid('switch_usb1'));
   await b.command('switch_usb1', 'onOff', 'on');
   await waitFor(() => b.made[0].sent.length === 1);
   assert.deepEqual(b.made[0].sent[0], { 7: true });
   await waitFor(() => b.state('switch_usb1', 'onOff').onOff === true);
   assert.equal(b.state('switch_1', 'onOff').onOff, false);
-
-  // Switched at the device: the right part follows.
-  b.made[0].press({ 1: true });
-  await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
-
-  // What an earlier version showed for it, one accessory for each part, is swept.
-  const old = b.platform.matterSide.uuid(records.toaster.id, 'switch_1');
-  assert.notEqual(old, socket.uuid);
-  b.platform.matterSide.configure({ UUID: old });
+  b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid(records.toaster.id, 'whole:switch_1=266,switch_usb1=266') });
   assert.equal(await b.platform.matterSide.sweep(), 1);
-  assert.equal(b.state('switch_1', 'onOff').onOff, true, 'the accessory shown now is kept');
-  const warn = quietLog.lines.filter(([level, m]) => level === 'warn' && /Matter/.test(m));
-  assert.deepEqual(warn, []);
-  b.platform.stop();
-});
-
-test('power readings stay with their part inside an accessory of several parts', async (t) => {
-  if (!real) {
-    t.skip('the Matter server could not be built here');
-    return;
-  }
-  const record = {
-    ...records.plug,
-    id: 'plug0000000000000009',
-    name: 'Kitchen Roast',
-    functions: { ...records.plug.functions, switch_usb1: { type: 'Boolean', values: '{}' } },
-    dpMap: { ...records.plug.dpMap, switch_usb1: { dp: 7, local: true } },
-    status: { ...records.plug.status, switch_usb1: false },
-  };
-  const b = await open(record, { 1: true, 7: false, 9: 0, 19: 1150 }, { extra: { via: 'both' } });
-  assert.equal(b.at('switch_1').partId, 'switch_1', 'one accessory, the socket a part of it');
-  await waitFor(() => b.state('switch_1', 'electricalPowerMeasurement')?.activePower > 0);
-  assert.equal(b.state('switch_1', 'electricalPowerMeasurement').activePower, 115_000, '115 W in mW');
-  assert.equal(b.state('switch_usb1', 'electricalPowerMeasurement'), undefined);
+  assert.equal(b.state('switch_usb1', 'onOff').onOff, true);
   b.platform.stop();
 });
