@@ -117,6 +117,18 @@ Some settings live in the device itself and have no place in Apple Home: what a 
 
 **A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
 
+## Troubleshooting
+
+### A part shows "No Response" in the Home app although it is switched off in the settings page
+
+The plugin has removed it; the Home app is showing its own kept copy. The Eve app shows what the plugin really offers, if you want to be sure. The plugin tells Apple Home by itself after any part is removed. If the part stays, try these in order and stop at the one that works:
+
+1. Press **Refresh the Home app** in the settings page (under "Support and troubleshooting"), then close the Home app fully and open it again.
+2. Restart the home hub (HomePod or Apple TV).
+3. Switch the part on and press Save, wait ten seconds, then switch it off and save again.
+4. Remove this one device from Homebridge's kept accessories ("Remove single cached accessory") and restart the plugin's bridge. The device comes back as new: put it back in its room, scenes and automations.
+5. The last resort: remove the plugin's bridge from the Home app and add it again. Every device comes back as new, with no rooms, scenes or automations.
+
 ## Notes
 
 - The account link is the one Tuya offers to Home Assistant through its device-sharing service; this plugin uses it the same way. It is an unofficial project, not affiliated with Tuya.

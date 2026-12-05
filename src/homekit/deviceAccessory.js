@@ -18,6 +18,17 @@ const ENERGY_SAME_STAMP_MS = 5_000;
 /** Without a stamp: the same amount heard the other way within this long is taken as the same report. */
 const ENERGY_TWICE_MS = 5_000;
 
+/**
+ * The parts the settings ask to show for one device. A trial part is shown only when ticked in
+ * the settings; the others unless unticked. One rule, used when the accessory is built and when
+ * a kept accessory is cleaned before Apple Home sees it.
+ */
+export function chosenParts(described, entry) {
+  const hidden = entry.features ?? {};
+  return withLabels(described.parts, entry.labels ?? {})
+    .filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false));
+}
+
 export class DeviceAccessory {
   /**
    * @param {{api: import('homebridge').API, log: object, accessory: import('homebridge').PlatformAccessory,
@@ -36,6 +47,8 @@ export class DeviceAccessory {
     this.everOnline = false;
     this.graceTimer = null;
     this.satellites = satellites ?? new Map();
+    /** Parts taken away while building: Apple Home is then asked to read the devices again. */
+    this.removed = 0;
     const { Service, Characteristic } = api.hap;
     this.Characteristic = Characteristic;
 
@@ -48,8 +61,7 @@ export class DeviceAccessory {
     // A label typed in the settings replaces the part's own; an empty one leaves the device's name alone.
     const labels = entry.labels ?? {};
     // A trial part is shown only when ticked in the settings; the others unless unticked.
-    const chosen = withLabels(described.parts, labels)
-      .filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false));
+    const chosen = chosenParts(described, entry);
     this.readings = chosen.find((p) => p.type === 'readings')?.readings ?? null;
     this.parts = chosen.filter((p) => p.type !== 'readings');
 
@@ -61,6 +73,7 @@ export class DeviceAccessory {
       for (const service of [...home.services]) {
         if (service.subtype && (wanted.get(service.subtype)?.UUID !== service.UUID || homeOf(service.subtype) !== home)) {
           home.removeService(service);
+          this.removed += 1;
         }
       }
       if (home !== accessory) {

@@ -4,7 +4,7 @@ import { describeDevice, partName, withLabels } from './capabilities/index.js';
 import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
 import { DeviceLink } from './deviceLink.js';
-import { DeviceAccessory } from './homekit/deviceAccessory.js';
+import { DeviceAccessory, chosenParts } from './homekit/deviceAccessory.js';
 import { rememberNames } from './names.js';
 import { shortId } from './redact.js';
 import { LanScanner } from './scan.js';
@@ -21,6 +21,10 @@ const KEY_CHECK_GAP_MS = 10 * 60_000;
 /** When the account could not be asked (no internet): asked again sooner, a little later each time. */
 const KEY_CHECK_FAILED_MS = [2 * 60_000, 10 * 60_000, 30 * 60_000, 60 * 60_000];
 const MODES = ['local', 'hybrid', 'cloud'];
+/** After a part is removed, Apple Home is asked to read the devices again this long after. */
+const HOME_ASK_AFTER_MS = 15_000;
+/** The mark that makes Apple Home read again is taken back off this long after it is put. */
+const HOME_MARK_MS = 5_000;
 
 /**
  * Homebridge dynamic platform. Glue only: it reads the settings and what was brought from the
@@ -54,6 +58,8 @@ export class TuyaEasyPlatform {
     this.mode = 'local';
     this.addresses = {};
     this.watched = [];
+    this.trimmed = 0; // parts taken out of kept accessories before the bridge was shown
+    this.homeTimer = null;
 
     api.on('didFinishLaunching', () => {
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
@@ -66,11 +72,126 @@ export class TuyaEasyPlatform {
   /** Called by Homebridge for every accessory it kept from the last run. */
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
+    // Homebridge shows the kept accessories to Apple Home before this plugin has built its
+    // devices. A part the owner switched off must be gone before that: shown and then taken
+    // away a moment later, Apple Home can miss the second change and keep it as "No Response".
+    try {
+      this.trimmed += this.#trim(accessory);
+    } catch { /* left as kept; the device's own build removes it a moment later */ }
+  }
+
+  /**
+   * What each kept accessory should hold, from the settings and what is on the disk (no network):
+   * accessory UUID -> the part keys that live there. Only devices that are known for certain.
+   */
+  #early() {
+    if (this.earlyMap) {
+      return this.earlyMap;
+    }
+    const map = new Map();
+    const entries = (Array.isArray(this.config.devices) ? this.config.devices : []).filter((d) => d && d.id && d.enabled !== false);
+    const records = readJson(this.paths.devices)?.devices ?? {};
+    for (const entry of entries) {
+      const record = records[entry.id];
+      if (!record) {
+        continue;
+      }
+      const described = describeDevice(record);
+      const known = new Set(described.parts.map((p) => p.key));
+      const own = new Set(described.parts.filter((p) => (p.type === 'timer' || p.type === 'autooff') && entry.features?.[p.key] === 'own').map((p) => p.key));
+      const here = new Set(chosenParts(described, entry).map((p) => p.key).filter((key) => !own.has(key)));
+      map.set(this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id), { known, here });
+      for (const part of described.parts) {
+        if (part.type === 'timer' || part.type === 'autooff') {
+          map.set(this.api.hap.uuid.generate(`${UUID_NAMESPACE}${entry.id}:${part.key}`), { known: new Set([part.key]), here: new Set(own.has(part.key) ? [part.key] : []) });
+        }
+      }
+    }
+    this.earlyMap = map;
+    return map;
+  }
+
+  /**
+   * Takes out of a kept accessory the parts the owner plainly switched off. A part that is not
+   * known for certain is left: removing a service and adding it back changes its identity and
+   * breaks the automations tied to it. The accessory itself and its UUID are never touched here.
+   * @returns {number} how many parts were removed
+   */
+  #trim(accessory) {
+    const { Service, Characteristic } = this.api.hap;
+    // A mark left by a refresh that a shutdown cut short.
+    const info = accessory.getService(Service.AccessoryInformation);
+    if (info?.testCharacteristic(Characteristic.HardwareRevision)) {
+      info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
+    }
+    const plan = this.#early().get(accessory.UUID);
+    if (!plan) {
+      return 0;
+    }
+    let removed = 0;
+    for (const service of [...accessory.services]) {
+      if (service.subtype && plan.known.has(service.subtype) && !plan.here.has(service.subtype)) {
+        accessory.removeService(service);
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
+  /** Apple Home is asked to read the devices again a little later; several reasons make one request. */
+  #homeLater(reason) {
+    if (this.stopping) {
+      return;
+    }
+    clearTimeout(this.homeTimer);
+    this.timers.delete(this.homeTimer);
+    this.homeTimer = setTimeout(() => {
+      this.timers.delete(this.homeTimer);
+      this.refreshHome(reason);
+    }, this.overrides.homeAskMs ?? HOME_ASK_AFTER_MS);
+    this.homeTimer.unref?.();
+    this.timers.add(this.homeTimer);
+  }
+
+  /**
+   * Makes Apple Home read every device again, without a restart and with nothing shown: an
+   * optional characteristic (the hardware revision) is added to each accessory's information and
+   * taken off five seconds later. Both are real changes to the accessory, so the bridge raises
+   * its configuration number twice and Apple Home fetches the list twice, ending on the right one.
+   * @param {string} reason for the log
+   */
+  refreshHome(reason) {
+    if (this.stopping) {
+      return;
+    }
+    const { Service, Characteristic } = this.api.hap;
+    const marked = [];
+    for (const accessory of [...this.devices.values()].flatMap((d) => [d.accessory, ...(d.satellites ?? [])])) {
+      const info = accessory.getService(Service.AccessoryInformation);
+      if (info && !info.testCharacteristic(Characteristic.HardwareRevision)) {
+        info.setCharacteristic(Characteristic.HardwareRevision, '1.0');
+        marked.push(info);
+      }
+    }
+    this.log.info(`Apple Home is asked to read the devices again (${reason}).`);
+    const back = setTimeout(() => {
+      this.timers.delete(back);
+      for (const info of marked) {
+        if (info.testCharacteristic(Characteristic.HardwareRevision)) {
+          info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
+        }
+      }
+    }, this.overrides.homeMarkMs ?? HOME_MARK_MS);
+    back.unref?.();
+    this.timers.add(back);
   }
 
   async start() {
     ensureDir(this.paths.root);
     this.#begin(this.#plan());
+    if (this.trimmed) {
+      this.#homeLater('a part switched off in the settings was removed at start');
+    }
     this.#beat();
     const beat = setInterval(() => this.#beat(), HEARTBEAT_MS);
     beat.unref?.();
@@ -221,6 +342,9 @@ export class TuyaEasyPlatform {
       satellites.set(part.key, own);
     }
     const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs, satellites });
+    if (handler.removed) {
+      this.#homeLater('a part was removed in the settings');
+    }
     local?.on('address', (address) => this.#keepAddress(entry.id, address));
     local?.on('fault', (err) => this.log.error(`[${name}] ${err.message}`));
     local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
@@ -332,6 +456,7 @@ export class TuyaEasyPlatform {
     if (stale.length) {
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
       stale.forEach((a) => this.cached.delete(a.UUID));
+      this.#homeLater('an accessory was removed in the settings');
     }
   }
 
@@ -417,8 +542,14 @@ export class TuyaEasyPlatform {
       wait.unref?.();
       this.timers.add(wait);
     };
+    // The button in the settings page: its file changes, Apple Home is asked to read again.
+    fs.watchFile(this.paths.homeRefresh, { interval: 2000, persistent: false }, (now, before) => {
+      if (now.mtimeMs !== before.mtimeMs && now.mtimeMs > 0) {
+        this.refreshHome('asked for in the settings page');
+      }
+    });
     // The account too: unlinked or linked again in the settings page, the cloud follows at once.
-    this.watched = [configPath, this.paths.devices, this.paths.account];
+    this.watched = [configPath, this.paths.devices, this.paths.account, this.paths.homeRefresh];
     for (const file of this.watched) {
       fs.watchFile(file, { interval: 2000, persistent: false }, (now, before) => {
         if (now.mtimeMs !== before.mtimeMs && (file !== configPath || JSON.stringify(mine()) !== seen)) {

@@ -19,6 +19,8 @@ export function pluginPaths(homebridgeStoragePath) {
     names: path.join(root, 'names.json'),
     // Written every minute while this plugin's bridge runs, removed when it stops.
     running: path.join(root, 'running.json'),
+    // Written by the settings page when the owner asks Apple Home to read the devices again.
+    homeRefresh: path.join(root, 'home-refresh.json'),
   };
 }
 

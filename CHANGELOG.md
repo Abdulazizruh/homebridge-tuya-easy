@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.0.2
+
+A part switched off in the settings no longer lingers in the Home app as "No Response".
+
+- **Gone before Apple Home sees it.** Homebridge shows the accessories it kept to Apple Home before the plugin has built its devices. A part you switched off was shown for a moment and then taken away, and the Home app could miss the second change. Such a part is now taken out of the kept accessory before the bridge is shown. Only a part that is plainly switched off is removed; the device itself, its room, name and automations are untouched.
+- **Apple Home is told to read again.** Fifteen seconds after any part is removed (at start, or when settings are applied without a restart) the plugin makes Apple Home fetch the device list again. One line in the log says so, with the reason.
+- **A button: "Refresh the Home app".** Under "Support and troubleshooting" in the settings page. It does the same on request, without a restart and without anything being lost.
+- **Troubleshooting** in the README: what to try, in order, when a part still stays.
+
+**بالعربية**
+
+الجزء الذي تلغيه من الإعدادات يختفي من تطبيق المنزل بدل أن يبقى «لا توجد استجابة».
+
+- **يُحذف قبل أن يراه Apple Home.** Homebridge يعرض الأجهزة المحفوظة على Apple Home قبل أن تكمل الإضافة بناء أجهزتها. الجزء الملغى كان يظهر لحظة ثم يُحذف، وقد يفوت تطبيق المنزل التغيير الثاني. صار هذا الجزء يُحذف من الجهاز المحفوظ قبل عرض الجسر. يُحذف فقط الجزء الملغى بوضوح، ويبقى الجهاز نفسه وغرفته واسمه وأتمتته كما هي.
+- **إبلاغ Apple Home ليقرأ من جديد.** بعد 15 ثانية من حذف أي جزء (عند التشغيل، أو عند تطبيق الإعدادات دون إعادة تشغيل) تجعل الإضافة Apple Home يجلب قائمة الأجهزة من جديد. ويُكتب سطر واحد في السجل مع السبب.
+- **زر «حدّث تطبيق المنزل».** تحت «الدعم وحل المشكلات» في صفحة الإعدادات. يفعل الشيء نفسه عند الطلب، دون إعادة تشغيل ودون أن يضيع شيء.
+- **قسم «حل المشكلات»** في README: ما تجربه بالترتيب إذا بقي الجزء.
+
 ## 1.0.1
 
 - **Why a device stays "No Response" is said more exactly.** When a device does not connect, the log now tells the two causes apart. Still announcing itself: it is on the Wi-Fi but does not accept the connection, which is what happens when another plugin or app holds its few local connections, or the device needs to be switched off and on. Not heard for some minutes: this computer does not hear it at all, even if the router lists it as connected.

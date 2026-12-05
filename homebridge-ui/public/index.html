@@ -173,6 +173,14 @@
         <a class="btn btn-outline-secondary" id="te-diag-save" data-t="diagSave" style="display:none" download="tuya-easy-report.json"></a>
       </div>
       <textarea class="form-control mt-2" id="te-diag-text" rows="8" readonly dir="ltr" spellcheck="false" style="display:none;font-family:monospace;font-size:12px"></textarea>
+      <div class="te-sec mt-3">
+        <div class="te-sec-t" data-t="homeTitle"></div>
+        <div class="te-row">
+          <button class="btn btn-outline-secondary" id="te-home" data-t="homeBtn"></button>
+          <span class="te-muted" id="te-home-said"></span>
+        </div>
+        <div class="te-muted mt-2" data-t="homeNote"></div>
+      </div>
     </details>
   </div>
 
@@ -225,7 +233,9 @@
       manualKinds: 'Any other kind (air conditioner, fan, sensor…) is added from the account, which knows its data points.', add: 'Add',
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
-      diagTitle: 'A report for support', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
+      homeTitle: 'The Home app', homeBtn: 'Refresh the Home app', homeAsked: 'Asked. Close the Home app fully and open it again.', homeOff: 'This plugin\'s bridge is not running: start it, then press again.',
+      homeNote: 'A part you switched off here that stays "No Response" in the Home app is the app\'s own kept copy. This button makes the Home app read every device again, without a restart and without anything being lost.',
+      diagTitle: 'Support and troubleshooting', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
       diagMake: 'Make the report', diagCopy: 'Copy', diagSave: 'Save as a file', copied: 'Copied.',
       ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and sent through your account, like the Tuya app does. Not shown in Apple Home.', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
       set_relay_status: 'When power returns', set_light_mode: 'Indicator light', set_child_lock: 'Child lock', set_countdown_set: 'Timer',
@@ -274,7 +284,9 @@
       manualKinds: 'أي نوع آخر (مكيف، مروحة، حساس…) يُضاف من الحساب، فهو يعرف نقاط بياناته.', add: 'أضف',
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
-      diagTitle: 'تقرير للدعم', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
+      homeTitle: 'تطبيق المنزل', homeBtn: 'حدّث تطبيق المنزل', homeAsked: 'تم الطلب. أغلق تطبيق المنزل كليًا ثم افتحه.', homeOff: 'جسر هذه الإضافة متوقف: شغّله ثم اضغط من جديد.',
+      homeNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.',
+      diagTitle: 'الدعم وحل المشكلات', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
       diagMake: 'أنشئ التقرير', diagCopy: 'نسخ', diagSave: 'احفظه ملفًا', copied: 'تم النسخ.',
       ownSettings: 'إعدادات الجهاز نفسه', ownNote: 'تُحفظ في الجهاز نفسه وتُرسل عبر حسابك كما يفعل تطبيق Tuya، وليس مكانها تطبيق المنزل.', ownAsk: 'جارٍ سؤال الجهاز…', ownOff: 'الجهاز غير متصل في الحساب، فيتعذر تغيير إعداداته الآن.',
       set_relay_status: 'عند عودة الكهرباء', set_light_mode: 'ضوء المؤشر', set_child_lock: 'قفل الأطفال', set_countdown_set: 'المؤقت',
@@ -734,6 +746,17 @@
       save.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       save.style.display = '';
     } catch (err) { homebridge.toast.error(errorText(err)); }
+  };
+  $('te-home').onclick = async () => {
+    const button = $('te-home');
+    button.disabled = true;
+    button.classList.add('te-busy');
+    try {
+      const answer = await homebridge.request('/home-refresh');
+      $('te-home-said').textContent = t(answer.ok ? 'homeAsked' : 'homeOff');
+    } catch (err) { homebridge.toast.error(errorText(err)); }
+    button.disabled = false;
+    button.classList.remove('te-busy');
   };
   $('te-diag-copy').onclick = async () => {
     const box = $('te-diag-text');

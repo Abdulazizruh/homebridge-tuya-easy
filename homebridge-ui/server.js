@@ -79,6 +79,15 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/remember-names', (payload) => ({ ok: Boolean(rememberNames(this.paths.names, payload?.devices ?? [])) }));
     this.onRequest('/wipe', (payload) => this.wipe(payload));
     this.onRequest('/diagnose', () => this.diagnose());
+    // The bridge watches this file and asks Apple Home to read the devices again.
+    this.onRequest('/home-refresh', () => {
+      if (!bridgeRunning(this.paths)) {
+        return { ok: false, running: false };
+      }
+      ensureDir(this.paths.root);
+      writeJson(this.paths.homeRefresh, { at: Date.now() });
+      return { ok: true, running: true };
+    });
     this.onRequest('/device-settings', (payload) => this.deviceSettings(payload));
     this.onRequest('/device-setting', (payload) => this.deviceSetting(payload));
     this.ready();
