@@ -18,6 +18,7 @@
   .te-mat-t td:last-child, .te-mat-t th:last-child { white-space: nowrap; text-align: end; }
   .te-mat-yes { color: #1e7e34; font-weight: 600; } .te-mat-no { color: #8a6d00; font-weight: 600; }
   .te-dark .te-mat-h strong { color: #b79cf0; } .te-dark .te-mat-yes { color: #6fd08c; } .te-dark .te-mat-no { color: #e6c35c; }
+  .te-steps { padding-inline-start: 1.2rem; margin: 6px 0; } .te-steps li { margin: 3px 0; }
   .te-dev-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .te-via-matter, .te-via-both { background: rgba(13,110,253,.18); }
   .te-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; background: rgba(128,128,128,.18); white-space: nowrap; }
@@ -189,6 +190,9 @@
             <div class="te-muted mt-2" id="te-via-note"></div>
           </div>
           <div class="te-note te-info mt-2" data-t="matterPair"></div>
+          <details class="te-info mt-2"><summary data-t="moreAppsTitle"></summary><div>
+            <ol class="te-steps"><li data-t="moreApps1"></li><li data-t="moreApps2"></li><li data-t="moreApps3"></li></ol>
+            <div class="te-muted" data-t="moreAppsNote"></div></div></details>
         </div>
       </div>
     </details>
@@ -266,7 +270,7 @@
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
       matterTitle: 'Matter (optional)', matterNote: 'Shows your devices over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and others. HomeKit stays as it is until you choose otherwise.',
       matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
-      matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
+      moreAppsTitle: 'Link it to a second app (Google Home, Alexa, SmartThings)', moreApps1: 'The code Homebridge shows is used once, for the first app.', moreApps2: 'For the next app, take a new code from the first one. In Apple Home: Home Settings, Home Hubs & Bridges, this bridge, Turn On Pairing Mode.', moreApps3: 'Enter that code in the other app, where it adds a Matter device.', moreAppsNote: 'One state everywhere: switched from one app, it changes in the others. Each app needs its own Matter hub at home, and puts new devices in a room of its own choosing.', matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
       viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', 
       groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'On: one accessory, as in HomeKit. Off: each part is its own accessory, with its own room.', groupShape: 'While its parts are in one accessory, ticking or unticking a part above adds the device again over Matter: its room, scenes and automations there are set once more.', groupMore: 'Changing this adds the device again over Matter, so its room is set once more. In one accessory, the other app can still show the parts as separate tiles, and it names them all after the device until you name them there. HomeKit is not affected.',
       via_homekit: 'HomeKit', link_homekit: 'HomeKit', link_both: 'HomeKit + Matter', link_matter: 'Matter', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
@@ -327,7 +331,7 @@
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
       matterTitle: 'Matter (اختياري)', matterNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. HomeKit يبقى كما هو حتى تختار غير ذلك.',
       matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
-      matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
+      moreAppsTitle: 'ربطه بتطبيق ثانٍ (Google Home أو Alexa أو SmartThings)', moreApps1: 'الرمز الذي يعرضه Homebridge يُستخدم مرة واحدة، للتطبيق الأول.', moreApps2: 'للتطبيق التالي خذ رمزًا جديدًا من التطبيق الأول. في تطبيق المنزل: إعدادات المنزل، ثم \u2068Home\u00A0Hubs\u00A0&\u00A0Bridges\u2069، ثم هذا الجسر، ثم \u2068Turn\u00A0On\u00A0Pairing\u00A0Mode\u2069.', moreApps3: 'أدخل ذلك الرمز في التطبيق الآخر، من حيث يضيف جهاز Matter.', moreAppsNote: 'الحالة واحدة في كل مكان: إذا تغيّرت من تطبيق تغيّرت في البقية. كل تطبيق يحتاج مركز Matter خاصًا به في البيت، ويضع الأجهزة الجديدة في غرفة يختارها هو.', matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
       viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل الكل', 
       groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'مفعّل: ملحق واحد كما في HomeKit. ملغى: كل جزء ملحق مستقل له غرفته.', groupShape: 'ما دامت أجزاؤه في ملحق واحد، فتفعيل جزء أو إلغاؤه في الأعلى يضيف الجهاز من جديد عبر Matter: تُضبط غرفته ومشاهده وأتمتته هناك مرة أخرى.', groupMore: 'تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. في الملحق الواحد يستطيع التطبيق الآخر عرض الأجزاء بطاقات منفصلة، ويسمّيها كلها باسم الجهاز حتى تسمّيها أنت هناك. ويبقى HomeKit دون تأثر.',
       via_homekit: 'HomeKit', link_homekit: 'HomeKit', link_both: 'HomeKit + Matter', link_matter: 'Matter', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',

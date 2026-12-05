@@ -125,6 +125,7 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 1. In Homebridge: **Plugins**, this plugin, **Settings**, **Child Bridge Settings**, tick **Enable Matter**, save and restart the bridge.
 2. In this plugin's settings page, under **Matter (optional)**, choose how all devices are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any single device can have its own choice under **Shown through** in its Options.
 3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**.
+4. **A second app** (Google Home, Alexa, SmartThings): Homebridge's code is used once, for the first app. For the next one take a new code from the first: in Apple Home, **Home Settings**, **Home Hubs & Bridges**, this bridge, **Turn On Pairing Mode**, and enter that code in the other app where it adds a Matter device. The state is one everywhere; each app needs its own Matter hub at home.
 
 <p align="center"><img src="assets/screenshots/matter-enable.png" width="300" alt="Enable Matter switched on in the child bridge settings, with the Matter pairing code below it"> <img src="assets/screenshots/matter-choice.png" width="300" alt="The Matter section of the settings page: HomeKit, HomeKit and Matter, or Matter alone"></p>
 

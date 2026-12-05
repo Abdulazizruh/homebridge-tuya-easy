@@ -131,6 +131,7 @@ Homebridge 2 يشغّل خادم Matter بجانب HomeKit لكل جسر. إذا
 1. في Homebridge: **Plugins**، ثم هذه الإضافة، ثم **Settings**، ثم **Child Bridge Settings**، فعّل **Enable Matter** واحفظ وأعد تشغيل الجسر.
 2. في صفحة إعدادات الإضافة، تحت **Matter (اختياري)**، اختر طريقة عرض كل الأجهزة: **HomeKit** (كما هو دائمًا)، أو **HomeKit و Matter**، أو **Matter فقط**. ولكل جهاز اختياره الخاص تحت **طريقة الربط** في خياراته.
 3. اربط جسر Matter من التطبيق الآخر برمز الربط الذي يعرضه Homebridge تحت **Bridge Settings** لهذه الإضافة.
+4. **تطبيق ثانٍ** (Google Home أو Alexa أو SmartThings): رمز Homebridge يُستخدم مرة واحدة، للتطبيق الأول. للتطبيق التالي خذ رمزًا جديدًا من الأول: في تطبيق المنزل، **إعدادات المنزل**، ثم **Home Hubs & Bridges**، ثم هذا الجسر، ثم **Turn On Pairing Mode**، وأدخل ذلك الرمز في التطبيق الآخر من حيث يضيف جهاز Matter. الحالة واحدة في كل مكان، وكل تطبيق يحتاج مركز Matter خاصًا به في البيت.
 
 <p align="center"><img src="assets/screenshots/matter-enable.png" width="300" alt="خيار Enable Matter مفعّل في إعدادات الجسر، وتحته رمز ربط Matter"> <img src="assets/screenshots/matter-choice.png" width="300" alt="قسم Matter في صفحة الإعدادات: HomeKit، أو HomeKit و Matter، أو Matter فقط"></p>
 

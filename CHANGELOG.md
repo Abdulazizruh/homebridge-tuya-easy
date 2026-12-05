@@ -9,6 +9,7 @@ Closer keeping of the Matter side, after an outside review.
 - **A value that did not go is sent again.** A state was marked as sent before the Matter server had taken it; when the server refused it once, it was not tried again until the value changed. It is now marked only once taken, and tried again a few times.
 - **The last energy total is not left behind.** Energy totals are sent at most once a minute; one that arrived inside the minute waited for the next change, which may not come when the device stops drawing power. It is now sent when the minute ends.
 - **Said before you save:** for a device whose parts are in one Matter accessory, the settings say that ticking or unticking a part adds the device again over Matter.
+- **Linking a second app:** the Matter section of the settings and the README say how to add the same bridge to Google Home, Alexa or SmartThings after the first app.
 - On the project's own checks, the Matter tests can no longer be skipped: no Matter server there is a failure.
 
 **بالعربية**
@@ -18,6 +19,7 @@ Closer keeping of the Matter side, after an outside review.
 - **القيمة التي لم تُقبل تُرسل من جديد.** كانت الحالة تُسجَّل «مرسلة» قبل أن يقبلها خادم Matter، فإن رفضها مرة لم تُعَد المحاولة حتى تتغير القيمة. صارت تُسجَّل بعد قبولها فقط، وتُعاد المحاولة مرات معدودة.
 - **آخر قراءة للاستهلاك تصل دائمًا.** الاستهلاك يُرسل مرة في الدقيقة على الأكثر، والقراءة التي تصل داخل الدقيقة كانت تنتظر تغييرًا تاليًا قد يتأخر إذا توقف الجهاز عن السحب. صارت تُرسل عند نهاية الدقيقة.
 - **يُذكر قبل الحفظ:** للجهاز الذي أجزاؤه في ملحق Matter واحد، تذكر الإعدادات أن تفعيل جزء أو إلغاءه يضيف الجهاز من جديد عبر Matter.
+- **ربط تطبيق ثانٍ:** قسم Matter في الإعدادات و README يشرحان إضافة الجسر نفسه إلى Google Home أو Alexa أو SmartThings بعد التطبيق الأول.
 - في فحوصات المشروع نفسها لم يعد ممكنًا تجاوز اختبارات Matter: تعذّر تشغيل خادم Matter هناك يُعدّ فشلًا.
 
 ## 1.2.5
