@@ -5,6 +5,7 @@ import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
 import { DeviceLink } from './deviceLink.js';
 import { DeviceAccessory, chosenParts } from './homekit/deviceAccessory.js';
+import { MatterSide } from './matter/side.js';
 import { rememberNames } from './names.js';
 import { shortId } from './redact.js';
 import { LanScanner } from './scan.js';
@@ -61,6 +62,17 @@ export class TuyaEasyPlatform {
     this.addresses = {};
     this.watched = [];
     this.trimmed = 0; // parts taken out of kept accessories before the bridge was shown
+    // Devices shown over Matter only: built like the others, but not handed to HomeKit.
+    this.detached = new Map();
+    // The Matter side exists only where Matter is switched on for this bridge in Homebridge.
+    this.matterSide = null;
+    try {
+      if (api.matter && (typeof api.isMatterEnabled !== 'function' || api.isMatterEnabled())) {
+        this.matterSide = new MatterSide({ api, log, plugin: PLUGIN_NAME, platform: PLATFORM_NAME });
+      }
+    } catch (err) {
+      this.log.warn(`Matter could not be prepared: ${err.message} HomeKit is not affected.`);
+    }
     this.homeTimer = null;
     this.homeAskedAt = 0;
 
@@ -70,6 +82,23 @@ export class TuyaEasyPlatform {
     api.on('shutdown', () => {
       this.stop();
     });
+  }
+
+  /** Called by Homebridge for every Matter accessory it kept from the last run. */
+  configureMatterAccessory(accessory) {
+    this.matterSide?.configure(accessory);
+  }
+
+  /**
+   * How a device is shown: 'homekit' (as always), 'both', or 'matter' alone. The device's own
+   * choice comes first, then the one for all devices. Without Matter on this bridge it is HomeKit.
+   */
+  #via(entry) {
+    if (!this.matterSide) {
+      return 'homekit';
+    }
+    const pick = (v) => (v === 'both' || v === 'matter' || v === 'homekit' ? v : null);
+    return pick(entry.via) ?? pick(this.config.via) ?? 'homekit';
   }
 
   /** Called by Homebridge for every accessory it kept from the last run. */
@@ -259,7 +288,7 @@ export class TuyaEasyPlatform {
       }
       // What the device was when it was brought, without the values it had at that moment.
       const { status, ...lasting } = record;
-      plans.set(entry.id, { entry, record, name, described, reachable, mark: JSON.stringify([entry, lasting]) });
+      plans.set(entry.id, { entry, record, name, described, reachable, mark: JSON.stringify([entry, lasting, this.#via(entry)]) });
     }
     return { mode, account, plans, accountMark: mode === 'local' ? null : this.#accountMark(account) };
   }
@@ -314,6 +343,7 @@ export class TuyaEasyPlatform {
       gap += START_GAP_MS;
     }
     this.#prune();
+    this.#sweepMatter();
     const how = mode === 'local' ? 'on the home network; control is local' : mode === 'hybrid' ? 'on the home network first, the cloud as a fallback' : 'through the cloud';
     this.log.info(`${this.devices.size} device${this.devices.size === 1 ? '' : 's'} ${how}.`);
   }
@@ -322,10 +352,24 @@ export class TuyaEasyPlatform {
   #open({ entry, record, name, described, reachable, mark }, gap = 0) {
     const mode = this.mode;
     const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
-    let accessory = this.cached.get(uuid);
-    const fresh = !accessory;
-    if (fresh) {
+    const via = this.#via(entry);
+    let accessory = this.cached.get(uuid) ?? this.detached.get(uuid);
+    // "fresh" is: HomeKit does not have it yet.
+    let fresh = !this.cached.has(uuid);
+    if (!accessory) {
       accessory = new this.api.platformAccessory(name, uuid, this.#category(described.kind));
+    }
+    if (via === 'matter') {
+      // Shown over Matter alone: taken from HomeKit if it was there, and kept aside.
+      if (!fresh) {
+        this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        this.cached.delete(uuid);
+        this.#homeLater('a device was moved to Matter in the settings');
+      }
+      this.detached.set(uuid, accessory);
+      fresh = false;
+    } else {
+      this.detached.delete(uuid);
       this.cached.set(uuid, accessory);
     }
     const last = this.addresses[entry.id] ?? {};
@@ -373,11 +417,16 @@ export class TuyaEasyPlatform {
       this.log.info(`[${name}] now reached ${via === 'cloud' ? 'through the cloud' : 'on the home network'}.`);
       this.#beat();
     });
-    if (fresh) {
+    if (via === 'matter') {
+      // nothing for HomeKit
+    } else if (fresh) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
     } else {
       this.api.updatePlatformAccessories([accessory]);
     }
+    // The same parts, names and options over Matter, when the device is to be shown there.
+    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online })
+      .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
     if (born.length) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, born);
     }
@@ -463,12 +512,26 @@ export class TuyaEasyPlatform {
     clearTimeout(device.timer);
     this.timers.delete(device.timer);
     device.handler.stop();
+    this.matterSide?.release(id);
     device.link.removeAllListeners();
     device.link.stop();
     this.devices.delete(id);
   }
 
   /** Accessories of devices that are no longer in the settings leave Apple Home. */
+  /** Matter accessories of devices no longer shown there are removed, once the opens have settled. */
+  #sweepMatter() {
+    if (!this.matterSide) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      this.matterSide.sweep().catch(() => {});
+    }, this.overrides.matterSweepMs ?? 3000);
+    timer.unref?.();
+    this.timers.add(timer);
+  }
+
   #prune() {
     const kept = new Set([...this.devices.values()].flatMap((d) => [d.accessory.UUID, ...(d.satellites ?? []).map((a) => a.UUID)]));
     const stale = [...this.cached.values()].filter((a) => !kept.has(a.UUID));
@@ -523,6 +586,7 @@ export class TuyaEasyPlatform {
       }
     }
     this.#prune();
+    this.#sweepMatter();
     if (changed) {
       this.log.info(`The settings changed: ${changed} device${changed === 1 ? '' : 's'} updated without a restart.`);
     }
@@ -606,7 +670,8 @@ export class TuyaEasyPlatform {
       const cloud = all.filter(([, d]) => d.link.online && d.link.via === 'cloud').map(([id]) => id);
       const problems = Object.fromEntries(all.filter(([, d]) => !d.link.online && d.link.problem).map(([id, d]) => [id, d.link.problem]));
       // "live" tells the settings page that this bridge applies changed settings by itself.
-      writeJson(this.paths.running, { at: Date.now(), live: true, online, cloud, problems });
+      // "matter" tells it whether Matter is switched on for this bridge in Homebridge.
+      writeJson(this.paths.running, { at: Date.now(), live: true, matter: Boolean(this.matterSide), online, cloud, problems });
     } catch { /* best effort */ }
   }
 
@@ -622,6 +687,7 @@ export class TuyaEasyPlatform {
     for (const id of [...this.devices.keys()]) {
       this.#close(id);
     }
+    this.matterSide?.stop();
     this.scanner?.stop();
     this.hub?.stop();
     try {

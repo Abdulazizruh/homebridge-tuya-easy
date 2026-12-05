@@ -1,0 +1,499 @@
+// The Matter side of the bridge: a mirror of what the HomeKit side already holds.
+//
+// Every device is built once, as HomeKit services with their conversions (levels, colours,
+// temperatures, positions). This module shows the same services over Matter: it reads their
+// values, follows their changes, and passes a Matter command to the same setter HomeKit uses.
+// So there is one rule for each conversion, and the HomeKit side does not know this exists.
+
+import { UUID_NAMESPACE } from '../settings.js';
+
+/** Eve's power characteristics, by their identifiers (see homekit/eve.js). */
+const EVE = {
+  power: 'E863F10D-079E-48FF-8F27-9C2605A29F52',
+  voltage: 'E863F10A-079E-48FF-8F27-9C2605A29F52',
+  current: 'E863F126-079E-48FF-8F27-9C2605A29F52',
+  energy: 'E863F10C-079E-48FF-8F27-9C2605A29F52',
+};
+/** Matter asks that an energy total is not sent more often than about once a minute. */
+const ENERGY_EVERY_MS = 60_000;
+/** A registration that fails (the Matter server still starting) is tried again this often. */
+const RETRY_MS = 5_000;
+const RETRIES = 6;
+
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+/** Brightness in percent <-> a Matter level (1 to 254). */
+const toLevel = (percent) => clamp(Math.round((num(percent) / 100) * 254), 1, 254);
+const fromLevel = (level) => clamp(Math.round((num(level) / 254) * 100), 1, 100);
+
+/**
+ * How each HomeKit service is shown over Matter. `kind` picks the device type, `state` gives
+ * the clusters from the service's present values, `handlers` take the commands, and `follow`
+ * names the characteristics whose changes are passed on.
+ * A service with no entry here stays in HomeKit only.
+ */
+function mappers(hap, matter) {
+  const { Service: S, Characteristic: C } = hap;
+  const T = matter.deviceTypes;
+  const val = (service, type, fallback) => (service.testCharacteristic(type) ? service.getCharacteristic(type).value ?? fallback : fallback);
+  const has = (service, type) => service.testCharacteristic(type);
+  const props = (service, type) => service.getCharacteristic(type).props;
+  const onOff = (put, type = C.On, on = true, off = false) => ({
+    on: () => put(type, on),
+    off: () => put(type, off),
+  });
+
+  // Power readings, where the plug has them (the same values the Eve app is given in HomeKit).
+  // Declaring them is what makes Homebridge add Matter's electrical sensor to the plug.
+  const reading = (s, id) => s.characteristics.find((c) => c.UUID === id) ?? null;
+  const thousandths = (c) => (c && Number.isFinite(Number(c.value)) ? Math.round(Number(c.value) * 1000) : null);
+  const plug = {
+    kind: () => T.OnOffOutlet,
+    follow: (s) => [s.getCharacteristic(C.On), ...Object.values(EVE).map((id) => reading(s, id)).filter(Boolean)],
+    state: (s) => {
+      const out = { onOff: { onOff: Boolean(val(s, C.On, false)) } };
+      const [power, voltage, current, energy] = [EVE.power, EVE.voltage, EVE.current, EVE.energy].map((id) => reading(s, id));
+      if (power || voltage || current) {
+        out.electricalPowerMeasurement = {
+          ...(power ? { activePower: thousandths(power) } : {}), // W -> mW
+          ...(voltage ? { voltage: thousandths(voltage) } : {}), // V -> mV
+          ...(current ? { activeCurrent: thousandths(current) } : {}), // A -> mA
+        };
+      }
+      if (energy) {
+        out.electricalEnergyMeasurement = { cumulativeEnergyImported: { energy: Math.round(num(energy.value) * 1_000_000) } }; // kWh -> mWh
+      }
+      return out;
+    },
+    handlers: (s, put) => ({ onOff: onOff(put) }),
+  };
+
+  const light = {
+    kind: (s) => (has(s, C.Hue) ? T.ExtendedColorLight : has(s, C.ColorTemperature) ? T.ColorTemperatureLight : has(s, C.Brightness) ? T.DimmableLight : T.OnOffLight),
+    follow: [C.On, C.Brightness, C.ColorTemperature, C.Hue, C.Saturation],
+    state: (s) => {
+      const out = { onOff: { onOff: Boolean(val(s, C.On, false)) } };
+      if (has(s, C.Brightness)) {
+        out.levelControl = { currentLevel: toLevel(val(s, C.Brightness, 100)), minLevel: 1, maxLevel: 254 };
+      }
+      if (has(s, C.ColorTemperature) || has(s, C.Hue)) {
+        const warm = has(s, C.ColorTemperature) ? props(s, C.ColorTemperature) : { minValue: 153, maxValue: 500 };
+        const mireds = clamp(Math.round(num(val(s, C.ColorTemperature, warm.minValue), warm.minValue)), warm.minValue, warm.maxValue);
+        out.colorControl = {
+          colorTemperatureMireds: mireds,
+          colorTempPhysicalMinMireds: warm.minValue,
+          colorTempPhysicalMaxMireds: warm.maxValue,
+          coupleColorTempToLevelMinMireds: warm.minValue,
+          startUpColorTemperatureMireds: null,
+        };
+        // Which of the two the light is showing now: a colour (0) or a white by its warmth (2).
+        const coloured = has(s, C.Hue) && (!has(s, C.ColorTemperature) || num(val(s, C.Saturation, 0)) > 0);
+        out.colorControl.colorMode = coloured ? 0 : 2;
+        out.colorControl.enhancedColorMode = coloured ? 0 : 2;
+        if (has(s, C.Hue)) {
+          Object.assign(out.colorControl, {
+            currentHue: clamp(Math.round((num(val(s, C.Hue, 0)) / 360) * 254), 0, 254),
+            currentSaturation: clamp(Math.round((num(val(s, C.Saturation, 0)) / 100) * 254), 0, 254),
+          });
+        }
+      }
+      return out;
+    },
+    handlers: (s, put) => {
+      const out = { onOff: onOff(put) };
+      if (has(s, C.Brightness)) {
+        const level = async ({ level: wanted }, alsoOn) => {
+          await put(C.Brightness, fromLevel(wanted));
+          if (alsoOn && !val(s, C.On, false)) {
+            await put(C.On, true);
+          }
+        };
+        out.levelControl = { moveToLevel: (a) => level(a ?? {}, false), moveToLevelWithOnOff: (a) => level(a ?? {}, true) };
+      }
+      if (has(s, C.ColorTemperature) || has(s, C.Hue)) {
+        out.colorControl = {};
+        if (has(s, C.ColorTemperature)) {
+          const { minValue, maxValue } = props(s, C.ColorTemperature);
+          out.colorControl.moveToColorTemperatureLogic = ({ colorTemperatureMireds }) => put(C.ColorTemperature, clamp(Math.round(num(colorTemperatureMireds, minValue)), minValue, maxValue));
+        }
+        if (has(s, C.Hue)) {
+          const hue = (h) => put(C.Hue, clamp(Math.round((num(h) / 254) * 360), 0, 360));
+          const sat = (v) => put(C.Saturation, clamp(Math.round((num(v) / 254) * 100), 0, 100));
+          out.colorControl.moveToHueAndSaturationLogic = async ({ hue: h, saturation }) => { await hue(h); await sat(saturation); };
+          out.colorControl.moveToHueLogic = ({ targetHue }) => hue(targetHue);
+          out.colorControl.moveToSaturationLogic = ({ targetSaturation }) => sat(targetSaturation);
+        }
+      }
+      return out;
+    },
+  };
+
+  // HomeKit counts a covering by how open it is; Matter by how closed, in hundredths.
+  const closed = (open) => clamp(Math.round((100 - num(open)) * 100), 0, 10000);
+  const cover = {
+    kind: () => T.WindowCovering,
+    follow: [C.CurrentPosition, C.TargetPosition],
+    state: (s) => ({
+      windowCovering: {
+        currentPositionLiftPercent100ths: closed(val(s, C.CurrentPosition, 0)),
+        targetPositionLiftPercent100ths: closed(val(s, C.TargetPosition, val(s, C.CurrentPosition, 0))),
+      },
+    }),
+    handlers: (s, put) => ({
+      windowCovering: {
+        upOrOpen: () => put(C.TargetPosition, 100),
+        downOrClose: () => put(C.TargetPosition, 0),
+        goToLiftPercentage: ({ liftPercent100thsValue }) => put(C.TargetPosition, clamp(Math.round(100 - num(liftPercent100thsValue) / 100), 0, 100)),
+        ...(has(s, C.HoldPosition) ? { stopMotion: () => put(C.HoldPosition, true) } : {}),
+      },
+    }),
+  };
+
+  // A heater/cooler as a Matter thermostat. Auto is left out: Matter asks for a gap between the
+  // heating and cooling points that these devices, with one set temperature, do not have.
+  const climate = (() => {
+    const HK = C.TargetHeaterCoolerState;
+    const ways = (s) => {
+      const valid = has(s, HK) ? props(s, HK).validValues ?? [HK.AUTO, HK.HEAT, HK.COOL] : [HK.COOL];
+      const heat = valid.includes(HK.HEAT) && has(s, C.HeatingThresholdTemperature);
+      const cool = (valid.includes(HK.COOL) || valid.includes(HK.AUTO)) && has(s, C.CoolingThresholdTemperature);
+      return { heat, cool: cool || !heat };
+    };
+    const hundredths = (n) => Math.round(num(n) * 100);
+    return {
+      kind: (s) => {
+        const { heat, cool } = ways(s);
+        const features = [heat && 'Heating', cool && has(s, C.CoolingThresholdTemperature) && 'Cooling'].filter(Boolean);
+        const server = matter.deviceRequirements?.Thermostat?.ThermostatServer;
+        return features.length && server ? T.Thermostat.with(server.with(...features)) : T.Thermostat;
+      },
+      follow: [C.Active, HK, C.CurrentTemperature, C.CoolingThresholdTemperature, C.HeatingThresholdTemperature],
+      state: (s) => {
+        const { heat, cool } = ways(s);
+        const target = val(s, HK, HK.COOL);
+        const mode = !val(s, C.Active, 0) ? 0 : target === HK.HEAT && heat ? 4 : cool ? 3 : 4;
+        const out = { systemMode: mode, controlSequenceOfOperation: heat && cool ? 4 : heat ? 2 : 0, externalMeasuredIndoorTemperature: hundredths(val(s, C.CurrentTemperature, 20)) };
+        if (cool && has(s, C.CoolingThresholdTemperature)) {
+          const p = props(s, C.CoolingThresholdTemperature);
+          Object.assign(out, { occupiedCoolingSetpoint: hundredths(clamp(num(val(s, C.CoolingThresholdTemperature, p.minValue)), p.minValue, p.maxValue)), minCoolSetpointLimit: hundredths(p.minValue), maxCoolSetpointLimit: hundredths(p.maxValue) });
+        }
+        if (heat) {
+          const p = props(s, C.HeatingThresholdTemperature);
+          Object.assign(out, { occupiedHeatingSetpoint: hundredths(clamp(num(val(s, C.HeatingThresholdTemperature, p.minValue)), p.minValue, p.maxValue)), minHeatSetpointLimit: hundredths(p.minValue), maxHeatSetpointLimit: hundredths(p.maxValue) });
+        }
+        return { thermostat: out };
+      },
+      handlers: (s, put) => ({
+        thermostat: {
+          systemModeChange: async ({ systemMode }) => {
+            if (systemMode === 0) {
+              await put(C.Active, 0);
+              return;
+            }
+            const wanted = systemMode === 4 ? HK.HEAT : systemMode === 3 ? HK.COOL : null;
+            if (wanted === null || !(props(s, HK).validValues ?? [wanted]).includes(wanted)) {
+              throw new Error('This device does not have that mode.');
+            }
+            await put(HK, wanted);
+            if (!val(s, C.Active, 0)) {
+              await put(C.Active, 1);
+            }
+          },
+          ...(has(s, C.CoolingThresholdTemperature) ? { occupiedCoolingSetpointChange: ({ occupiedCoolingSetpoint }) => put(C.CoolingThresholdTemperature, num(occupiedCoolingSetpoint) / 100) } : {}),
+          ...(has(s, C.HeatingThresholdTemperature) ? { occupiedHeatingSetpointChange: ({ occupiedHeatingSetpoint }) => put(C.HeatingThresholdTemperature, num(occupiedHeatingSetpoint) / 100) } : {}),
+        },
+      }),
+    };
+  })();
+
+  const fan = {
+    kind: () => T.Fan,
+    follow: [C.Active, C.RotationSpeed],
+    state: (s) => {
+      const on = Boolean(val(s, C.Active, 0));
+      const percent = on ? clamp(Math.round(num(val(s, C.RotationSpeed, 100), 100)), 1, 100) : 0;
+      return { fanControl: { fanMode: !on ? 0 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3, fanModeSequence: 0, percentSetting: percent, percentCurrent: percent } };
+    },
+    handlers: (s, put) => {
+      const speed = async (percent) => {
+        if (!percent) {
+          await put(C.Active, 0);
+          return;
+        }
+        if (has(s, C.RotationSpeed)) {
+          await put(C.RotationSpeed, clamp(Math.round(percent), 1, 100));
+        }
+        if (!val(s, C.Active, 0)) {
+          await put(C.Active, 1);
+        }
+      };
+      return {
+        fanControl: {
+          percentSettingChange: ({ percentSetting }) => (percentSetting === null ? undefined : speed(num(percentSetting))),
+          fanModeChange: ({ fanMode }) => speed({ 0: 0, 1: 33, 2: 66, 3: 100, 4: 100 }[fanMode] ?? 100),
+        },
+      };
+    },
+  };
+
+  const valve = {
+    kind: () => T.WaterValve,
+    follow: [C.Active, C.InUse],
+    state: (s) => {
+      const open = Boolean(val(s, C.Active, 0));
+      return { valveConfigurationAndControl: { currentState: open ? 1 : 0, targetState: open ? 1 : 0 } };
+    },
+    handlers: (s, put) => ({ valveConfigurationAndControl: { open: () => put(C.Active, 1), close: () => put(C.Active, 0) } }),
+  };
+
+  const sensor = (kind, follow, state) => ({ kind: () => kind, follow, state, handlers: () => ({}) });
+  return new Map([
+    [S.Outlet.UUID, plug],
+    [S.Switch.UUID, plug],
+    [S.Lightbulb.UUID, light],
+    [S.WindowCovering.UUID, cover],
+    [S.HeaterCooler.UUID, climate],
+    [S.Fanv2.UUID, fan],
+    [S.Valve.UUID, valve],
+    // Matter's contact is true when closed; HomeKit's 0 is "contact detected", also closed.
+    [S.ContactSensor.UUID, sensor(T.ContactSensor, [C.ContactSensorState], (s) => ({ booleanState: { stateValue: num(val(s, C.ContactSensorState, 0)) === 0 } }))],
+    [S.LeakSensor.UUID, sensor(T.LeakSensor, [C.LeakDetected], (s) => ({ booleanState: { stateValue: num(val(s, C.LeakDetected, 0)) === 1 } }))],
+    [S.MotionSensor.UUID, sensor(T.MotionSensor, [C.MotionDetected], (s) => ({ occupancySensing: { occupancy: { occupied: Boolean(val(s, C.MotionDetected, false)) } } }))],
+    [S.OccupancySensor.UUID, sensor(T.MotionSensor, [C.OccupancyDetected], (s) => ({ occupancySensing: { occupancy: { occupied: num(val(s, C.OccupancyDetected, 0)) === 1 } } }))],
+    [S.TemperatureSensor.UUID, sensor(T.TemperatureSensor, [C.CurrentTemperature], (s) => ({ temperatureMeasurement: { measuredValue: Math.round(num(val(s, C.CurrentTemperature, 0)) * 100) } }))],
+    [S.HumiditySensor.UUID, sensor(T.HumiditySensor, [C.CurrentRelativeHumidity], (s) => ({ relativeHumidityMeasurement: { measuredValue: clamp(Math.round(num(val(s, C.CurrentRelativeHumidity, 0)) * 100), 0, 10000) } }))],
+  ]);
+}
+
+/** A HomeKit service that only exists to show something HomeKit has no type for (time left). */
+const homeKitOnly = (service) => /^(timer|autooff)/.test(service.subtype ?? '');
+
+export class MatterSide {
+  /**
+   * @param {object} options
+   * @param {import('homebridge').API} options.api
+   * @param {import('homebridge').Logging} options.log
+   * @param {string} options.plugin plugin identifier
+   * @param {string} options.platform platform name
+   */
+  constructor({ api, log, plugin, platform }) {
+    this.api = api;
+    this.matter = api.matter;
+    this.log = log;
+    this.plugin = plugin;
+    this.platform = platform;
+    this.maps = mappers(api.hap, api.matter);
+    /** uuid -> what is registered in this run: { type, target } (target is swapped on a reopen). */
+    this.live = new Map();
+    /** uuid -> accessory kept by Homebridge from an earlier run. */
+    this.kept = new Map();
+    /** device id -> the uuids shown for it, with what undoes their listeners. */
+    this.shown = new Map();
+    this.tries = new Map();
+    this.timers = new Set();
+    this.stopped = false;
+  }
+
+  /** Homebridge hands back what it kept; it is registered again (handlers are not kept) or swept. */
+  configure(accessory) {
+    this.kept.set(accessory.UUID, accessory);
+  }
+
+  uuid(deviceId, key) {
+    return this.api.hap.uuid.generate(`${UUID_NAMESPACE}${deviceId}:matter:${key}`);
+  }
+
+  /**
+   * Shows a device over Matter, one Matter accessory for each of its parts.
+   * @param {string} deviceId
+   * @param {{ name: string, accessory: import('homebridge').PlatformAccessory, record: object, online: () => boolean } | null} what
+   *   null takes the device off Matter
+   */
+  async show(deviceId, what) {
+    this.release(deviceId);
+    if (this.stopped || !what) {
+      return;
+    }
+    const { Characteristic: C, Service: S, CharacteristicEventTypes: E } = this.api.hap;
+    const undo = [];
+    const uuids = [];
+    const fresh = [];
+    for (const service of what.accessory.services) {
+      const map = this.maps.get(service.UUID);
+      if (!map || !service.subtype || homeKitOnly(service)) {
+        continue;
+      }
+      const uuid = this.uuid(deviceId, service.subtype);
+      const type = map.kind(service);
+      const put = async (characteristic, value) => {
+        if (!what.online()) {
+          throw new Error(`${what.name} is not reachable.`);
+        }
+        const c = service.getCharacteristic(characteristic);
+        try {
+          // The same setter HomeKit uses, so a refusal is known here.
+          await (c.handleSetRequest ? c.handleSetRequest(value) : c.setValue(value));
+        } catch {
+          throw new Error(`${what.name} did not take the command.`);
+        }
+      };
+      const target = { handlers: map.handlers(service, put), state: () => map.state(service) };
+      const named = service.testCharacteristic(C.ConfiguredName) ? service.getCharacteristic(C.ConfiguredName).value : service.testCharacteristic(C.Name) ? service.getCharacteristic(C.Name).value : null;
+      const info = what.accessory.getService(S.AccessoryInformation);
+      const before = this.live.get(uuid);
+      if (before && before.type !== type) {
+        await this.#unregister([uuid]); // another kind now: a new endpoint
+      }
+      if (this.live.has(uuid)) {
+        this.live.get(uuid).target = target;
+      } else {
+        this.live.set(uuid, { type, target });
+        fresh.push({
+          UUID: uuid,
+          displayName: String(named || what.name).slice(0, 32),
+          deviceType: type,
+          serialNumber: String(`${deviceId}-${service.subtype}`).slice(0, 32),
+          manufacturer: String(info?.getCharacteristic(C.Manufacturer).value || 'Tuya').slice(0, 32),
+          model: String(info?.getCharacteristic(C.Model).value || 'Tuya device').slice(0, 32),
+          context: { device: deviceId, part: service.subtype },
+          clusters: target.state(),
+          handlers: this.#handlers(uuid, target.handlers),
+        });
+      }
+      uuids.push(uuid);
+      // What the device reports reaches the HomeKit values first; their changes are passed on.
+      let queued = false;
+      const tell = () => {
+        if (queued) {
+          return;
+        }
+        queued = true;
+        queueMicrotask(() => {
+          queued = false;
+          this.#push(uuid).catch(() => {});
+        });
+      };
+      const followed = typeof map.follow === 'function'
+        ? map.follow(service)
+        : map.follow.filter((type) => service.testCharacteristic(type)).map((type) => service.getCharacteristic(type));
+      for (const c of followed) {
+        c.on(E.CHANGE, tell);
+        undo.push(() => c.removeListener(E.CHANGE, tell));
+      }
+    }
+    this.shown.set(deviceId, { uuids, undo });
+    if (fresh.length) {
+      try {
+        await this.matter.registerPlatformAccessories(this.plugin, this.platform, fresh);
+        fresh.forEach((a) => this.kept.delete(a.UUID));
+      } catch (err) {
+        fresh.forEach((a) => this.live.delete(a.UUID));
+        // The bridge's Matter server may still be starting: tried again a few times, quietly.
+        const tries = (this.tries.get(deviceId) ?? 0) + 1;
+        if (tries <= RETRIES && !this.stopped) {
+          this.tries.set(deviceId, tries);
+          const timer = setTimeout(() => {
+            this.timers.delete(timer);
+            if (this.shown.has(deviceId)) {
+              this.show(deviceId, what).catch(() => {});
+            }
+          }, RETRY_MS);
+          timer.unref?.();
+          this.timers.add(timer);
+          return;
+        }
+        this.log.warn(`[${what.name}] could not be shown over Matter: ${err.message} HomeKit is not affected.`);
+        return;
+      }
+      this.tries.delete(deviceId);
+    }
+    // Kept from an earlier run or shown a moment ago: brought to the present values.
+    await Promise.all(uuids.map((uuid) => this.#push(uuid, true).catch(() => {})));
+  }
+
+  /** One set of handlers for the life of the endpoint; they call whatever is behind it now. */
+  #handlers(uuid, shape) {
+    const out = {};
+    for (const [cluster, commands] of Object.entries(shape)) {
+      out[cluster] = {};
+      for (const name of Object.keys(commands)) {
+        out[cluster][name] = async (args) => {
+          const now = this.live.get(uuid)?.target?.handlers?.[cluster]?.[name];
+          if (!now || this.stopped) {
+            throw new Error('The device is not open.');
+          }
+          return now(args ?? {});
+        };
+      }
+    }
+    return out;
+  }
+
+  /** Sends what changed since the last time (everything when `all`). */
+  async #push(uuid, all = false) {
+    const entry = this.live.get(uuid);
+    if (!entry?.target || this.stopped) {
+      return;
+    }
+    const state = entry.target.state();
+    entry.sent = all ? {} : entry.sent ?? {};
+    for (const [cluster, attributes] of Object.entries(state)) {
+      const text = JSON.stringify(attributes);
+      if (entry.sent[cluster] === text) {
+        continue;
+      }
+      if (cluster === 'electricalEnergyMeasurement' && !all) {
+        if (Date.now() - (entry.energyAt ?? 0) < ENERGY_EVERY_MS) {
+          continue; // the next change carries it
+        }
+      }
+      if (cluster === 'electricalEnergyMeasurement') {
+        entry.energyAt = Date.now();
+      }
+      entry.sent[cluster] = text;
+      try {
+        await this.matter.updateAccessoryState(uuid, cluster, attributes);
+      } catch (err) {
+        this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+      }
+    }
+  }
+
+  /** The device is closed (to be opened again, or for good): its listeners go, its endpoints stay. */
+  release(deviceId) {
+    const shown = this.shown.get(deviceId);
+    if (!shown) {
+      return;
+    }
+    shown.undo.forEach((off) => off());
+    shown.uuids.forEach((uuid) => { const e = this.live.get(uuid); if (e) { e.target = null; } });
+    this.shown.delete(deviceId);
+  }
+
+  async #unregister(uuids) {
+    const list = uuids.filter((uuid) => this.live.has(uuid) || this.kept.has(uuid));
+    if (!list.length) {
+      return;
+    }
+    list.forEach((uuid) => { this.live.delete(uuid); this.kept.delete(uuid); });
+    try {
+      await this.matter.unregisterPlatformAccessories(this.plugin, this.platform, list.map((UUID) => ({ UUID, uuid: UUID })));
+    } catch (err) {
+      this.log.debug?.(`Matter accessory not removed: ${err.message}`);
+    }
+  }
+
+  /** Whatever is registered, now or from an earlier run, and belongs to no device shown: removed. */
+  async sweep() {
+    const wanted = new Set([...this.shown.values()].flatMap((s) => s.uuids));
+    const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid));
+    await this.#unregister(gone);
+    return gone.length;
+  }
+
+  stop() {
+    this.stopped = true;
+    this.timers.forEach((timer) => clearTimeout(timer));
+    [...this.shown.keys()].forEach((id) => this.release(id));
+  }
+}

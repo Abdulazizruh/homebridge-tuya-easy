@@ -164,6 +164,24 @@
   </div>
 
   <div class="te-card">
+    <details class="te-more" id="te-matter">
+      <summary data-t="matterTitle"></summary>
+      <div class="mt-2">
+        <div class="te-muted" data-t="matterNote"></div>
+        <div class="te-note te-info mt-2" id="te-matter-off" style="display:none" data-t="matterOff"></div>
+        <div id="te-matter-on" style="display:none">
+          <div class="te-sec">
+            <div class="te-sec-t" data-t="viaAll"></div>
+            <select class="form-control te-pick" id="te-via" aria-label="Matter"></select>
+            <div class="te-muted mt-2" id="te-via-note"></div>
+          </div>
+          <div class="te-note te-info mt-2" data-t="matterPair"></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="te-card">
     <details class="te-more">
       <summary data-t="diagTitle"></summary>
       <div class="te-muted mt-2" data-t="diagNote"></div>
@@ -233,6 +251,13 @@
       manualKinds: 'Any other kind (air conditioner, fan, sensor…) is added from the account, which knows its data points.', add: 'Add',
       importTitle: 'From another Tuya plugin on this Homebridge', importNote: 'Nothing is read from another plugin unless you press this button, and nothing is ever written to it.',
       importBtn: 'Read its devices', importNone: 'No other local Tuya plugin with devices was found.', importDone: 'Read: {a}. Left for the account to describe: {b}.',
+      matterTitle: 'Matter (optional)', matterNote: 'Shows your devices over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and others. HomeKit stays as it is until you choose otherwise.',
+      matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
+      matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
+      viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', viaSame: 'The same name, parts and options either way.',
+      via_homekit: 'HomeKit', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
+      viaNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', viaNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: switched from one side, it changes on the other.',
+      viaNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. Time left on a timer is not shown over Matter.',
       tempTitle: 'Temperature step in Apple Home', tempHalfNote: 'This device takes half degrees. Choose how the dial moves.', tempFineNote: 'This device takes steps of {n}. Choose how the dial moves.', tempOwnHalf: 'As the device: half a degree', tempOwn: 'As the device', tempOne: 'A whole degree',
       tempWhole: 'This device takes whole degrees only, so the dial moves a degree at a time; there is nothing to choose.', tempF: 'This device works in Fahrenheit, so the dial moves one degree Fahrenheit at a time; there is nothing to choose.',
       homeTitle: 'Refresh the Home app', homeBtn: 'Refresh the Home app', homeAsked: 'Asked: the Home app reads the accessories again within a minute.', homeOff: 'The bridge is not running: start it, then press again.',
@@ -286,6 +311,13 @@
       manualKinds: 'أي نوع آخر (مكيف، مروحة، حساس…) يُضاف من الحساب، فهو يعرف نقاط بياناته.', add: 'أضف',
       importTitle: 'من إضافة Tuya أخرى على هذا الـ Homebridge', importNote: 'تبقى بيانات الإضافات الأخرى دون قراءة حتى تضغط هذا الزر، وتبقى دون أي كتابة فيها دائمًا.',
       importBtn: 'اقرأ أجهزتها', importNone: 'لم يُعثر على إضافة Tuya محلية أخرى فيها أجهزة.', importDone: 'قُرئ: {a}. تُرك ليصفه الحساب: {b}.',
+      matterTitle: 'Matter (اختياري)', matterNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. HomeKit يبقى كما هو حتى تختار غير ذلك.',
+      matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
+      matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
+      viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل كل الأجهزة', viaSame: 'نفس الاسم والأجزاء والخيارات في الحالتين.',
+      via_homekit: 'HomeKit', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
+      viaNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', viaNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
+      viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. والوقت الباقي للمؤقت يبقى دون عرض عبر Matter.',
       tempTitle: 'خطوة الحرارة في تطبيق المنزل', tempHalfNote: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tempFineNote: 'هذا الجهاز يقبل خطوة {n}. اختر كيف يتحرك المؤشر.', tempOwnHalf: 'حسب الجهاز: نصف درجة', tempOwn: 'حسب الجهاز', tempOne: 'درجة كاملة',
       tempWhole: 'هذا الجهاز يقبل الدرجة الكاملة فقط، فالمؤشر يتحرك درجة درجة، ولا يوجد ما تختاره.', tempF: 'هذا الجهاز بالفهرنهايت، فالمؤشر يتحرك درجة فهرنهايت في كل خطوة، ولا يوجد ما تختاره.',
       homeTitle: 'تحديث تطبيق المنزل', homeBtn: 'حدّث تطبيق المنزل', homeAsked: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.',
@@ -521,6 +553,17 @@
           const feats = entry.features ?? {};
           const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
           const ticked = (p) => (p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
+          /** How this device is shown: as all devices are, or its own choice. Only where Matter is on for the bridge. */
+          const viaSec = (entry) => {
+            if (!status.matter) { return ''; }
+            const all = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+            const mine = ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : '';
+            return `<div class="te-sec"><div class="te-sec-t">${t('viaTitle')}</div>
+              <select class="form-control" id="te-o-via" aria-label="${t('viaTitle')}" style="max-width:320px">
+                <option value="">${t('viaAsAll')}: ${t(`via_${all}`)}</option>
+                ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
+              </select><div class="te-muted mt-2">${t('viaSame')}</div></div>`;
+          };
           // A number inside a sentence keeps its own direction, so it is not turned round in Arabic.
           const ltr = (text) => `\u2066${text}\u2069`;
           /** The set temperature's step: a choice where there is one, else a line saying why there is none. */
@@ -560,6 +603,7 @@
             <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
             ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${d.parts.map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
             ${tempSec(d, entry)}
+            ${viaSec(entry)}
             ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}
             ${d?.trial ? `<div class="te-alert-warn mt-2 mb-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
             ${d?.settings?.length && status.account?.linked ? `<div class="te-sec" id="te-o-own" data-id="${esc(entry.id)}"><div class="te-sec-t">${t('ownSettings')} <span class="te-pill" style="text-transform:none;font-weight:400">${t('needsNet')}</span></div><div id="te-o-own-body"><div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div></div>${info(t('ownNote'), true, 'aboutOwn')}</div>` : ''}
@@ -601,6 +645,7 @@
       box.querySelectorAll('[data-label]').forEach((c) => { const v = c.value.trim(); if (v !== c.dataset.default) { labels[c.dataset.label] = v; } });
       if (Object.keys(labels).length) { entry.labels = labels; } else { delete entry.labels; }
       if ($('te-o-rev')) { if ($('te-o-rev').checked) { entry.reversed = true; } else { delete entry.reversed; } }
+      if ($('te-o-via')) { if ($('te-o-via').value) { entry.via = $('te-o-via').value; } else { delete entry.via; } }
       if ($('te-o-temp')) { if ($('te-o-temp').value === '1') { entry.tempStep = 1; } else { delete entry.tempStep; } }
       const host = $('te-o-host').value.trim();
       const version = $('te-o-ver').value;
@@ -637,6 +682,12 @@
       <option value="local" ${config.mode === 'local' ? 'selected' : ''}>${t('modeLocal')}</option>
       <option value="hybrid" ${config.mode === 'hybrid' ? 'selected' : ''}>${t('modeHybrid')}</option><option value="cloud" ${config.mode === 'cloud' ? 'selected' : ''}>${t('modeCloud')}</option>`;
     $('te-mode-note').textContent = t(config.mode === 'hybrid' ? 'modeNoteHybrid' : config.mode === 'cloud' ? 'modeNoteCloud' : 'modeNote');
+    // Matter: the choice only where Homebridge has it switched on for this bridge.
+    $('te-matter-off').style.display = status.matter ? 'none' : '';
+    $('te-matter-on').style.display = status.matter ? '' : 'none';
+    const viaNow = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+    $('te-via').innerHTML = ['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === viaNow ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('');
+    $('te-via-note').textContent = t(`viaNote_${viaNow}`);
     $('te-m-type').innerHTML = [['outlet', 'tOutlet'], ['switch2', 'tSwitch2'], ['switch3', 'tSwitch3'], ['switch4', 'tSwitch4'], ['dimmer', 'tDimmer'], ['light-white', 'tWhite'], ['light-colour', 'tColour'], ['curtain', 'tCurtain']]
       .map(([value, key]) => `<option value="${value}">${t(key)}</option>`).join('');
     $('te-after-mode').style.display = config.mode ? '' : 'none';
@@ -654,6 +705,12 @@
 
   $('te-lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('te-lang', lang); } catch { /* not kept */ } render(); renderImport(); };
   $('te-mode').onchange = async () => { config.mode = $('te-mode').value; await save(); };
+  $('te-via').onchange = async () => {
+    const v = $('te-via').value;
+    if (v === 'homekit') { delete config.via; } else { config.via = v; }
+    await save();
+    render();
+  };
   $('te-m-add').onclick = async () => {
     try {
       const id = $('te-m-id').value.trim();
@@ -804,7 +861,7 @@
     if (bringRun || scanning || openDevice || removing) { return; }
     try {
       const now = await homebridge.request('/status');
-      const seen = (x) => JSON.stringify([x.bridgeRunning, x.live, x.online, x.cloud, x.problems, x.devices?.map((d) => [d.id, d.ip, d.version])]);
+      const seen = (x) => JSON.stringify([x.bridgeRunning, x.live, x.matter, x.online, x.cloud, x.problems, x.devices?.map((d) => [d.id, d.ip, d.version])]);
       const same = seen(now) === seen(status);
       status = now;
       if (!same) { renderMine(); renderBring(); }

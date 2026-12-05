@@ -117,6 +117,20 @@ Some settings live in the device itself and have no place in Apple Home: what a 
 
 **A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
 
+## Matter (optional)
+
+Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it is switched on for this plugin's bridge, the same devices can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings and other Matter controllers. HomeKit stays exactly as it is until you choose otherwise.
+
+1. In Homebridge: **Plugins**, this plugin, **Settings**, **Child Bridge Settings**, tick **Enable Matter**, save and restart the bridge.
+2. In this plugin's settings page, under **Matter (optional)**, choose how all devices are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any single device can have its own choice under **Shown through** in its Options.
+3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**.
+
+The name, the parts and the options of a device are the same either way, and there is one state: switched from one side, it changes on the other. Shown over Matter: plugs and switches (with power, voltage, current and energy where the plug measures them), lights (brightness, warmth, colour), air conditioners and heaters, curtains, fans, valves, and contact, motion, presence, leak, temperature and humidity sensors. HomeKit only: time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors.
+
+A device shown both ways and linked to Apple Home both ways appears there twice. For Apple Home through Matter, choose **Matter alone** for that device: it leaves HomeKit and comes back in Apple Home as a new accessory, so its room, scenes and automations are set again.
+
+Homebridge's Matter support is new and is not certified; some apps warn about that when linking.
+
 ## Troubleshooting
 
 ### A part shows "No Response" in the Home app although it is switched off in the settings page

@@ -24,6 +24,16 @@
           { "title": "Cloud only", "enum": ["cloud"] }
         ]
       },
+      "via": {
+        "title": "Shown through",
+        "type": "string",
+        "description": "Only where Matter is switched on for this plugin's bridge in Homebridge. Chosen on the settings page.",
+        "oneOf": [
+          { "title": "HomeKit", "enum": ["homekit"] },
+          { "title": "HomeKit and Matter", "enum": ["both"] },
+          { "title": "Matter alone", "enum": ["matter"] }
+        ]
+      },
       "devices": {
         "title": "Devices",
         "type": "array",
@@ -72,6 +82,16 @@
             "reversed": {
               "title": "Curtain: open and closed reversed",
               "type": "boolean"
+            },
+            "via": {
+              "title": "Shown through (this device)",
+              "type": "string",
+              "description": "Only where Matter is switched on for this plugin's bridge in Homebridge. Chosen on the settings page.",
+              "oneOf": [
+                { "title": "HomeKit", "enum": ["homekit"] },
+                { "title": "HomeKit and Matter", "enum": ["both"] },
+                { "title": "Matter alone", "enum": ["matter"] }
+              ]
             },
             "tempStep": {
               "title": "Temperature step in Apple Home",

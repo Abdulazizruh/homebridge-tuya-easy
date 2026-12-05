@@ -149,6 +149,8 @@ class UiServer extends HomebridgePluginUiServer {
       broughtAt: saved.savedAt ?? null,
       bridgeRunning: bridgeRunning(this.paths),
       live: running?.live === true,
+      // Whether Matter is switched on for this plugin's bridge in Homebridge (said by the bridge).
+      matter: running?.matter === true,
       online: Array.isArray(running?.online) ? running.online : [],
       cloud: Array.isArray(running?.cloud) ? running.cloud : [],
       problems: running?.problems && typeof running.problems === 'object' ? running.problems : {},

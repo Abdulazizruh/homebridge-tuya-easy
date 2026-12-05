@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.1.0
+
+**Matter, next to HomeKit.** Where Matter is switched on for this plugin's bridge in Homebridge 2, the same devices can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings and others. Nothing changes for HomeKit until you choose it.
+
+- **A choice of how each device is shown:** HomeKit (as always), HomeKit and Matter, or Matter alone. One choice for all devices under "Matter (optional)" in the settings page, and each device's own under "Shown through" in its Options. Applied without a restart.
+- **The same device either way.** Its name, parts and options are the same, and there is one state. The Matter side is a mirror of what HomeKit holds, so every conversion (levels, colours, temperatures, positions) has one rule.
+- **What is shown over Matter:** plugs and switches, with power, voltage, current and energy where the plug measures them; lights; air conditioners and heaters; curtains; fans; valves; contact, motion, presence, leak, temperature and humidity sensors. Time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors stay in HomeKit only.
+- **HomeKit is not touched.** The Matter code is loaded only where Matter is on for the bridge, an error there is written in the log and goes no further, and a test holds the HomeKit accessories identical with Matter on and off.
+- Requires Homebridge 2.4 or later for Matter; on anything older the plugin works as before.
+
+**بالعربية**
+
+**Matter بجانب HomeKit.** إذا فُعّل Matter لجسر هذه الإضافة في Homebridge 2 أمكن عرض نفس الأجهزة عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. ويبقى HomeKit كما هو حتى تختار غير ذلك.
+
+- **اختيار طريقة عرض كل جهاز:** HomeKit (كما هو دائمًا)، أو HomeKit و Matter، أو Matter فقط. اختيار واحد لكل الأجهزة تحت «Matter (اختياري)» في صفحة الإعدادات، ولكل جهاز اختياره تحت «طريقة الربط» في خياراته. يُطبَّق دون إعادة تشغيل.
+- **الجهاز نفسه في الحالتين.** اسمه وأجزاؤه وخياراته واحدة، والحالة واحدة. جهة Matter مرآة لما في HomeKit، فلكل تحويل (المستويات، الألوان، الحرارة، المواضع) قاعدة واحدة.
+- **ما يُعرض عبر Matter:** المقابس والمفاتيح، مع الواط والفولت والأمبير والاستهلاك إذا كان المقبس يقيسها؛ الإضاءة؛ المكيفات والدفايات؛ الستائر؛ المراوح؛ الصمامات؛ حساسات الباب والحركة والوجود والتسرب والحرارة والرطوبة. ويبقى في HomeKit فقط: الوقت الباقي للمؤقت، وأبواب الكراج، ومنقّيات الهواء، والمرطّبات، وباقي الحساسات.
+- **HomeKit دون مساس.** كود Matter يُحمَّل فقط إذا كان Matter مفعّلًا للجسر، والخطأ فيه يُكتب في السجل ويقف عنده، واختبار يثبت أن أجهزة HomeKit متطابقة مع Matter وبدونه.
+- Matter يتطلب Homebridge 2.4 أو أحدث، وعلى الأقدم تعمل الإضافة كما كانت.
+
 ## 1.0.4
 
 - **A command that fails on the home network goes through the cloud at once.** With "Local first, cloud as a fallback", a device that looked reachable but did not take the command used to refuse it. The command is now sent through the cloud in the same breath. Every command is a value to hold (on, off, a level), so sending it twice changes nothing. Under "Local only" nothing is sent elsewhere.
