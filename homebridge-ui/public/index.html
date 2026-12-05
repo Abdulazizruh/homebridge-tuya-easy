@@ -555,6 +555,15 @@
           const feats = entry.features ?? {};
           const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
           const ticked = (p) => (p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
+          /** Inching's switch sits with Inching's time left, not between the plug and the timer. */
+          const together = (parts) => {
+            const at = parts.findIndex((p) => p.type === 'autooff');
+            const sw = parts.filter((p) => p.type === 'inching');
+            if (at < 0 || !sw.length) { return parts; }
+            const rest = parts.filter((p) => p.type !== 'inching');
+            const to = rest.findIndex((p) => p.type === 'autooff');
+            return [...rest.slice(0, to), ...sw, ...rest.slice(to)];
+          };
           /** How this device is shown: as all devices are, or its own choice. Only where Matter is on for the bridge. */
           const viaSec = (entry, d) => {
             if (!status.matter) { return ''; }
@@ -604,7 +613,7 @@
           const hasWords = several && d.parts.some((p) => !p.trial && p.type !== 'readings');
           body = `<div class="te-inline">
             <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
-            ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${d.parts.map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
+            ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${together(d.parts).map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
             ${tempSec(d, entry)}
             ${viaSec(entry, d)}
             ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}

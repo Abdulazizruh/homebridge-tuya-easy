@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.2
+
+- In a device's Options, the Inching switch and Inching's time left are next to each other; the timer no longer sits between them.
+
+**بالعربية**
+
+- في خيارات الجهاز، مفتاح Inching والوقت الباقي له صارا متجاورين، ولم يعد المؤقت يفصل بينهما.
+
 ## 1.2.1
 
 - The choice "Over Matter, hold its parts in one accessory" was offered only for devices with several sockets or buttons. It is now offered for every device that is shown over Matter with more than one part, such as a plug whose Inching switch is shown with it.
