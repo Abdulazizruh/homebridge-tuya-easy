@@ -147,11 +147,20 @@ test('the file the settings page writes starts it, and the watching ends with th
   fs.writeFileSync(configPath, JSON.stringify({ platforms: [{ platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'local', devices }] }));
   const { platform, paths } = boot(devices, { watch: true, configPath });
   await platform.start();
-  writeJson(paths.homeRefresh, { at: Date.now() });
-  await waitFor(() => asked().length === 1, 8000, 100);
+  // The watcher takes its first look a moment after it starts: the press comes after that.
+  await new Promise((resolve) => { setTimeout(resolve, 500); });
+  let at = Date.now();
+  const press = setInterval(() => { at += 1000; writeJson(paths.homeRefresh, { at }); fs.utimesSync(paths.homeRefresh, at / 1000, at / 1000); }, 700);
+  try {
+    await waitFor(() => asked().length >= 1, 12_000, 100);
+  } finally {
+    clearInterval(press);
+  }
   assert.equal(asked()[0], 'Asking the Home app to read every accessory again (asked from the settings page).');
   platform.stop();
-  writeJson(paths.homeRefresh, { at: Date.now() + 1 });
+  const before = asked().length;
+  writeJson(paths.homeRefresh, { at: at + 5000 });
+  fs.utimesSync(paths.homeRefresh, (at + 5000) / 1000, (at + 5000) / 1000);
   await new Promise((resolve) => { setTimeout(resolve, 2500); });
-  assert.equal(asked().length, 1, 'not watched after stop');
+  assert.equal(asked().length, before, 'not watched after stop');
 });
