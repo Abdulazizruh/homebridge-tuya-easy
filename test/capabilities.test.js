@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describeDevice, levelToPercent, partName, percentToLevel } from '../src/capabilities/index.js';
+import { describeDevice, levelToPercent, overMatter, partName, percentToLevel } from '../src/capabilities/index.js';
 import { records } from './support.js';
 
 test('a plug is one outlet on the data point the account gave', () => {
@@ -78,4 +78,14 @@ test('a USB port the account names but codes as a plain switch is still a USB po
 test('two plain switches with nothing to tell them apart are numbered', () => {
   const d = describeDevice({ ...records.toaster, functions: { switch_1: { type: 'Boolean' }, switch_2: { type: 'Boolean' } }, dpMap: { switch_1: { dp: 1, local: true }, switch_2: { dp: 2, local: true } } });
   assert.deepEqual(d.parts.map((p) => p.label), ['Switch 1', 'Switch 2']);
+});
+
+test('each part says whether it is shown over Matter: the plug and its readings are, time left is not', () => {
+  const d = describeDevice(records.plug);
+  const by = Object.fromEntries(d.parts.map((p) => [p.type, overMatter(p)]));
+  assert.equal(by.outlet, true);
+  assert.equal(by.readings, true);
+  assert.equal(by.timer, false);
+  assert.equal(overMatter({ type: 'sensor', sensor: 'smoke' }), false);
+  assert.equal(overMatter({ type: 'sensor', sensor: 'motion' }), true);
 });

@@ -7,6 +7,19 @@
   .te-card h6 { font-weight: 700; margin-bottom: 8px; }
   .te-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .te-row input[type=text] { flex: 1 1 160px; min-width: 0; }
+  .te-mat { border: 1px solid rgba(111,66,193,.35); border-radius: 10px; overflow: hidden; margin: 12px 0; }
+  .te-mat-h { background: rgba(111,66,193,.12); padding: 8px 12px; border-bottom: 1px solid rgba(111,66,193,.25); }
+  .te-mat-h strong { color: #6f42c1; } .te-mat-h div { font-size: .85rem; opacity: .8; }
+  .te-mat-b { padding: 12px; }
+  .te-pick-sm { font-size: .92rem; padding-inline: 8px; }
+  .te-mat-t { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .te-mat-t th { background: rgba(111,66,193,.1); padding: 6px 10px; text-align: start; font-weight: 600; }
+  .te-mat-t td { padding: 7px 10px; border-top: 1px solid rgba(128,128,128,.25); vertical-align: top; }
+  .te-mat-t td:last-child, .te-mat-t th:last-child { white-space: nowrap; text-align: end; }
+  .te-mat-yes { color: #1e7e34; font-weight: 600; } .te-mat-no { color: #8a6d00; font-weight: 600; }
+  .te-dark .te-mat-h strong { color: #b79cf0; } .te-dark .te-mat-yes { color: #6fd08c; } .te-dark .te-mat-no { color: #e6c35c; }
+  .te-dev-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .te-via-matter, .te-via-both { background: rgba(13,110,253,.18); }
   .te-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; background: rgba(128,128,128,.18); white-space: nowrap; }
   .te-ok { background: rgba(40,167,69,.2); } .te-warn { background: rgba(255,193,7,.25); } .te-bad { background: rgba(220,53,69,.2); }
   .te-muted { opacity: .7; }
@@ -244,7 +257,7 @@
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
       connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', applying: 'Being applied', bridgeOff: 'Bridge not running',
       options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
-      name: 'Name', shown: 'What is shown', hkOnly: 'HomeKit only', hkOnlyNow: 'Matter alone: shows only as "Its own accessory".', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
+      name: 'Name', shown: 'What is shown', hkOnly: 'HomeKit only', matCard: 'Shown over Matter', matCardSub: 'Only where Matter is on for the bridge', colPart: 'Part', colMatter: 'Over Matter', yesMatter: 'Over Matter', matOff: 'This device is shown through HomeKit only now.', hkOnlyNow: 'Matter alone: shows only as "Its own accessory".', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
       advNote: 'Only when the device is on another network and cannot be heard. Otherwise leave empty.', ip: 'IP address', proto: 'Protocol',
       otherTitle: 'Other ways to add a device (optional)', manualTitle: 'By hand', manualNote: 'For a device outside the account: its ID and its 16-character local key.',
       phName: 'Name', tOutlet: 'Plug or switch', tSwitch2: 'Switch, 2 buttons', tSwitch3: 'Switch, 3 buttons', tSwitch4: 'Switch, 4 buttons', tDimmer: 'Dimmer', tWhite: 'White light, warm to cool (trial)', tColour: 'Colour light (trial)', tCurtain: 'Curtain (trial)',
@@ -254,9 +267,9 @@
       matterTitle: 'Matter (optional)', matterNote: 'Shows your devices over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and others. HomeKit stays as it is until you choose otherwise.',
       matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
       matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
-      viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', viaSame: 'The same name, parts and options either way.',
+      viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', 
       groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'On: one accessory, as in HomeKit. Off: each part is its own accessory, with its own room.', groupMore: 'Changing this adds the device again over Matter, so its room is set once more. In one accessory, the other app can still show the parts as separate tiles, and it names them all after the device until you name them there. HomeKit is not affected.',
-      via_homekit: 'HomeKit', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
+      via_homekit: 'HomeKit', link_homekit: 'HomeKit', link_both: 'HomeKit + Matter', link_matter: 'Matter', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
       viaNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', viaNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: switched from one side, it changes on the other.',
       viaNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. Time left on a timer is not shown over Matter.',
       tempTitle: 'Temperature step in Apple Home', tempHalfNote: 'This device takes half degrees. Choose how the dial moves.', tempFineNote: 'This device takes steps of {n}. Choose how the dial moves.', tempOwnHalf: 'As the device: half a degree', tempOwn: 'As the device', tempOne: 'A whole degree',
@@ -305,7 +318,7 @@
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
       connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', applying: 'يُطبَّق الآن', bridgeOff: 'الجسر متوقف',
       options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
-      name: 'الاسم', shown: 'ما يُعرض', hkOnly: 'HomeKit فقط', hkOnlyNow: 'على Matter فقط: يظهر فقط إذا كان «ملحق مستقل».', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
+      name: 'الاسم', shown: 'ما يُعرض', hkOnly: 'HomeKit فقط', matCard: 'العرض عبر Matter', matCardSub: 'يظهر فقط إذا كان Matter مفعّلًا للجسر', colPart: 'الجزء', colMatter: 'عبر Matter', yesMatter: 'عبر Matter', matOff: 'هذا الجهاز معروض عبر HomeKit فقط الآن.', hkOnlyNow: 'على Matter فقط: يظهر فقط إذا كان «ملحق مستقل».', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
       advNote: 'فقط إذا كان الجهاز على شبكة أخرى ويتعذر سماعه. اتركه فارغًا في غير ذلك.', ip: 'عنوان IP', proto: 'البروتوكول',
       otherTitle: 'طرق أخرى لإضافة جهاز (اختياري)', manualTitle: 'يدويًا', manualNote: 'لجهاز خارج الحساب: معرّفه ومفتاحه المحلي المكوّن من 16 حرفًا.',
       phName: 'الاسم', tOutlet: 'مقبس أو مفتاح', tSwitch2: 'مفتاح بزرّين', tSwitch3: 'مفتاح بثلاثة أزرار', tSwitch4: 'مفتاح بأربعة أزرار', tDimmer: 'مخفّت إضاءة', tWhite: 'إضاءة بيضاء، دافئة إلى باردة (تجريبي)', tColour: 'إضاءة ملونة (تجريبي)', tCurtain: 'ستارة (تجريبي)',
@@ -315,9 +328,9 @@
       matterTitle: 'Matter (اختياري)', matterNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. HomeKit يبقى كما هو حتى تختار غير ذلك.',
       matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
       matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
-      viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل كل الأجهزة', viaSame: 'نفس الاسم والأجزاء والخيارات في الحالتين.',
+      viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل الكل', 
       groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'مفعّل: ملحق واحد كما في HomeKit. ملغى: كل جزء ملحق مستقل له غرفته.', groupMore: 'تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. في الملحق الواحد يستطيع التطبيق الآخر عرض الأجزاء بطاقات منفصلة، ويسمّيها كلها باسم الجهاز حتى تسمّيها أنت هناك. ويبقى HomeKit دون تأثر.',
-      via_homekit: 'HomeKit', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
+      via_homekit: 'HomeKit', link_homekit: 'HomeKit', link_both: 'HomeKit + Matter', link_matter: 'Matter', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
       viaNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', viaNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
       viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. والوقت الباقي للمؤقت يبقى دون عرض عبر Matter.',
       tempTitle: 'خطوة الحرارة في تطبيق المنزل', tempHalfNote: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tempFineNote: 'هذا الجهاز يقبل خطوة {n}. اختر كيف يتحرك المؤشر.', tempOwnHalf: 'حسب الجهاز: نصف درجة', tempOwn: 'حسب الجهاز', tempOne: 'درجة كاملة',
@@ -386,6 +399,8 @@
     return p.label ? p.label.replace(/^Switch/, t('partSwitch')).replace(/^Light/, t('partLight')).replace(/^Inching/, t('partInching')) : t('whole');
   };
   const KIND = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', fan: 'kFan', cover: 'kCover', climate: 'kClimate', air: 'kAir', sensor: 'kSensor', valve: 'kValve', other: 'kOther' };
+  /** How a device is shown now: its own choice, else the one for all devices. HomeKit where Matter is not on. */
+  const viaOf = (entry) => (!status.matter ? 'homekit' : ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : ['both', 'matter'].includes(config.via) ? config.via : 'homekit');
   const kindOf = (d) => `${t(KIND[d.kind] ?? 'kOther')}${d.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}`;
 
   function renderLink() {
@@ -554,8 +569,7 @@
         } else if (open) {
           const feats = entry.features ?? {};
           const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
-          /** How this device is shown now: its own choice, else the one for all devices. */
-          const viaNow = !status.matter ? 'homekit' : ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+          const viaNow = viaOf(entry);
           const ticked = (p) => (p.optIn ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
           /** Inching's switch sits with Inching's time left, not between the plug and the timer. */
           const together = (parts) => {
@@ -571,12 +585,17 @@
             if (!status.matter) { return ''; }
             const all = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
             const mine = ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : '';
-            return `<div class="te-sec"><div class="te-sec-t">${t('viaTitle')}</div>
-              <select class="form-control" id="te-o-via" aria-label="${t('viaTitle')}" style="max-width:320px">
-                <option value="">${t('viaAsAll')}: ${t(`via_${all}`)}</option>
+            const several = d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1;
+            const rows = !d || viaNow === 'homekit' ? '' : d.parts.filter(ticked).map((p) => `<tr><td dir="auto">${p.type === 'readings' ? t('partReadings') : esc(p.label ? partLabel(p) : (entry.name ?? d.name))}</td>
+              <td>${p.matter && feats[p.key] !== 'own' ? `<span class="te-mat-yes">✓ ${t('yesMatter')}</span>` : `<span class="te-mat-no">${t('hkOnly')}</span>`}</td></tr>`).join('');
+            return `<div class="te-mat"><div class="te-mat-h"><strong>${t('matCard')}</strong><div>${t('matCardSub')}</div></div><div class="te-mat-b">
+              <div class="te-part-t mb-1">${t('viaTitle')}</div>
+              <select class="form-control te-pick te-pick-sm" id="te-o-via" aria-label="${t('viaTitle')}">
+                <option value="">${t('viaAsAll')} (${t(`via_${all}`)})</option>
                 ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
-              </select><div class="te-muted mt-2">${t('viaSame')}</div>
-              ${d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>${info(t('groupMore'))}` : ''}</div>`;
+              </select>
+              ${several ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>${info(t('groupMore'))}` : ''}
+              ${rows ? `<table class="te-mat-t mt-3"><thead><tr><th>${t('colPart')}</th><th>${t('colMatter')}</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="te-muted mt-2">${t('matOff')}</div>`}</div></div>`;
           };
           // A number inside a sentence keeps its own direction, so it is not turned round in Arabic.
           const ltr = (text) => `\u2066${text}\u2069`;
@@ -600,7 +619,7 @@
                 <div class="te-chips">${(p.kinds ?? []).map((k) => `<span class="te-pill">${t(`rk_${k}`)}</span>`).join('')}</div>${info(t('readNote'))}</div>`;
             }
             if (p.type === 'timer' || p.type === 'autooff') {
-              return `<div class="te-part ${ticked(p) ? '' : 'te-part-off'}"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span>${status.matter ? `<span class="te-pill">${t('hkOnly')}</span>` : ''}</label>
+              return `<div class="te-part ${ticked(p) ? '' : 'te-part-off'}"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span></label>
                 ${viaNow === 'matter' ? `<div class="te-muted mb-1">${t('hkOnlyNow')}</div>` : ''}<div class="te-part-sub"><span>${t('nameWord')}</span><input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="" value="${esc((entry.labels ?? {})[p.key] ?? '')}" placeholder="${t(p.type === 'timer' ? 'nameAutoTimer' : 'nameAutoInch')}">
                   <span>${t('whereShown')}</span><select class="form-control form-control-sm" data-where="${esc(p.key)}"><option value="own" ${feats[p.key] === true ? '' : 'selected'}>${t('whereOwn')}</option><option value="plug" ${feats[p.key] === true ? 'selected' : ''}>${t('wherePlug')}</option></select></div>
                 ${info(t(p.type === 'timer' ? 'timerPartNote' : 'autoOffPartNote'))}</div>`;
@@ -629,7 +648,7 @@
         const meta = [d?.ip ? `<span dir="ltr">${esc(d.ip)}</span>` : '', d?.room ? `<span dir="auto">${esc(d.room)}</span>` : ''].filter(Boolean).join(' · ');
         return `<div class="te-dev ${open ? 'te-is-open' : ''}"><div class="te-dev-head"><div class="te-dev-name"><strong dir="auto">${esc(entry.name ?? d?.name ?? entry.id)}</strong>${d?.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}
           ${meta ? `<div class="te-dev-meta">${meta}</div>` : ''}</div>
-          <div>${pill}</div>
+          <div class="te-dev-pills">${status.matter ? `<span class="te-pill te-via-${viaOf(entry)}" title="${t('viaTitle')}">${t(`link_${viaOf(entry)}`)}</span>` : ''}${pill}</div>
           <div class="te-dev-acts"><button class="btn btn-outline-secondary te-ico" data-open="${esc(entry.id)}" aria-expanded="${open}">${ICON.gear}<span>${t('options')}</span></button>
           <button class="btn btn-outline-danger te-ico" data-rm="${esc(entry.id)}">${ICON.bin}<span>${t('remove')}</span></button></div></div>${why}${body}</div>`;
       }).join('');

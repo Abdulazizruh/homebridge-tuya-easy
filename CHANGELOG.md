@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.4
+
+- **How each device is shown, at a glance.** Where Matter is on for the bridge, every device in the list carries a small mark beside its state: HomeKit, HomeKit + Matter, or Matter.
+- **A Matter card in each device's Options.** The choice of how the device is shown, the choice to hold its parts in one accessory, and a table of its parts saying for each one whether it is shown over Matter or through HomeKit only.
+
+**بالعربية**
+
+- **طريقة ربط كل جهاز بنظرة واحدة.** إذا كان Matter مفعّلًا للجسر، يحمل كل جهاز في القائمة وسمًا صغيرًا بجانب حالته: HomeKit، أو HomeKit + Matter، أو Matter.
+- **بطاقة Matter في خيارات كل جهاز.** فيها طريقة ربط الجهاز، وخيار جمع أجزائه في ملحق واحد، وجدول بأجزائه يذكر لكل جزء هل يُعرض عبر Matter أم عبر HomeKit فقط.
+
 ## 1.2.3
 
 A review after the Matter work.

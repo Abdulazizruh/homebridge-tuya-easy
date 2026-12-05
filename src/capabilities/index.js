@@ -403,6 +403,18 @@ export function describeDevice(record) {
 }
 
 /** HomeKit percent (0–100) ↔ the device's own level. */
+/** Sensors Matter has a device type for (and the Matter side shows); the others stay in HomeKit. */
+const MATTER_SENSORS = new Set(['contact', 'humidity', 'leak', 'motion', 'occupancy', 'temperature']);
+const MATTER_PARTS = new Set(['outlet', 'light', 'inching', 'cover', 'climate', 'fan', 'valve', 'readings']);
+
+/**
+ * Whether a part is shown over Matter when its device is. The settings page says so for each part;
+ * what is really shown is decided by the Matter side from the HomeKit services (matter/side.js).
+ */
+export function overMatter(part) {
+  return part.type === 'sensor' ? MATTER_SENSORS.has(part.sensor) : MATTER_PARTS.has(part.type);
+}
+
 export function levelToPercent(level, { max }) {
   if (!Number.isFinite(level)) {
     return 0;

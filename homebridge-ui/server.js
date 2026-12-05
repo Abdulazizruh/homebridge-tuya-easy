@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
 import QRCode from 'qrcode-svg';
-import { describeDevice, tempStep } from '../src/capabilities/index.js';
+import { describeDevice, tempStep, overMatter } from '../src/capabilities/index.js';
 import { rememberNames } from '../src/names.js';
 import { scanNetwork } from '../src/scan.js';
 import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
@@ -113,7 +113,7 @@ class UiServer extends HomebridgePluginUiServer {
       home: record.home ?? null,
       model: record.productName ?? null,
       kind: described.kind,
-      parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), optIn: Boolean(p.optIn), kinds: p.kinds ?? null })),
+      parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), optIn: Boolean(p.optIn), matter: overMatter(p), kinds: p.kinds ?? null })),
       supported: described.supported,
       trial: described.trial,
       cloudOnly: described.cloudOnly,
