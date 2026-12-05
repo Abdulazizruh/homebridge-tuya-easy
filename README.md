@@ -39,7 +39,7 @@ Tuya and Smart Life devices in Apple Home, controlled locally over your home net
 | Socket with several switches or a USB port | One accessory that opens on round buttons, like a power strip: one for each switch and one for the USB port, each named after the device ("Kitchen Toaster USB") |
 | Wall switch | A switch for each gang |
 | Dimmer, simple light | A light with its brightness |
-| Inching (auto-off) of a plug | Optional switch that turns it on and off, and optionally the minutes left until it goes off (trial). Its time is set in the device's options |
+| Inching (auto-off) of a plug | Optional switch that turns it on and off, and optionally the minutes left until it goes off. Its time is set in the device's options |
 
 A socket with a USB port in Apple Home: one round button for the socket, one for the USB port, and the optional Inching switch.
 <p align="center"><img src="assets/screenshots/home-round-buttons.png" width="260" alt="A socket with a USB port in Apple Home, on round buttons"></p>
@@ -127,7 +127,7 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 
 <p align="center"><img src="assets/screenshots/matter-enable.png" width="300" alt="Enable Matter switched on in the child bridge settings, with the Matter pairing code below it"> <img src="assets/screenshots/matter-choice.png" width="300" alt="The Matter section of the settings page: HomeKit, HomeKit and Matter, or Matter alone"></p>
 
-The name, the parts and the options of a device are the same either way, and there is one state: switched from one side, it changes on the other. A device with several parts (a socket with its USB ports, a switch with three buttons) is one accessory holding them, as in HomeKit; in its Options it can be set to show each part as its own accessory. A new accessory over Matter lands in the room the other app chooses (the default room in Apple Home), and is moved from there once. Shown over Matter: plugs and switches (with power, voltage, current and energy where the plug measures them), lights (brightness, warmth, colour), air conditioners and heaters, curtains, fans, valves, and contact, motion, presence, leak, temperature and humidity sensors. HomeKit only: time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors.
+The name, the parts and the options of a device are the same either way, and there is one state: switched from one side, it changes on the other. A device with several parts (a socket with its USB ports, a switch with three buttons) is one accessory holding them, as in HomeKit; in its Options it can be set to show each part as its own accessory. A new accessory over Matter lands in the room the other app chooses (the default room in Apple Home), and is moved from there once. Shown over Matter: plugs and switches (with power, voltage, current and energy where the plug measures them), lights (brightness, warmth, colour), air conditioners and heaters, curtains, fans, valves, and contact, motion, presence, leak, temperature and humidity sensors. HomeKit only: time left on a timer, garage doors, air purifiers, humidifiers and the remaining sensors. For a device shown over Matter alone, time left still shows in HomeKit when it is set to "Its own accessory".
 
 Where a plug measures power, the Home app shows it on the tile next to On:
 

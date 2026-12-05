@@ -349,7 +349,7 @@ test('the time left on a plug\'s timer can show in Apple Home as a number: minut
     dpMap: { ...records.plug.dpMap, countdown_1: { dp: 9, local: true } } };
   const { describeDevice } = await import('../src/capabilities/index.js');
   const part = describeDevice(timed).parts.find((p) => p.type === 'timer');
-  assert.deepEqual([part.key, part.code, part.dp, part.trial], ['timer_1', 'countdown_1', 9, true]);
+  assert.deepEqual([part.key, part.code, part.dp, part.optIn], ['timer_1', 'countdown_1', 9, true]);
 
   const { Service, Characteristic } = makeApi().hap;
   records.timed = timed;

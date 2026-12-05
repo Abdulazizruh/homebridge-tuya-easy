@@ -66,7 +66,7 @@ test('a part unticked in the settings is not shown', async () => {
   platform.stop();
 });
 
-test('the auto-off (inching) switch is a trial: shown only when ticked, and changes only its on/off bit', async () => {
+test('the auto-off (inching) switch is shown only when ticked, and changes only its on/off bit', async () => {
   const hidden = boot([{ id: records.boiler.id, name: 'Office Boiler' }], { seen: heard(records.boiler) });
   await hidden.platform.start();
   assert.deepEqual(hidden.api.registered[0].accessory.services.filter((s) => s.subtype).map((s) => s.subtype), ['switch_1']);

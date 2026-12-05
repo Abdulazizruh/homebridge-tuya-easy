@@ -19,14 +19,14 @@ const ENERGY_SAME_STAMP_MS = 5_000;
 const ENERGY_TWICE_MS = 5_000;
 
 /**
- * The parts the settings ask to show for one device. A trial part is shown only when ticked in
+ * The parts the settings ask to show for one device. An opt-in part is shown only when ticked in
  * the settings; the others unless unticked. One rule, used when the accessory is built and when
  * a kept accessory is cleaned before Apple Home sees it.
  */
 export function chosenParts(described, entry) {
   const hidden = entry.features ?? {};
   return withLabels(described.parts, entry.labels ?? {})
-    .filter((part) => (part.trial ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false));
+    .filter((part) => (part.optIn ? hidden[part.key] === true || hidden[part.key] === 'own' : hidden[part.key] !== false));
 }
 
 export class DeviceAccessory {
@@ -60,7 +60,7 @@ export class DeviceAccessory {
     const hidden = entry.features ?? {};
     // A label typed in the settings replaces the part's own; an empty one leaves the device's name alone.
     const labels = entry.labels ?? {};
-    // A trial part is shown only when ticked in the settings; the others unless unticked.
+    // An opt-in part is shown only when ticked in the settings; the others unless unticked.
     const chosen = chosenParts(described, entry);
     this.readings = chosen.find((p) => p.type === 'readings')?.readings ?? null;
     this.parts = chosen.filter((p) => p.type !== 'readings');

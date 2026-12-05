@@ -197,3 +197,18 @@ test('a device with several parts is one Matter accessory holding them, said in 
   assert.notEqual(b.at('switch_1').uuid, b.at('switch_usb1').uuid);
   b.platform.stop();
 });
+
+test('Matter alone: time left set to its own accessory stays in HomeKit, the plug itself does not', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.plug, { 1: true, 9: 120 }, { extra: { via: 'matter', features: { timer_1: 'own' } } });
+  const { Service: S } = b.api.hap;
+  const inHomeKit = b.api.registered.map((r) => r.accessory);
+  assert.equal(inHomeKit.length, 1, 'only the time left');
+  assert.ok(inHomeKit[0].services.some((s) => s.UUID === S.LightSensor.UUID));
+  assert.ok(!inHomeKit[0].services.some((s) => s.UUID === S.Outlet.UUID));
+  assert.equal(b.state('switch_1', 'onOff').onOff, true, 'the plug is over Matter');
+  b.platform.stop();
+});

@@ -232,19 +232,19 @@
       linkS1: 'Open the Tuya or Smart Life app on your phone:', linkPath: 'Me → Settings (gear) → Account and Security → User Code',
       linkS2: 'Type the User Code here and press the button.', linkS3: 'Scan the code that appears with the app (the scan button, top of the home page) and press Confirm.',
       userCode: 'User Code', makeCode: 'Show the code to scan', waiting: 'Waiting for your confirmation in the app…', expired: 'The code expired. Press the button again.',
-      linked: 'Linked', linkedAs: 'Account', unlink: 'Unlink this account', relink: 'Link again',
+      linked: 'Linked', linkedAs: 'Account', unlink: 'Unlink this account', 
       safe: 'Your password is never asked for. The link is kept in this plugin\'s own folder on your Homebridge.',
       bringTitle: 'Bring my devices', bringBtn: 'Bring my devices', bringAgain: 'Bring again (new devices or new keys)',
       bringNote: 'Names, rooms and local keys come from your account; then each device is looked for on your home network.',
       pgConnect: 'Account', pgBring: 'Devices', pgScan: 'Network', pgMatch: 'Match', pgOf: 'of',
       newDevices: 'Ready to add', addTicked: 'Add the ticked devices', nothingNew: 'Every device of the account is already added.',
       stLocal: 'Found on the network', stMissing: 'Not on the network now', stNeedsCloud: 'Needs the cloud as a fallback (choose it in step 1)', stViaCloud: 'Through the cloud', stKind: 'Not supported yet',
-      stNoKey: 'No local key', trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
+      trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
       missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
       connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', applying: 'Being applied', bridgeOff: 'Bridge not running',
       options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
-      name: 'Name', shown: 'Shown in HomeKit', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
+      name: 'Name', shown: 'What is shown', hkOnly: 'HomeKit only', hkOnlyNow: 'Matter alone: shows only as "Its own accessory".', whole: 'The device', apply: 'Save', advanced: 'Advanced: fixed address',
       advNote: 'Only when the device is on another network and cannot be heard. Otherwise leave empty.', ip: 'IP address', proto: 'Protocol',
       otherTitle: 'Other ways to add a device (optional)', manualTitle: 'By hand', manualNote: 'For a device outside the account: its ID and its 16-character local key.',
       phName: 'Name', tOutlet: 'Plug or switch', tSwitch2: 'Switch, 2 buttons', tSwitch3: 'Switch, 3 buttons', tSwitch4: 'Switch, 4 buttons', tDimmer: 'Dimmer', tWhite: 'White light, warm to cool (trial)', tColour: 'Colour light (trial)', tCurtain: 'Curtain (trial)',
@@ -255,7 +255,7 @@
       matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
       matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
       viaAll: 'All devices are shown through', viaTitle: 'Shown through', viaAsAll: 'As all devices', viaSame: 'The same name, parts and options either way.',
-      groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'Ticked, its parts are one accessory over Matter, as in HomeKit, and the other app can still show them as separate tiles. Unticked, each part is its own accessory, with its own room. Changing this adds the device again over Matter, so its room is set once more. HomeKit is not affected.',
+      groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'On: one accessory, as in HomeKit. Off: each part is its own accessory, with its own room.', groupMore: 'Changing this adds the device again over Matter, so its room is set once more. In one accessory, the other app can still show the parts as separate tiles, and it names them all after the device until you name them there. HomeKit is not affected.',
       via_homekit: 'HomeKit', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
       viaNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', viaNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: switched from one side, it changes on the other.',
       viaNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. Time left on a timer is not shown over Matter.',
@@ -274,7 +274,7 @@
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes the account link, the keys and the names kept in this plugin\'s folder. No other plugin is touched. Type DELETE to confirm.', wipeBtn: 'Delete', wiped: 'Deleted.',
       appliedNote: 'Saved. The change reaches Apple Home by itself within a few seconds; the bridge is not restarted.',
       restartNote: 'Saved. Restart this plugin\'s child bridge for the change to show in Apple Home.',
-      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Inching (auto-off): on or off', partTimer: 'Timer: time left, in Apple Home', whereOwn: 'Its own accessory', wherePlug: 'With the plug', whereShown: 'Where it shows:', about: 'What is this?', aboutWords: 'About the word after the name', aboutOwn: 'Where are these kept?', minShort: 'min', aboutTimer: 'What happens when the time ends?', timerPartNote: 'A time you set once below; when it ends the switch changes over (on to off, or off to on). This is the minutes left on it. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', partAutoOff: 'Inching: time left, in Apple Home', nameWord: 'Its word after the device\'s name:', nameAutoTimer: 'Timer (automatic)', nameAutoInch: 'Inch (automatic)', autoOffPartNote: 'Inching is the Tuya app\'s name for auto-off: every time the switch comes on it goes off by itself after the set time. This is the minutes left, counted from when it came on. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', trial: 'Trial', inchNote: 'Its time is set under the device\'s own settings, below.', labelPh: 'name alone', partReadings: 'Power readings', readHas: 'This device reports:', rk_power: 'watts', rk_voltage: 'volts', rk_current: 'amps', rk_energy: 'energy used (kWh)', hasReadings: 'power readings',
+      saved: 'Saved', partSwitch: 'Switch', partLight: 'Light', partInching: 'Inching (auto-off): on or off', partTimer: 'Timer: time left, in Apple Home', whereOwn: 'Its own accessory', wherePlug: 'With the plug', whereShown: 'Where it shows:', about: 'What is this?', aboutWords: 'About the word after the name', aboutOwn: 'Where are these kept?', minShort: 'min', aboutTimer: 'What happens when the time ends?', timerPartNote: 'A time you set once below; when it ends the switch changes over (on to off, or off to on). This is the minutes left on it. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', partAutoOff: 'Inching: time left, in Apple Home', nameWord: 'Its word after the device\'s name:', nameAutoTimer: 'Timer (automatic)', nameAutoInch: 'Inch (automatic)', autoOffPartNote: 'Inching is the Tuya app\'s name for auto-off: every time the switch comes on it goes off by itself after the set time. This is the minutes left, counted from when it came on. Shown as a light sensor (the word "lux" is Apple\'s). As an accessory of its own it can be moved to a room made for timers.', inchNote: 'Its time is set under the device\'s own settings, below.', labelPh: 'name alone', partReadings: 'Power readings', rk_power: 'watts', rk_voltage: 'volts', rk_current: 'amps', rk_energy: 'energy used (kWh)', hasReadings: 'power readings',
       readNote: 'Shown in the Eve app and other HomeKit apps that read them; Apple\'s Home app does not display power figures. Energy used is counted from when this is switched on.',
       labelNote: 'The word after the device\'s name for each part (for example USB). Leave it empty for the part that carries the device\'s name alone.',
       whyUnheard: 'This device has not announced itself on the network Homebridge is on. If it is on another network (a guest or IoT network), open Options and type its IP address under Advanced.',
@@ -293,19 +293,19 @@
       linkS1: 'افتح تطبيق Tuya أو Smart Life على جوالك:', linkPath: 'Me ← Settings ← Account and Security ← User Code',
       linkS2: 'اكتب رمز المستخدم هنا واضغط الزر.', linkS3: 'امسح الرمز الذي يظهر من التطبيق (زر المسح أعلى الصفحة الرئيسية) ثم اضغط تأكيد.',
       userCode: 'رمز المستخدم', makeCode: 'أظهر رمز المسح', waiting: 'بانتظار تأكيدك في التطبيق…', expired: 'انتهت صلاحية الرمز. اضغط الزر مرة أخرى.',
-      linked: 'مربوط', linkedAs: 'الحساب', unlink: 'إلغاء ربط هذا الحساب', relink: 'اربط من جديد',
+      linked: 'مربوط', linkedAs: 'الحساب', unlink: 'إلغاء ربط هذا الحساب', 
       safe: 'كلمة المرور تبقى عندك دائمًا. يُحفظ الربط في مجلد هذه الإضافة على Homebridge عندك.',
       bringTitle: 'جلب أجهزتي', bringBtn: 'اجلب أجهزتي', bringAgain: 'اجلب من جديد (أجهزة أو مفاتيح جديدة)',
       bringNote: 'تأتي الأسماء والغرف والمفاتيح المحلية من حسابك، ثم يُبحث عن كل جهاز على شبكة بيتك.',
       pgConnect: 'الحساب', pgBring: 'الأجهزة', pgScan: 'الشبكة', pgMatch: 'المطابقة', pgOf: 'من',
       newDevices: 'جاهزة للإضافة', addTicked: 'أضف الأجهزة المحددة', nothingNew: 'كل أجهزة الحساب مضافة.',
       stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stNeedsCloud: 'يحتاج السحابة بديلًا (اخترها في الخطوة 1)', stViaCloud: 'عبر السحابة', stKind: 'غير مدعوم بعد',
-      stNoKey: 'بدون مفتاح محلي', trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
+      trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
       missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
       connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', applying: 'يُطبَّق الآن', bridgeOff: 'الجسر متوقف',
       options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
-      name: 'الاسم', shown: 'يظهر في HomeKit', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
+      name: 'الاسم', shown: 'ما يُعرض', hkOnly: 'HomeKit فقط', hkOnlyNow: 'على Matter فقط: يظهر فقط إذا كان «ملحق مستقل».', whole: 'الجهاز', apply: 'حفظ', advanced: 'متقدم: عنوان ثابت',
       advNote: 'فقط إذا كان الجهاز على شبكة أخرى ويتعذر سماعه. اتركه فارغًا في غير ذلك.', ip: 'عنوان IP', proto: 'البروتوكول',
       otherTitle: 'طرق أخرى لإضافة جهاز (اختياري)', manualTitle: 'يدويًا', manualNote: 'لجهاز خارج الحساب: معرّفه ومفتاحه المحلي المكوّن من 16 حرفًا.',
       phName: 'الاسم', tOutlet: 'مقبس أو مفتاح', tSwitch2: 'مفتاح بزرّين', tSwitch3: 'مفتاح بثلاثة أزرار', tSwitch4: 'مفتاح بأربعة أزرار', tDimmer: 'مخفّت إضاءة', tWhite: 'إضاءة بيضاء، دافئة إلى باردة (تجريبي)', tColour: 'إضاءة ملونة (تجريبي)', tCurtain: 'ستارة (تجريبي)',
@@ -316,7 +316,7 @@
       matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
       matterPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
       viaAll: 'كل الأجهزة تُعرض عبر', viaTitle: 'طريقة الربط', viaAsAll: 'مثل كل الأجهزة', viaSame: 'نفس الاسم والأجزاء والخيارات في الحالتين.',
-      groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'عند التفعيل تكون أجزاؤه ملحقًا واحدًا عبر Matter كما في HomeKit، ويستطيع التطبيق الآخر عرضها بطاقات منفصلة. عند الإلغاء يكون كل جزء ملحقًا مستقلًا له غرفته. تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',
+      groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'مفعّل: ملحق واحد كما في HomeKit. ملغى: كل جزء ملحق مستقل له غرفته.', groupMore: 'تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. في الملحق الواحد يستطيع التطبيق الآخر عرض الأجزاء بطاقات منفصلة، ويسمّيها كلها باسم الجهاز حتى تسمّيها أنت هناك. ويبقى HomeKit دون تأثر.',
       via_homekit: 'HomeKit', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
       viaNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', viaNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
       viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. والوقت الباقي للمؤقت يبقى دون عرض عبر Matter.',
@@ -335,7 +335,7 @@
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يحذف ربط الحساب والمفاتيح والأسماء المحفوظة في مجلد هذه الإضافة. تبقى الإضافات الأخرى كما هي. اكتب DELETE للتأكيد.', wipeBtn: 'حذف', wiped: 'تم الحذف.',
       appliedNote: 'تم الحفظ. يصل التغيير إلى تطبيق المنزل من نفسه خلال ثوانٍ دون إعادة تشغيل الجسر.',
       restartNote: 'تم الحفظ. أعد تشغيل الجسر الفرعي لهذه الإضافة ليظهر التغيير في تطبيق المنزل.',
-      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'Inching (الإطفاء التلقائي): تفعيل أو إيقاف', partTimer: 'المؤقت: الوقت الباقي، في تطبيق المنزل', whereOwn: 'ملحق مستقل', wherePlug: 'مع المقبس', whereShown: 'مكان ظهوره:', about: 'ما هذا؟', aboutWords: 'عن الكلمة بعد الاسم', aboutOwn: 'أين تُحفظ هذه؟', minShort: 'دقيقة', aboutTimer: 'ماذا يحدث عند انتهاء الوقت؟', timerPartNote: 'وقت تضبطه مرة من الأسفل، وعند انتهائه ينعكس المفتاح (المشتغل ينطفئ والمطفأ يشتغل). وهذا عدد الدقائق الباقية عليه. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', partAutoOff: 'Inching: الوقت الباقي، في تطبيق المنزل', nameWord: 'كلمته بعد اسم الجهاز:', nameAutoTimer: 'Timer (تلقائي)', nameAutoInch: 'Inch (تلقائي)', autoOffPartNote: 'Inching هو اسم الإطفاء التلقائي في تطبيق Tuya: كلما اشتغل المفتاح انطفأ من نفسه بعد المدة المضبوطة. وهذا عدد الدقائق الباقية محسوبًا من لحظة التشغيل. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', trial: 'تجريبي', inchNote: 'مدته تُضبط من إعدادات الجهاز نفسه في الأسفل.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء', readHas: 'يرسل هذا الجهاز:', rk_power: 'الواط', rk_voltage: 'الفولت', rk_current: 'الأمبير', rk_energy: 'الاستهلاك (kWh)', hasReadings: 'قراءات الكهرباء',
+      saved: 'تم الحفظ', partSwitch: 'مفتاح', partLight: 'إضاءة', partInching: 'Inching (الإطفاء التلقائي): تفعيل أو إيقاف', partTimer: 'المؤقت: الوقت الباقي، في تطبيق المنزل', whereOwn: 'ملحق مستقل', wherePlug: 'مع المقبس', whereShown: 'مكان ظهوره:', about: 'ما هذا؟', aboutWords: 'عن الكلمة بعد الاسم', aboutOwn: 'أين تُحفظ هذه؟', minShort: 'دقيقة', aboutTimer: 'ماذا يحدث عند انتهاء الوقت؟', timerPartNote: 'وقت تضبطه مرة من الأسفل، وعند انتهائه ينعكس المفتاح (المشتغل ينطفئ والمطفأ يشتغل). وهذا عدد الدقائق الباقية عليه. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', partAutoOff: 'Inching: الوقت الباقي، في تطبيق المنزل', nameWord: 'كلمته بعد اسم الجهاز:', nameAutoTimer: 'Timer (تلقائي)', nameAutoInch: 'Inch (تلقائي)', autoOffPartNote: 'Inching هو اسم الإطفاء التلقائي في تطبيق Tuya: كلما اشتغل المفتاح انطفأ من نفسه بعد المدة المضبوطة. وهذا عدد الدقائق الباقية محسوبًا من لحظة التشغيل. يظهر حساسَ إضاءة (وكلمة «lux» من Apple)، والملحق المستقل تنقله إلى غرفة للعدّادات.', inchNote: 'مدته تُضبط من إعدادات الجهاز نفسه في الأسفل.', labelPh: 'الاسم وحده', partReadings: 'قراءات الكهرباء', rk_power: 'الواط', rk_voltage: 'الفولت', rk_current: 'الأمبير', rk_energy: 'الاستهلاك (kWh)', hasReadings: 'قراءات الكهرباء',
       readNote: 'تظهر في تطبيق Eve وتطبيقات HomeKit الأخرى التي تقرؤها؛ تطبيق المنزل من Apple يخلو من عرض أرقام الكهرباء. يبدأ عدّ الاستهلاك من لحظة تفعيل هذا الخيار.',
       labelNote: 'الكلمة التي تأتي بعد اسم الجهاز لكل جزء (مثل USB). اتركها فارغة للجزء الذي يحمل اسم الجهاز وحده.',
       whyUnheard: 'لم يعلن هذا الجهاز عن نفسه على الشبكة التي عليها Homebridge. إذا كان على شبكة أخرى (شبكة ضيوف أو شبكة IoT) فافتح «خيارات» واكتب عنوان IP له تحت «متقدم».',
@@ -499,7 +499,7 @@
       html += usable.map((d) => `<div class="te-found">
         <input type="checkbox" data-pick="${esc(d.id)}" ${picks.get(d.id).use ? 'checked' : ''} aria-label="${esc(d.name)}">
         <div class="te-grow"><input type="text" class="form-control form-control-sm" data-pname="${esc(d.id)}" value="${esc(picks.get(d.id).name)}" dir="auto">
-          <div class="te-muted">${kindOf(d)}${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}${d.parts.filter((p) => !p.trial && p.type !== 'readings').length > 1 ? ` · ${d.parts.filter((p) => !p.trial && p.type !== 'readings').map((p) => esc(partLabel(p))).join(lang === 'ar' ? '، ' : ', ')}` : ''}${d.parts.some((p) => p.type === 'readings') ? ` · ${t('hasReadings')}` : ''}${d.guessed ? ` · ${t('guess')}` : ''}</div></div>
+          <div class="te-muted">${kindOf(d)}${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}${d.parts.filter((p) => !p.optIn && p.type !== 'readings').length > 1 ? ` · ${d.parts.filter((p) => !p.optIn && p.type !== 'readings').map((p) => esc(partLabel(p))).join(lang === 'ar' ? '، ' : ', ')}` : ''}${d.parts.some((p) => p.type === 'readings') ? ` · ${t('hasReadings')}` : ''}${d.guessed ? ` · ${t('guess')}` : ''}</div></div>
         <div>${statusPill(d)}</div></div>`).join('');
       if (usable.some((d) => !d.ip)) { html += `<div class="te-muted mt-1">${t('missingNote')}</div>`; }
       html += `<div class="mt-2"><button class="btn btn-primary" id="te-add-btn">${t('addTicked')}</button></div>`;
@@ -554,7 +554,9 @@
         } else if (open) {
           const feats = entry.features ?? {};
           const info = (text, flat = false, title = 'about') => `<details class="te-info ${flat ? 'te-flat' : ''}"><summary>${t(title)}</summary><div>${text}</div></details>`;
-          const ticked = (p) => (p.trial ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
+          /** How this device is shown now: its own choice, else the one for all devices. */
+          const viaNow = !status.matter ? 'homekit' : ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+          const ticked = (p) => (p.optIn ? feats[p.key] === true || feats[p.key] === 'own' : feats[p.key] !== false);
           /** Inching's switch sits with Inching's time left, not between the plug and the timer. */
           const together = (parts) => {
             const at = parts.findIndex((p) => p.type === 'autooff');
@@ -574,7 +576,7 @@
                 <option value="">${t('viaAsAll')}: ${t(`via_${all}`)}</option>
                 ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
               </select><div class="te-muted mt-2">${t('viaSame')}</div>
-              ${d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>` : ''}</div>`;
+              ${d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1 ? `<label class="te-part-main mt-3"><input type="checkbox" id="te-o-group" ${entry.matterGroup !== false ? 'checked' : ''}><span class="te-part-t">${t('groupTitle')}</span></label><div class="te-muted mt-1">${t('groupNote')}</div>${info(t('groupMore'))}` : ''}</div>`;
           };
           // A number inside a sentence keeps its own direction, so it is not turned round in Arabic.
           const ltr = (text) => `\u2066${text}\u2069`;
@@ -592,25 +594,25 @@
               </select></div>`;
           };
           const partRow = (p) => {
-            const tick = `<input type="checkbox" data-part="${esc(p.key)}" data-trial="${p.trial ? 1 : ''}" ${ticked(p) ? 'checked' : ''}>`;
+            const tick = `<input type="checkbox" data-part="${esc(p.key)}" data-optin="${p.optIn ? 1 : ''}" ${ticked(p) ? 'checked' : ''}>`;
             if (p.type === 'readings') {
               return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${t('partReadings')}</span></label>
                 <div class="te-chips">${(p.kinds ?? []).map((k) => `<span class="te-pill">${t(`rk_${k}`)}</span>`).join('')}</div>${info(t('readNote'))}</div>`;
             }
             if (p.type === 'timer' || p.type === 'autooff') {
-              return `<div class="te-part ${ticked(p) ? '' : 'te-part-off'}"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span><span class="te-pill te-warn">${t('trial')}</span></label>
-                <div class="te-part-sub"><span>${t('nameWord')}</span><input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="" value="${esc((entry.labels ?? {})[p.key] ?? '')}" placeholder="${t(p.type === 'timer' ? 'nameAutoTimer' : 'nameAutoInch')}">
+              return `<div class="te-part ${ticked(p) ? '' : 'te-part-off'}"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span>${status.matter ? `<span class="te-pill">${t('hkOnly')}</span>` : ''}</label>
+                ${viaNow === 'matter' ? `<div class="te-muted mb-1">${t('hkOnlyNow')}</div>` : ''}<div class="te-part-sub"><span>${t('nameWord')}</span><input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="" value="${esc((entry.labels ?? {})[p.key] ?? '')}" placeholder="${t(p.type === 'timer' ? 'nameAutoTimer' : 'nameAutoInch')}">
                   <span>${t('whereShown')}</span><select class="form-control form-control-sm" data-where="${esc(p.key)}"><option value="own" ${feats[p.key] === true ? '' : 'selected'}>${t('whereOwn')}</option><option value="plug" ${feats[p.key] === true ? 'selected' : ''}>${t('wherePlug')}</option></select></div>
                 ${info(t(p.type === 'timer' ? 'timerPartNote' : 'autoOffPartNote'))}</div>`;
             }
-            if (p.trial) {
-              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span><span class="te-pill te-warn">${t('trial')}</span></label>${info(t('inchNote'))}</div>`;
+            if (p.optIn) {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span></label>${info(t('inchNote'))}</div>`;
             }
             return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t" dir="auto">${esc(entry.name ?? d.name)}</span>
               <input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}" aria-label="${t('labelPh')}"></label></div>`;
           };
           const several = d && d.parts.length > 1;
-          const hasWords = several && d.parts.some((p) => !p.trial && p.type !== 'readings');
+          const hasWords = several && d.parts.some((p) => !p.optIn && p.type !== 'readings');
           body = `<div class="te-inline">
             <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
             ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${together(d.parts).map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
@@ -651,7 +653,7 @@
       const name = $('te-o-name').value.trim();
       if (name && name !== entry.name) { entry.name = name; delete entry.nameSuggested; }
       const features = {};
-      box.querySelectorAll('[data-part]').forEach((c) => { if (c.dataset.trial) { if (c.checked) { features[c.dataset.part] = box.querySelector(`[data-where="${c.dataset.part}"]`)?.value === 'own' ? 'own' : true; } } else if (!c.checked) { features[c.dataset.part] = false; } });
+      box.querySelectorAll('[data-part]').forEach((c) => { if (c.dataset.optin) { if (c.checked) { features[c.dataset.part] = box.querySelector(`[data-where="${c.dataset.part}"]`)?.value === 'own' ? 'own' : true; } } else if (!c.checked) { features[c.dataset.part] = false; } });
       if (Object.keys(features).length) { entry.features = features; } else { delete entry.features; }
       const labels = {};
       box.querySelectorAll('[data-label]').forEach((c) => { const v = c.value.trim(); if (v !== c.dataset.default) { labels[c.dataset.label] = v; } });

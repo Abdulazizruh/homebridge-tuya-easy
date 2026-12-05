@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.3
+
+A review after the Matter work.
+
+- **No longer marked Trial:** the Inching switch, and the time left of a timer and of Inching. They have been in daily use. They are still shown only when ticked. Kinds of device not yet confirmed on real ones keep the mark.
+- **Clearer with Matter:** time left carries a "HomeKit only" mark where Matter is on, and for a device shown over Matter alone the settings say it shows only as "Its own accessory" (it does, in HomeKit). The heading above a device's parts is "What is shown", since it is no longer HomeKit alone.
+- **Shorter text** under the choice to hold a device's parts in one accessory; the rest is behind "What is this?".
+- Tidying with no change in behaviour: three unused texts and one unused function removed, a misplaced comment moved.
+
+**بالعربية**
+
+مراجعة بعد أعمال Matter.
+
+- **أُزيل وسم «تجريبي»** عن مفتاح Inching وعن الوقت الباقي للمؤقت ول Inching، فهي مستخدمة يوميًا. وتبقى تُعرض فقط عند تفعيلها. أنواع الأجهزة التي لم تتأكد على أجهزة حقيقية تحتفظ بالوسم.
+- **أوضح مع Matter:** الوقت الباقي عليه وسم «HomeKit فقط» إذا كان Matter مفعّلًا، وللجهاز المعروض عبر Matter فقط تذكر الإعدادات أنه يظهر فقط إذا كان «ملحق مستقل» (ويظهر فعلًا في HomeKit). وعنوان أجزاء الجهاز صار «ما يُعرض»، لأنه لم يعد HomeKit وحده.
+- **نص أقصر** تحت خيار جمع أجزاء الجهاز في ملحق واحد، والباقي خلف «ما هذا؟».
+- ترتيب دون تغيير في السلوك: حذف ثلاثة نصوص ودالة واحدة غير مستخدمة، ونقل تعليق في غير موضعه.
+
 ## 1.2.2
 
 - In a device's Options, the Inching switch and Inching's time left are next to each other; the timer no longer sits between them.

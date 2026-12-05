@@ -28,8 +28,3 @@ export function rememberNames(file, devices, now = Date.now()) {
   }
   return saved;
 }
-
-/** The remembered name of one device, by its ID; null when none. */
-export function rememberedName(saved, id) {
-  return (id && saved?.[id]?.name) || null;
-}

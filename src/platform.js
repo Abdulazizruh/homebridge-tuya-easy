@@ -521,7 +521,6 @@ export class TuyaEasyPlatform {
     this.devices.delete(id);
   }
 
-  /** Accessories of devices that are no longer in the settings leave Apple Home. */
   /** Matter accessories of devices no longer shown there are removed, once the opens have settled. */
   #sweepMatter() {
     if (!this.matterSide) {
@@ -535,6 +534,7 @@ export class TuyaEasyPlatform {
     this.timers.add(timer);
   }
 
+  /** Accessories of devices that are no longer in the settings leave Apple Home. */
   #prune() {
     const kept = new Set([...this.devices.values()].flatMap((d) => [d.accessory.UUID, ...(d.satellites ?? []).map((a) => a.UUID)]));
     const stale = [...this.cached.values()].filter((a) => !kept.has(a.UUID));

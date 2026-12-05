@@ -350,10 +350,10 @@ export function describeDevice(record) {
   // Offered as a switch that turns the feature on and off; the time stays as set in the app.
   if (parts.length && has('switch_inching') && Number.isFinite(record?.dpMap?.switch_inching?.dp)) {
     dps.switch_inching = record.dpMap.switch_inching.dp;
-    parts.push({ key: 'inching', type: 'inching', label: 'Inching', code: 'switch_inching', dp: dps.switch_inching, trial: true });
+    parts.push({ key: 'inching', type: 'inching', label: 'Inching', code: 'switch_inching', dp: dps.switch_inching, optIn: true });
   }
   // Time left, as a number in Apple Home. Apple gives a plug no place for it, so each is offered
-  // (a trial, unticked) as a light sensor whose figure is the minutes left. Two different things,
+  // (shown when ticked) as a light sensor whose figure is the minutes left. Two different things,
   // each with its own figure:
   // - the timer: a time set once, after which the switch changes over (on to off, or off to on);
   // - the auto-off: every time the switch comes on, it goes off by itself after the set time.
@@ -367,12 +367,12 @@ export function describeDevice(record) {
     if (functions[code]?.type === 'Integer' && ['', 's', 'sec', 'second', 'seconds', '秒'].includes(String(v.unit ?? '').toLowerCase()) && Number.isFinite(dp)) {
       dps[code] = dp;
       const scale = Number(v.scale);
-      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, owner: part.key, tail: 'Timer', short: 'Tmr', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), trial: true });
+      parts.push({ key: `timer${suffix}`, type: 'timer', label: `${before}Timer`, owner: part.key, tail: 'Timer', short: 'Tmr', code, dp, divide: 10 ** (Number.isFinite(scale) ? scale : 0), optIn: true });
     }
     // The device counts its auto-off without a word: the time left is worked out from the set
     // time and the moment the switch came on. Its place in the device's setting is the switch's.
     if (Number.isFinite(dps.switch_inching)) {
-      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inch`, owner: part.key, tail: 'Inch', short: 'Inch', of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), trial: true });
+      parts.push({ key: `autooff${suffix}`, type: 'autooff', label: `${before}Inch`, owner: part.key, tail: 'Inch', short: 'Inch', of: part.code, inching: 'switch_inching', channel: switches.indexOf(part), optIn: true });
     }
   }
   // Power readings the device reports (watts, volts, amps, energy used), each with its own scale.

@@ -113,7 +113,7 @@ class UiServer extends HomebridgePluginUiServer {
       home: record.home ?? null,
       model: record.productName ?? null,
       kind: described.kind,
-      parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), trial: Boolean(p.trial), kinds: p.kinds ?? null })),
+      parts: described.parts.map((p) => ({ key: p.key, type: p.type, label: p.label, dim: Boolean(p.bright), optIn: Boolean(p.optIn), kinds: p.kinds ?? null })),
       supported: described.supported,
       trial: described.trial,
       cloudOnly: described.cloudOnly,
