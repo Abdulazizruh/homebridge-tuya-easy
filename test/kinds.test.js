@@ -197,3 +197,31 @@ test('a device added by hand can be more than a plug or a dimmer: switches with 
   assert.deepEqual(MANUAL_TYPES.map((type) => as(type).trial), [false, false, false, false, false, true, true, true]);
   assert.equal(manualFields('aircon'), null);
 });
+
+test('with the cloud as a fallback, a command that fails on the home network goes through the cloud at once', async () => {
+  const hub = new FakeHub({ [records.plug.id]: true });
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], { mode: 'hybrid', hub, seen: heard(records.plug) });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  await new Promise((r) => setTimeout(r, 30));
+  const { Service: S, Characteristic: C } = b.api.hap;
+  const on = b.api.registered[0].accessory.getServiceById(S.Outlet, 'switch_1').getCharacteristic(C.On);
+  b.made[0].set = async () => { throw new Error('Timeout waiting for status response'); };
+  await on.setValue(true);
+  await waitFor(() => hub.sent.length === 1);
+  assert.deepEqual(hub.sent[0], [records.plug.id, [{ code: 'switch_1', value: true }]]);
+  b.platform.stop();
+});
+
+test('on the home network alone, a command that fails is refused and nothing is sent elsewhere', async () => {
+  const b = boot([{ id: records.plug.id, name: 'Kitchen Boiler' }], { seen: heard(records.plug) });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service: S, Characteristic: C } = b.api.hap;
+  const on = b.api.registered[0].accessory.getServiceById(S.Outlet, 'switch_1').getCharacteristic(C.On);
+  b.made[0].set = async () => { throw new Error('Timeout waiting for status response'); };
+  const before = quietLog.lines.length;
+  on.setValue(true);
+  await waitFor(() => quietLog.lines.slice(before).some(([, m]) => /command not carried out: Timeout waiting/.test(m)));
+  b.platform.stop();
+});

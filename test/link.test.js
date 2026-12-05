@@ -128,7 +128,7 @@ test('a device that does not connect says whether it is still heard on the netwo
   a.link.start();
   await waitFor(() => a.link.problem);
   // No answer at all (the fake's "connection timed out"): the way to the device is cut.
-  assert.match(a.link.problemText(), /still announces itself.*gets no answer.*Reconnecting the device from the router/);
+  assert.match(a.link.problemText(), /still announces itself.*gets no answer.*Possible causes, none of them certain.*reconnect the device from the router, or switch it off and on/);
   // Turned away: something else holds its few connections.
   a.link.problem = { ...a.link.problem, message: 'connect ECONNREFUSED 10.0.0.5:6668' };
   assert.match(a.link.problemText(), /turns the connection away.*another plugin or app/);

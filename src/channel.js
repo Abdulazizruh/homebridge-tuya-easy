@@ -205,8 +205,17 @@ export class DeviceChannel extends EventEmitter {
     }
     const localOk = this.local?.online && entries.every(([code]) => Number.isFinite(this.dps[code]));
     if (localOk) {
-      await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.dps[code], pick(value, 'local')])));
-      return;
+      try {
+        await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.dps[code], pick(value, 'local')])));
+        return;
+      } catch (err) {
+        // The home network looked open but the command did not go through. With the cloud as a
+        // fallback it is sent that way now, in the same breath. Every command is a value to hold
+        // (on, off, a level), never "the other way round", so sending it twice changes nothing.
+        if (!this.#cloudUp()) {
+          throw err;
+        }
+      }
     }
     if (!this.#cloudUp()) {
       throw new Error(this.hub ? 'The device is not reachable on the home network or through the cloud.' : 'The device is not reachable.');

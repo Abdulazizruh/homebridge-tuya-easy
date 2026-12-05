@@ -217,10 +217,10 @@ export class DeviceLink extends EventEmitter {
     }
     const ago = Date.now() - at;
     if (ago <= HEARD_LATELY_MS) {
-      // Its announcements arrive here, yet nothing sent to it is answered: the way to the device
-      // is cut while the way from it is open. That is the network, not the device being busy.
+      // Its announcements arrive here, yet nothing sent to it is answered. That narrows the cause
+      // but does not name it: the log lists what it may be and what to try, without claiming one.
       if (/EHOSTUNREACH|ENETUNREACH|ETIMEDOUT|timed out|timeout/i.test(this.problem?.message ?? '')) {
-        return '. It still announces itself, so it is powered and on the Wi-Fi: what it sends arrives here, but what is sent to it gets no answer. This is most often the Wi-Fi (the device moved between access points and the network still sends to the old one). Reconnecting the device from the router brings it back; keeping it on one access point stops it happening again';
+        return '. It still announces itself, so it is powered and on the Wi-Fi: what it sends arrives here, but what is sent to it gets no answer. Possible causes, none of them certain from here: the Wi-Fi no longer passes traffic to it (after it moved between access points, for example), the device is busy or stuck, or something between this computer and the device blocks the connection. Things to try: reconnect the device from the router, or switch it off and on';
       }
       return '. It still announces itself, so it is powered and on the Wi-Fi, but it turns the connection away: a Tuya device accepts very few local connections, and another plugin or app that talks to it on the home network (a second Tuya plugin, Home Assistant) can hold them. Switching the device off and on frees it';
     }

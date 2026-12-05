@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.0.4
+
+- **A command that fails on the home network goes through the cloud at once.** With "Local first, cloud as a fallback", a device that looked reachable but did not take the command used to refuse it. The command is now sent through the cloud in the same breath. Every command is a value to hold (on, off, a level), so sending it twice changes nothing. Under "Local only" nothing is sent elsewhere.
+- **"Local only" says exactly what it covers.** Commands from Apple Home stay on the home network. A device's own settings (under Options), and looking up a key the device changed, go through your account and need the internet. The settings page and the README now say so, and the device's own settings carry a "needs the internet" mark.
+- **The log no longer names one cause when it cannot know.** A device that announces itself but gives no answer was said to be cut off by the Wi-Fi. That is one possibility among several; the log now lists them and what to try.
+
+**بالعربية**
+
+- **الأمر الذي يفشل محليًا يُرسل عبر السحابة فورًا.** في وضع «محلي أولًا والسحابة احتياطًا» كان الجهاز الذي يبدو متصلًا ثم يتعذر عليه تنفيذ الأمر يرفضه. صار الأمر يُرسل عبر السحابة في اللحظة نفسها. كل أمر هو قيمة مطلوبة (تشغيل، إطفاء، مستوى)، فإرساله مرتين يبقى دون أثر. وفي وضع «محلي فقط» يبقى كل شيء داخل الشبكة.
+- **«محلي فقط» يذكر بدقة ما يشمله.** أوامر تطبيق المنزل تبقى على شبكة البيت. أما إعدادات الجهاز نفسه (في «خيارات») وجلب المفتاح إذا غيّره الجهاز فتمر عبر حسابك وتتطلب الإنترنت. صفحة الإعدادات و README يذكران ذلك، وعلى إعدادات الجهاز نفسه علامة «يتطلب الإنترنت».
+- **السجل توقف عن الجزم بسبب واحد حين يتعذر العلم به.** الجهاز الذي يعلن عن نفسه ويبقى دون رد كان يوصف بأن الشبكة اللاسلكية قطعته. هذا احتمال من عدة احتمالات، وصار السجل يعددها ويذكر ما يُجرَّب.
+
 ## 1.0.3
 
 - **Temperature step in Apple Home.** An air conditioner, heater or thermostat that takes half degrees (or finer) has a choice in its options: as the device, or a whole degree. The step is never finer than the device takes, it applies to every temperature dial of the device, and it is applied without a restart. A device that takes whole degrees only says so and has nothing to choose.

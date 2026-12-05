@@ -209,7 +209,7 @@
       modeCloud: 'Cloud only',
       modeNoteHybrid: 'Every device is reached on your home network when it can be. One that cannot (out of reach, behind a hub, or battery powered) goes through Tuya\'s cloud, a little slower.',
       modeNoteCloud: 'Every command goes through Tuya\'s cloud and needs the internet. Choose this only when the devices are on another network.',
-      modeNote: 'Fastest, and it works when the internet is down. The account is used once to bring your devices; after that every command stays inside your home network.',
+      modeNote: 'Fastest, and it works when the internet is down. The account is used to bring your devices; after that every command from Apple Home stays inside your home network. Two things still go through your account and need the internet: a device\'s own settings (under Options), and looking up a key the device changed.',
       linkTitle: 'Link your account, once',
       linkS1: 'Open the Tuya or Smart Life app on your phone:', linkPath: 'Me → Settings (gear) → Account and Security → User Code',
       linkS2: 'Type the User Code here and press the button.', linkS3: 'Scan the code that appears with the app (the scan button, top of the home page) and press Confirm.',
@@ -239,7 +239,7 @@
       homeNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.',
       diagTitle: 'Support and troubleshooting', diagNote: 'What each device is and how the plugin reads it, to send when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.',
       diagMake: 'Make the report', diagCopy: 'Copy', diagSave: 'Save as a file', copied: 'Copied.',
-      ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and sent through your account, like the Tuya app does. Not shown in Apple Home.', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
+      ownSettings: 'The device\'s own settings', ownNote: 'Kept in the device itself and read and sent through your account, like the Tuya app does, so they need the internet even when the devices are reached on the home network only. Not shown in Apple Home.', needsNet: 'needs the internet', ownAsk: 'Asking the device…', ownOff: 'The device is offline in the account; its settings cannot be changed now.',
       set_relay_status: 'When power returns', set_light_mode: 'Indicator light', set_child_lock: 'Child lock', set_countdown_set: 'Timer',
       setTimer: 'Timer', setTimerPart: 'Timer, {n}', setLeft: 'Time left', setInching: 'Inching time (auto-off)', setInchingPart: 'Inching time, switch {n}', timerNote: 'When the time ends the switch changes over: on becomes off, off becomes on.',
       timerOff: 'not running', timerLeft: '{t} left', minutes: 'minutes', seconds: 'seconds', setBtn: 'Set', stopBtn: 'Stop', againBtn: 'Read again', inchingOff: 'Inching is not turned on', inchingOn: 'Inching is on',
@@ -262,7 +262,7 @@
       modeCloud: 'سحابي فقط',
       modeNoteHybrid: 'يُتصل بكل جهاز على شبكة بيتك متى أمكن. والجهاز الذي يتعذر ذلك معه (بعيد عن الشبكة، أو خلف بوابة، أو يعمل ببطارية) يمر عبر سحابة Tuya بسرعة أقل قليلًا.',
       modeNoteCloud: 'يمر كل أمر عبر سحابة Tuya ويحتاج الإنترنت. اختر هذا فقط إذا كانت الأجهزة على شبكة أخرى.',
-      modeNote: 'الأسرع، ويعمل عند انقطاع الإنترنت. يُستخدم الحساب مرة واحدة لجلب أجهزتك، وبعدها يبقى كل أمر داخل شبكة بيتك.',
+      modeNote: 'الأسرع، ويعمل عند انقطاع الإنترنت. يُستخدم الحساب لجلب أجهزتك، وبعدها يبقى كل أمر من تطبيق المنزل داخل شبكة بيتك. أمران يمران عبر حسابك ويتطلبان الإنترنت: إعدادات الجهاز نفسه (في «خيارات»)، وجلب المفتاح إذا غيّره الجهاز.',
       linkTitle: 'اربط حسابك مرة واحدة',
       linkS1: 'افتح تطبيق Tuya أو Smart Life على جوالك:', linkPath: 'Me ← Settings ← Account and Security ← User Code',
       linkS2: 'اكتب رمز المستخدم هنا واضغط الزر.', linkS3: 'امسح الرمز الذي يظهر من التطبيق (زر المسح أعلى الصفحة الرئيسية) ثم اضغط تأكيد.',
@@ -292,7 +292,7 @@
       homeNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.',
       diagTitle: 'الدعم وحل المشكلات', diagNote: 'يصف كل جهاز وطريقة قراءة الإضافة له، لترسله حين يتعطل جهاز أو يكون من نوع غير مدعوم بعد. يخلو من المفاتيح والحساب والعناوين وأسماء الأجهزة.',
       diagMake: 'أنشئ التقرير', diagCopy: 'نسخ', diagSave: 'احفظه ملفًا', copied: 'تم النسخ.',
-      ownSettings: 'إعدادات الجهاز نفسه', ownNote: 'تُحفظ في الجهاز نفسه وتُرسل عبر حسابك كما يفعل تطبيق Tuya، وليس مكانها تطبيق المنزل.', ownAsk: 'جارٍ سؤال الجهاز…', ownOff: 'الجهاز غير متصل في الحساب، فيتعذر تغيير إعداداته الآن.',
+      ownSettings: 'إعدادات الجهاز نفسه', ownNote: 'تُحفظ في الجهاز نفسه وتُقرأ وتُرسل عبر حسابك كما يفعل تطبيق Tuya، فهي تتطلب الإنترنت حتى لو كان الوصول إلى الأجهزة محليًا فقط. وليس مكانها تطبيق المنزل.', needsNet: 'يتطلب الإنترنت', ownAsk: 'جارٍ سؤال الجهاز…', ownOff: 'الجهاز غير متصل في الحساب، فيتعذر تغيير إعداداته الآن.',
       set_relay_status: 'عند عودة الكهرباء', set_light_mode: 'ضوء المؤشر', set_child_lock: 'قفل الأطفال', set_countdown_set: 'المؤقت',
       setTimer: 'المؤقت', setTimerPart: 'المؤقت، {n}', setLeft: 'الوقت الباقي', setInching: 'مدة Inching (الإطفاء التلقائي)', setInchingPart: 'مدة Inching، المفتاح {n}', timerNote: 'عند انتهاء الوقت ينعكس المفتاح: المشتغل ينطفئ والمطفأ يشتغل.',
       timerOff: 'متوقف', timerLeft: 'بقي {t}', minutes: 'دقيقة', seconds: 'ثانية', setBtn: 'اضبط', stopBtn: 'أوقف', againBtn: 'اقرأ من جديد', inchingOff: 'Inching غير مفعّل', inchingOn: 'Inching مفعّل',
@@ -562,7 +562,7 @@
             ${tempSec(d, entry)}
             ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}
             ${d?.trial ? `<div class="te-alert-warn mt-2 mb-2"><strong>${t('trialKind')}</strong> · ${t('trialKindNote')}</div>` : ''}
-            ${d?.settings?.length && status.account?.linked ? `<div class="te-sec" id="te-o-own" data-id="${esc(entry.id)}"><div class="te-sec-t">${t('ownSettings')}</div><div id="te-o-own-body"><div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div></div>${info(t('ownNote'), true, 'aboutOwn')}</div>` : ''}
+            ${d?.settings?.length && status.account?.linked ? `<div class="te-sec" id="te-o-own" data-id="${esc(entry.id)}"><div class="te-sec-t">${t('ownSettings')} <span class="te-pill" style="text-transform:none;font-weight:400">${t('needsNet')}</span></div><div id="te-o-own-body"><div class="te-skel"><span class="te-spin"></span> ${t('ownAsk')}</div></div>${info(t('ownNote'), true, 'aboutOwn')}</div>` : ''}
             <div class="te-sec"><details><summary style="cursor:pointer;font-weight:600;padding:4px 0">${t('advanced')}</summary><div class="te-muted mt-1">${t('advNote')}</div>
               <div class="te-row mt-2"><input type="text" class="form-control" id="te-o-host" placeholder="${t('ip')}" dir="ltr" inputmode="decimal" value="${esc(entry.host ?? '')}" style="max-width:190px">
               <select class="form-control" id="te-o-ver" style="max-width:130px" aria-label="${t('proto')}">${['', '3.1', '3.3', '3.4', '3.5'].map((v) => `<option value="${v}" ${String(entry.version ?? '') === v ? 'selected' : ''}>${v || t('proto')}</option>`).join('')}</select></div></details></div>
