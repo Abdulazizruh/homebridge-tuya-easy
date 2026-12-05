@@ -3,7 +3,7 @@
   "pluginType": "platform",
   "singular": true,
   "customUi": true,
-  "headerDisplay": "Local control of Tuya and Smart Life devices. Use the form above to link your account once and bring your devices.",
+  "headerDisplay": "Local control of Tuya and Smart Life devices, over HomeKit or Matter. Use the form above to link your account once and bring your devices.",
   "footerDisplay": "Unofficial project, not affiliated with Tuya. Run this plugin as a child bridge.",
   "schema": {
     "type": "object",

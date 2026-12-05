@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.5
+
+- The plugin's description (what Homebridge and npm show before installing) and the top of the README now say that devices are shown over HomeKit or Matter. No change in behaviour.
+
+**بالعربية**
+
+- وصف الإضافة (ما يعرضه Homebridge و npm قبل التثبيت) وأعلى README صارا يذكران أن الأجهزة تُعرض عبر HomeKit أو Matter. دون تغيير في السلوك.
+
 ## 1.2.4
 
 - **How each device is shown, at a glance.** Where Matter is on for the bridge, every device in the list carries a small mark beside its state: HomeKit, HomeKit + Matter, or Matter.

@@ -18,7 +18,7 @@
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-tuya-easy"></a>
 </p>
 
-Tuya and Smart Life devices in Apple Home, controlled locally over your home network, with Tuya's cloud as an optional fallback. [بالعربية](README.ar.md)
+Tuya and Smart Life devices in Apple Home, over HomeKit or Matter, controlled locally over your home network, with Tuya's cloud as an optional fallback. [بالعربية](README.ar.md)
 
 | | |
 |---|---|
@@ -27,6 +27,7 @@ Tuya and Smart Life devices in Apple Home, controlled locally over your home net
 | **Local keys by themselves** | The key each device needs for local control comes from your own account when you link it. **No developer account, no other Tuya plugin, no key-extraction tool and no key typed by hand** |
 | **Local control** | After the link, every command goes Apple Home → Homebridge → the device, directly on your home network. It keeps working when the internet is down |
 | **Cloud as a fallback, if you choose it** | A device that cannot be reached at home (out of reach, behind a Zigbee or Bluetooth hub, or battery powered) goes through Tuya's cloud instead of showing "No Response", and comes back to the home network by itself |
+| **HomeKit or Matter** | Each device is shown through HomeKit, through Matter, or both: your choice, for all devices or one by one. Over Matter the same devices reach Google Home, Alexa and SmartThings too, and Apple Home shows a plug's power on its tile. [More](#matter-optional) |
 | **Away from home** | With an Apple home hub at home (Apple TV, HomePod), like any Apple Home accessory |
 | **Its own space** | Its own child bridge, its own files and its own names. It never reads or writes another Tuya plugin's data unless you press the button that reads it |
 
