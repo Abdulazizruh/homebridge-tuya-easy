@@ -12,6 +12,7 @@ import { LanScanner } from './scan.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 import { TuyaCloud } from './tuyaCloud.js';
+import { ViaNote } from './viaNote.js';
 
 const START_GAP_MS = 300;
 const TIMER_ASK_MS = 20_000;
@@ -413,8 +414,9 @@ export class TuyaEasyPlatform {
     local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
     // The settings page shows who is connected: told at once, not at the next minute.
     link.on('online', () => this.#beat());
+    const viaNote = new ViaNote((text) => this.log.info(`[${name}] ${text}`), this.overrides.viaSettleMs);
     link.on('via', (via) => {
-      this.log.info(`[${name}] now reached ${via === 'cloud' ? 'through the cloud' : 'on the home network'}.`);
+      viaNote.heard(via);
       this.#beat();
     });
     if (via === 'matter') {
@@ -440,7 +442,7 @@ export class TuyaEasyPlatform {
     }, gap);
     timer.unref?.();
     this.timers.add(timer);
-    this.devices.set(entry.id, { link, handler, accessory, entry, mark, timer, satellites: [...satellites.values()] });
+    this.devices.set(entry.id, { link, handler, viaNote, accessory, entry, mark, timer, satellites: [...satellites.values()] });
   }
 
   /**
@@ -512,6 +514,7 @@ export class TuyaEasyPlatform {
     clearTimeout(device.timer);
     this.timers.delete(device.timer);
     device.handler.stop();
+    device.viaNote?.stop();
     this.matterSide?.release(id);
     device.link.removeAllListeners();
     device.link.stop();

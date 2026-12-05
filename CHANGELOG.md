@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.1.1
+
+**A quieter log in hybrid mode.**
+
+- A device that misses one answer on the home network is still reached through the cloud at once, but the move is written in the log only when it lasts a minute, and the return only when the move was written. A hop of a few seconds and back, which some networks produce every few minutes, is no longer written each time.
+- Nothing else changes: commands, the state shown in the Home app, HomeKit and Matter work as in 1.1.0.
+
+**بالعربية**
+
+**سجل أهدأ في الوضع الهجين.**
+
+- الجهاز الذي يفوته رد واحد على الشبكة المحلية يُوصَل إليه عبر السحابة فورًا كما كان، لكن الانتقال يُكتب في السجل فقط إذا استمر دقيقة، والعودة تُكتب فقط إذا كُتب الانتقال. القفزة التي تدوم ثوانيَ ثم تعود، وتتكرر في بعض الشبكات كل بضع دقائق، لم تعد تُكتب كل مرة.
+- ما سوى ذلك كما هو: الأوامر، والحالة الظاهرة في تطبيق المنزل، و HomeKit و Matter تعمل كما في 1.1.0.
+
 ## 1.1.0
 
 **Matter, next to HomeKit.** Where Matter is switched on for this plugin's bridge in Homebridge 2, the same devices can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings and others. Nothing changes for HomeKit until you choose it.
