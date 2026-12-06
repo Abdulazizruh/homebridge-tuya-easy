@@ -405,7 +405,7 @@ export class TuyaEasyPlatform {
       }
       satellites.set(part.key, own);
     }
-    const viaNote = new ViaNote((text) => this.log.info(`[${name}] ${text}`), this.overrides.viaSettleMs);
+    const viaNote = new ViaNote((text) => this.log.info(`[${name}] ${text}`), this.overrides.viaSettleMs, () => local?.problemText?.() ?? '');
     const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs, satellites, onConnected: (at) => viaNote.said(at) });
     if (handler.removed) {
       this.#homeLater('a part was removed in the settings');

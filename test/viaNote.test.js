@@ -63,3 +63,22 @@ test('a device said to be connected on the home network: nothing more is written
   await sleep(100);
   assert.deepEqual(lines, []);
 });
+
+test('a device that stays on the cloud after starting there: said once, with what keeps it off the home network', async () => {
+  const lines = [];
+  const note = new ViaNote((text) => lines.push(text), 30, () => 'found at 10.0.0.5 (protocol 3.4) but the connection failed: the device did not answer in time');
+  note.said('cloud');
+  await sleep(120);
+  assert.deepEqual(lines, ['still reached through the cloud. On the home network: found at 10.0.0.5 (protocol 3.4) but the connection failed: the device did not answer in time.']);
+  note.heard('local');
+  assert.equal(lines.at(-1), 'now reached on the home network.');
+  assert.equal(lines.length, 2);
+});
+
+test('a move to the cloud that lasts carries the reason', async () => {
+  const lines = [];
+  const note = new ViaNote((text) => lines.push(text), 20, () => 'the connection at 10.0.0.5 (protocol 3.3) was closed by the device');
+  note.heard('cloud');
+  await sleep(60);
+  assert.deepEqual(lines, ['now reached through the cloud. On the home network: the connection at 10.0.0.5 (protocol 3.3) was closed by the device.']);
+});

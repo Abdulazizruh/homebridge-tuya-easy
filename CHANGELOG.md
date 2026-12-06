@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.8
+
+- **A device that stays on the cloud: the log says why.** In "local first, cloud as a fallback", a device that could not be reached on the home network was served through the cloud with no word on the cause. Now, once it has been there for a minute, one line says so and gives what the home network answered (the address tried, and whether the device refused, did not answer, or is not heard at all). Short hops stay unwritten.
+
+**بالعربية**
+
+- **الجهاز الذي يبقى على السحابة: السجل يذكر السبب.** في وضع «المحلي أولًا والسحابة احتياطًا» كان الجهاز الذي يتعذر الوصول إليه على الشبكة المنزلية يُخدَم عبر السحابة دون ذكر السبب. صار السجل يكتب سطرًا واحدًا بعد دقيقة من بقائه هناك، وفيه ما ردّت به الشبكة المنزلية (العنوان الذي جُرّب، وهل رفض الجهاز الاتصال أو لم يُجب أو لم يُسمع أصلًا). التنقلات القصيرة تبقى دون كتابة.
+
 ## 1.2.7
 
 - **The log says when a device comes back to the home network after starting through the cloud.** A device that missed its first answer at start was written as "connected through the cloud", and its return a few seconds later was not written, so the log read as if it had stayed there. Now the line "now reached on the home network." follows. Short hops later on stay unwritten, as before.

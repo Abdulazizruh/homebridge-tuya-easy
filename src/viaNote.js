@@ -9,9 +9,17 @@ export class ViaNote {
   #timer = null;
   #told = false;
 
-  constructor(write, settleMs = VIA_SETTLE_MS) {
+  /** `why` gives, in a sentence, what keeps the device off the home network ('' when not known). */
+  constructor(write, settleMs = VIA_SETTLE_MS, why = () => '') {
     this.write = write;
     this.settleMs = settleMs;
+    this.why = why;
+  }
+
+  #reason() {
+    let text = '';
+    try { text = String(this.why() ?? '').trim(); } catch { /* not known */ }
+    return text ? ` On the home network: ${text.replace(/\.$/, '')}.` : '';
   }
 
   heard(via) {
@@ -24,7 +32,7 @@ export class ViaNote {
       this.#timer = setTimeout(() => {
         this.#timer = null;
         this.#told = true;
-        this.write('now reached through the cloud.');
+        this.write(`now reached through the cloud.${this.#reason()}`);
       }, this.settleMs);
       this.#timer.unref?.();
       return;
@@ -40,6 +48,14 @@ export class ViaNote {
     clearTimeout(this.#timer);
     this.#timer = null;
     this.#told = via === 'cloud';
+    if (this.#told) {
+      // Still there after a while: said once, with what keeps it off the home network.
+      this.#timer = setTimeout(() => {
+        this.#timer = null;
+        this.write(`still reached through the cloud.${this.#reason()}`);
+      }, this.settleMs);
+      this.#timer.unref?.();
+    }
   }
 
   stop() {
