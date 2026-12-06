@@ -131,7 +131,7 @@
 
 Homebridge 2 يشغّل خادم Matter بجانب HomeKit لكل جسر. إذا فُعّل لجسر هذه الإضافة أمكن عرض نفس الأجهزة عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. ويبقى HomeKit كما هو تمامًا حتى تختار غير ذلك.
 
-1. في Homebridge: **Plugins**، ثم هذه الإضافة، ثم **Settings**، ثم **Child Bridge Settings**، فعّل **Enable Matter** واحفظ وأعد تشغيل الجسر. بعدها تصير علامة Matter بجانب **Tuya Easy** خضراء في صفحة الحالة في Homebridge.
+1. في Homebridge: **Plugins**، ثم هذه الإضافة، ثم **Settings**، ثم **Child Bridge Settings**، فعّل **Enable Matter** واحفظ وأعد تشغيل الجسر. بعدها تصير علامة Matter بجانب **Tuya Easy** خضراء في صفحة الحالة في Homebridge. مع تفعيل Matter يزيد بدء الجسر بضع ثوانٍ (Homebridge يحمّل Matter أولًا)، والتحكم بعدها بالسرعة نفسها.
 2. في صفحة إعدادات الإضافة، تحت **Matter (اختياري)**، اختر طريقة عرض كل الأجهزة: **HomeKit** (كما هو دائمًا)، أو **HomeKit و Matter**، أو **Matter فقط**. ولكل جهاز اختياره الخاص تحت **طريقة الربط** في خياراته.
 3. اربط جسر Matter من التطبيق الآخر برمز الربط الذي يعرضه Homebridge تحت **Bridge Settings** لهذه الإضافة.
 4. **تطبيق ثانٍ** (Google Home أو Alexa أو SmartThings): رمز Homebridge يُستخدم مرة واحدة، للتطبيق الأول. للتطبيق التالي خذ رمزًا جديدًا من الأول: في تطبيق المنزل، **إعدادات المنزل**، ثم **Home Hubs & Bridges**، ثم هذا الجسر، ثم **Turn On Pairing Mode**، وأدخل ذلك الرمز في التطبيق الآخر من حيث يضيف جهاز Matter. الحالة واحدة في كل مكان، وكل تطبيق يحتاج مركز Matter خاصًا به في البيت. قد يظهر الجسر في تطبيق المنزل باسم «Matter Accessory»، واسمه يُغيَّر من الصفحة نفسها، إلى «Tuya Easy Matter» مثلًا، ليتميّز عن جسر HomeKit.
