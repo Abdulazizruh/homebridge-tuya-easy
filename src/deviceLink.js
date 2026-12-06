@@ -12,6 +12,16 @@ import TuyAPI from 'tuyapi';
 const STATUS_REPORT = 8;
 const RETRY_STEPS_MS = [2_000, 5_000, 10_000, 30_000, 60_000];
 const HASTEN_EVERY_MS = 10_000;
+/**
+ * How patient the link is. The library's own waits (5 s to connect, 2 s for the answer to a
+ * keep-alive) suit a device with a good signal; one on a weak Wi-Fi answers late now and then,
+ * and was dropped and reconnected for it, over and over. A late answer is waited for instead.
+ * The keep-alive goes every 10 s, so its answer is waited for less than that.
+ */
+const CONNECT_WAIT_S = 15;
+const ANSWER_WAIT_S = 8;
+/** A command is not kept waiting that long: given up after this, so it can go another way. */
+const COMMAND_WAIT_MS = 5_000;
 /** A device announces itself every few seconds; silent for longer than this, it is not heard. */
 const HEARD_LATELY_MS = 60_000;
 /** Tried in turn when the device has not announced its version (for example across a VLAN). */
@@ -22,8 +32,9 @@ export class DeviceLink extends EventEmitter {
    * @param {{id: string, key: string, host?: string|null, version?: string|null, name?: string,
    *   scanner?: import('./scan.js').LanScanner|null, log?: object, createDevice?: Function, retrySteps?: number[]}} options
    */
-  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS, refresh = false, askMs = 0 }) {
+  constructor({ id, key, host = null, version = null, name = id, scanner = null, log = null, createDevice = null, retrySteps = RETRY_STEPS_MS, refresh = false, askMs = 0, commandWaitMs = COMMAND_WAIT_MS }) {
     super();
+    this.commandWaitMs = commandWaitMs;
     this.id = id;
     this.key = key;
     this.host = host || null;
@@ -135,6 +146,12 @@ export class DeviceLink extends EventEmitter {
       return; // a key of the wrong length: nothing to retry until the settings change
     }
     this.device = dev;
+    if ('_connectTimeout' in dev) {
+      dev._connectTimeout = CONNECT_WAIT_S;
+    }
+    if ('_responseTimeout' in dev) {
+      dev._responseTimeout = ANSWER_WAIT_S;
+    }
     dev.on('data', (data, command) => this.#onData(dev, data, command === STATUS_REPORT));
     dev.on('dp-refresh', (data) => this.#onData(dev, data, false));
     dev.on('error', (err) => { this.log?.debug?.(`[${this.name}] ${err?.message ?? err}`); });
@@ -149,6 +166,11 @@ export class DeviceLink extends EventEmitter {
       if (this.device !== dev || this.stopped) {
         return;
       }
+      // Small packets go at once, and a link that has died silently is noticed by the system.
+      try {
+        dev.client?.setNoDelay?.(true);
+        dev.client?.setKeepAlive?.(true, 10_000);
+      } catch { /* the socket is the library's; the link works without these */ }
       this.address = { ip: target.ip, version: target.version };
       this.failures = 0;
       this.problem = null;
@@ -313,7 +335,16 @@ export class DeviceLink extends EventEmitter {
       throw new Error('The device is not reachable.');
     }
     const data = Object.fromEntries(Object.entries(dps).map(([dp, value]) => [String(dp), value]));
-    await dev.set({ multiple: true, data });
+    const sending = Promise.resolve().then(() => dev.set({ multiple: true, data }));
+    sending.catch(() => {}); // given up below: its late failure is not left unhandled
+    let timer;
+    try {
+      await Promise.race([sending, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('The device did not answer the command in time.')), this.commandWaitMs);
+      })]);
+    } finally {
+      clearTimeout(timer);
+    }
     // Shown at once; the device's own report follows and wins.
     const changed = {};
     for (const [dp, value] of Object.entries(data)) {

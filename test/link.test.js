@@ -147,3 +147,32 @@ test('a device that does not connect says whether it is still heard on the netwo
   assert.match(b.link.problemText(), /has not announced itself for 10 min/);
   b.link.stop();
 });
+
+test('the link is patient with a device that answers late, and a command is not kept waiting', async () => {
+  const scanner = new FakeScanner({ dev1: { id: 'dev1', ip: '192.168.1.41', version: '3.3' } });
+  const made = [];
+  const link = new DeviceLink({
+    id: 'dev1', key: '0123456789abcdef', scanner, retrySteps: [20, 20], commandWaitMs: 40,
+    createDevice: (options) => {
+      const d = new FakeTuya(options, { dps: { 1: false } });
+      d._connectTimeout = 5; // the library's own waits, in seconds
+      d._responseTimeout = 2;
+      made.push(d);
+      return d;
+    },
+  });
+  link.start();
+  await waitFor(() => link.online);
+  assert.equal(made[0]._connectTimeout, 15);
+  assert.equal(made[0]._responseTimeout, 8);
+  // A command the device takes too long to answer is given up, so it can go through the cloud.
+  made[0].set = () => new Promise((resolve) => { setTimeout(resolve, 300); });
+  const began = Date.now();
+  await assert.rejects(link.set({ 1: true }), /did not answer the command in time/);
+  assert.ok(Date.now() - began < 200);
+  // One that is answered in time goes through as before.
+  made[0].set = async ({ data }) => ({ dps: data });
+  await link.set({ 1: true });
+  assert.equal(link.state['1'], true);
+  link.stop();
+});

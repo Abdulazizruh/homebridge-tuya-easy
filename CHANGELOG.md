@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.3.0
+
+A steadier link on the home network for a device with a weak Wi-Fi signal.
+
+- **A late answer is waited for.** The link dropped a device whose answer to the keep-alive took more than 2 seconds, and gave up opening a connection after 5. On a weak signal that happened again and again: the device left the home network for a moment (and, with the cloud as a fallback, went through the cloud) although it was still there. The link now waits up to 8 seconds for that answer and up to 15 to connect.
+- **A command is as quick as before:** it is still given up after 5 seconds on the home network, and with the cloud as a fallback it goes that way at once.
+- A device that is really gone is noticed a few seconds later than before, for the same reason.
+
+**بالعربية**
+
+اتصال محلي أثبت للجهاز الذي إشارة Wi-Fi عنده ضعيفة.
+
+- **الرد المتأخر يُنتظر.** كان الاتصال يُقطع إذا تأخر رد الجهاز على نبضة البقاء أكثر من ثانيتين، وتُترك محاولة فتح الاتصال بعد خمس ثوانٍ. مع الإشارة الضعيفة تكرر ذلك مرة بعد مرة: يخرج الجهاز من الشبكة المنزلية لحظة (ويمر عبر السحابة إن كانت احتياطًا) وهو ما زال موجودًا. صار الاتصال ينتظر الرد حتى 8 ثوانٍ، وفتح الاتصال حتى 15 ثانية.
+- **الأمر بالسرعة نفسها:** ما زال يُترك بعد 5 ثوانٍ على الشبكة المنزلية، ومع السحابة احتياطًا يُرسل عبرها فورًا.
+- الجهاز المنقطع فعلًا يُلاحَظ انقطاعه بعد ثوانٍ أكثر من السابق، للسبب نفسه.
+
 ## 1.2.9
 
 - **The reason is explained once.** For a device that stays off the home network, the log gave the full explanation and advice every time it was mentioned. It is now given in full the first time; while the same problem lasts, later lines say it in a few words (for example "no connection at 192.168.0.133 (protocol 3.3): the device did not answer in time"). Once the device has been back on the home network, a new problem is explained in full again.
