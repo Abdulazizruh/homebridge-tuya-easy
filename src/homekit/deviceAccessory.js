@@ -34,7 +34,8 @@ export class DeviceAccessory {
    * @param {{api: import('homebridge').API, log: object, accessory: import('homebridge').PlatformAccessory,
    *   entry: object, record: object, described: object, link: import('../channel.js').DeviceChannel, graceMs?: number}} options
    */
-  constructor({ api, log, accessory, entry, record, described, link, graceMs = OFFLINE_GRACE_MS, satellites = null }) {
+  constructor({ api, log, accessory, entry, record, described, link, graceMs = OFFLINE_GRACE_MS, satellites = null, onConnected = null }) {
+    this.onConnected = onConnected;
     this.api = api;
     this.log = log;
     this.accessory = accessory;
@@ -274,6 +275,7 @@ export class DeviceAccessory {
       this.everOnline = true;
       if (was) {
         this.log.info(`[${this.name}] connected ${this.link.via === 'cloud' ? 'through the cloud' : 'on the home network'}.`);
+        this.onConnected?.(this.link.via);
       }
       this.#show();
       return;

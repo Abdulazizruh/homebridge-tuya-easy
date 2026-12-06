@@ -405,7 +405,8 @@ export class TuyaEasyPlatform {
       }
       satellites.set(part.key, own);
     }
-    const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs, satellites });
+    const viaNote = new ViaNote((text) => this.log.info(`[${name}] ${text}`), this.overrides.viaSettleMs);
+    const handler = new DeviceAccessory({ api: this.api, log: this.log, accessory, entry: { ...entry, name }, record, described, link, graceMs: this.overrides.graceMs, satellites, onConnected: (at) => viaNote.said(at) });
     if (handler.removed) {
       this.#homeLater('a part was removed in the settings');
     }
@@ -414,7 +415,6 @@ export class TuyaEasyPlatform {
     local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
     // The settings page shows who is connected: told at once, not at the next minute.
     link.on('online', () => this.#beat());
-    const viaNote = new ViaNote((text) => this.log.info(`[${name}] ${text}`), this.overrides.viaSettleMs);
     link.on('via', (via) => {
       viaNote.heard(via);
       this.#beat();

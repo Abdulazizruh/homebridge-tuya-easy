@@ -37,3 +37,29 @@ test('nothing is written after it is stopped', async () => {
   await sleep(60);
   assert.deepEqual(lines, []);
 });
+
+test('a device first said to be connected through the cloud: its return is written, once', async () => {
+  const lines = [];
+  const note = new ViaNote((text) => lines.push(text), 60);
+  note.heard('cloud');
+  note.said('cloud');
+  await sleep(10);
+  note.heard('local');
+  note.heard('local');
+  assert.deepEqual(lines, ['now reached on the home network.']);
+  note.heard('cloud');
+  await sleep(10);
+  note.heard('local');
+  assert.deepEqual(lines, ['now reached on the home network.']);
+});
+
+test('a device said to be connected on the home network: nothing more is written', async () => {
+  const lines = [];
+  const note = new ViaNote((text) => lines.push(text), 60);
+  note.heard('cloud');
+  note.heard('local');
+  note.said('local');
+  note.heard('local');
+  await sleep(100);
+  assert.deepEqual(lines, []);
+});

@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.7
+
+- **The log says when a device comes back to the home network after starting through the cloud.** A device that missed its first answer at start was written as "connected through the cloud", and its return a few seconds later was not written, so the log read as if it had stayed there. Now the line "now reached on the home network." follows. Short hops later on stay unwritten, as before.
+- README: badges for Matter and HomeKit, the Homebridge Bridges card and the bridge page in Apple Home (where a second app is linked and the bridge is named), and a note that a bridge with Matter on takes a few seconds longer to start.
+
+**بالعربية**
+
+- **السجل يذكر عودة الجهاز إلى الشبكة المنزلية بعد أن بدأ عبر السحابة.** الجهاز الذي فاتته إجابته الأولى عند البدء كان يُكتب «connected through the cloud»، وعودته بعد ثوانٍ لم تكن تُكتب، فيبدو في السجل كأنه بقي على السحابة. صار يتبعه السطر «now reached on the home network.». التنقلات القصيرة بعد ذلك تبقى دون كتابة كما كانت.
+- README: شارتان لـ Matter و HomeKit، وبطاقة Bridges في Homebridge، وصفحة الجسر في تطبيق المنزل (من حيث يُربط تطبيق ثانٍ ويُسمّى الجسر)، وملاحظة أن الجسر مع Matter يزيد بدؤه بضع ثوانٍ.
+
 ## 1.2.6
 
 Closer keeping of the Matter side, after an outside review.
