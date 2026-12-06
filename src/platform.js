@@ -431,8 +431,9 @@ export class TuyaEasyPlatform {
     // The same parts, names and options over Matter, when the device is to be shown there.
     // A remote's buttons are each an accessory of their own: one taught later then adds itself,
     // where a whole made of them would be another whole (and be added again) with every new button.
-    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup !== false && described.kind !== 'remote' })
+    const showMatter = () => this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup !== false && described.kind !== 'remote' })
       .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
+    showMatter();
     if (born.length) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, born);
     }
@@ -446,7 +447,7 @@ export class TuyaEasyPlatform {
     }, gap);
     timer.unref?.();
     this.timers.add(timer);
-    this.devices.set(entry.id, { link, handler, viaNote, accessory, entry, mark, timer, satellites: [...satellites.values()] });
+    this.devices.set(entry.id, { link, handler, viaNote, accessory, entry, name, via, mark, timer, showMatter, satellites: [...satellites.values()] });
   }
 
   /**
@@ -600,6 +601,40 @@ export class TuyaEasyPlatform {
     this.#beat();
   }
 
+  /** The devices shown in HomeKit that the Home app draws by another part than their main one. */
+  #drawnWrong() {
+    return [...this.devices].filter(([, d]) => this.cached.has(d.accessory.UUID) && d.handler.drawnByAnotherPart);
+  }
+
+  /**
+   * For every such device: its other parts are made anew, so the main part is the lowest-numbered
+   * one. Asked for by the owner with the button, never by itself: what the Home app holds about
+   * those other parts (a name typed there, an automation) goes with it.
+   * @returns {Promise<number>} how many devices were put right
+   */
+  async mainFirst() {
+    const wrong = this.#drawnWrong();
+    if (!wrong.length || this.stopping) {
+      return 0;
+    }
+    await Promise.all(wrong.map(async ([id, device]) => {
+      const parts = await device.handler.mainFirst(this.overrides.mainFirstMs);
+      if (this.stopping || this.devices.get(id) !== device || !parts.length) {
+        return;
+      }
+      this.api.updatePlatformAccessories([device.accessory]);
+      // The same parts over Matter follow the new ones (its accessories are told by shape, and stay).
+      if (device.via !== 'homekit') {
+        device.showMatter();
+      }
+      this.log.info(`[${device.name}] its ${parts.length} other part${parts.length === 1 ? ' was' : 's were'} made anew, so the Home app draws it by its main part. Close the Home app and open it again if the tile still shows the old picture.`);
+    }));
+    const beat = setTimeout(() => { this.timers.delete(beat); this.#beat(); }, 1500); // the page stops listing them once the new parts are numbered
+    beat.unref?.();
+    this.timers.add(beat);
+    return wrong.length;
+  }
+
   /** Looks at config.json and at what was brought from the account; a change is applied by itself. */
   #watch() {
     const configPath = this.overrides.configPath ?? this.api.user.configPath?.();
@@ -638,8 +673,14 @@ export class TuyaEasyPlatform {
         this.refreshHome('asked from the settings page');
       }
     });
+    // The same button, when it lists devices drawn by another part: their other parts are made anew.
+    fs.watchFile(this.paths.mainFirst, { interval: 2000, persistent: false }, (now, before) => {
+      if (now.mtimeMs !== before.mtimeMs && now.mtimeMs > 0) {
+        this.mainFirst().catch((err) => this.log.warn(`Putting the main part first failed: ${err.message}`));
+      }
+    });
     // The account too: unlinked or linked again in the settings page, the cloud follows at once.
-    this.watched = [configPath, this.paths.devices, this.paths.account, this.paths.homeRefresh, this.paths.ir];
+    this.watched = [configPath, this.paths.devices, this.paths.account, this.paths.homeRefresh, this.paths.ir, this.paths.mainFirst];
     for (const file of this.watched) {
       fs.watchFile(file, { interval: 2000, persistent: false }, (now, before) => {
         if (now.mtimeMs !== before.mtimeMs && (file !== configPath || JSON.stringify(mine()) !== seen)) {
@@ -678,7 +719,12 @@ export class TuyaEasyPlatform {
       const problems = Object.fromEntries(all.filter(([, d]) => !d.link.online && d.link.problem).map(([id, d]) => [id, d.link.problem]));
       // "live" tells the settings page that this bridge applies changed settings by itself.
       // "matter" tells it whether Matter is switched on for this bridge in Homebridge.
-      writeJson(this.paths.running, { at: Date.now(), live: true, matter: Boolean(this.matterSide), online, cloud, problems });
+      // Devices the Home app draws by another part than their main one (known once numbered).
+      const drawn = this.#drawnWrong();
+      for (const [, d] of drawn) {
+        this.#say(`[${d.name}] is drawn in the Home app by another of its parts: its main part was made after them. "Refresh the Home app" in the plugin settings puts that right; what it changes is listed above the button.`);
+      }
+      writeJson(this.paths.running, { at: Date.now(), live: true, matter: Boolean(this.matterSide), online, cloud, problems, drawn: drawn.map(([id]) => id) });
     } catch { /* best effort */ }
   }
 

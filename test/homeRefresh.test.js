@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { TuyaEasyPlatform } from '../src/platform.js';
 import { UUID_NAMESPACE } from '../src/settings.js';
-import { pluginPaths, writeJson } from '../src/storage.js';
+import { pluginPaths, readJson, writeJson } from '../src/storage.js';
 import { FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } from './support.js';
 
 function boot(devices, extra = {}) {
@@ -163,4 +163,78 @@ test('the file the settings page writes starts it, and the watching ends with th
   fs.utimesSync(paths.homeRefresh, (at + 5000) / 1000, (at + 5000) / 1000);
   await new Promise((resolve) => { setTimeout(resolve, 2500); });
   assert.equal(asked().length, before, 'not watched after stop');
+});
+
+test('a new accessory has its main part first and marked primary', async () => {
+  const { api, platform } = boot([{ id: records.toaster.id, name: 'Kitchen Toaster' }]);
+  await platform.start();
+  await new Promise((r) => { setTimeout(r, 20); });
+  const accessory = api.registered[0].accessory;
+  const parts = accessory.services.filter((s) => s.subtype);
+  assert.deepEqual(parts.map((s) => [s.subtype, Boolean(s.isPrimaryService)]), [['switch_1', true], ['switch_usb1', false]]);
+  platform.stop();
+});
+
+test('a device drawn by another part: known from the numbers the bridge gives, listed for the settings page, and put right only when asked', async () => {
+  const { IdentifierCache } = await import('../node_modules/@homebridge/hap-nodejs/dist/lib/model/IdentifierCache.js');
+  const id = records.toaster.id;
+  // The socket unticked at first: the accessory is made with its USB part alone.
+  const { api, platform, paths, config } = boot([{ id, name: 'Kitchen Toaster', features: { switch_1: false } }], { mainFirstMs: 80 });
+  await platform.start();
+  await new Promise((r) => { setTimeout(r, 20); });
+  const accessory = api.registered[0].accessory;
+  const { Service: S, Bridge, uuid } = api.hap;
+  // The bridge as Homebridge runs it: it numbers every part, keeps the numbers, and forgets those of parts that are gone.
+  const bridge = new Bridge('Bridge', uuid.generate('bridge'));
+  bridge._identifierCache = new IdentifierCache('0E:00:00:00:00:02');
+  bridge._identifierCache.save = () => {};
+  bridge.addBridgedAccessory(accessory._associatedHAPAccessory);
+  const number = () => bridge._assignIDs(bridge._identifierCache);
+  const lowest = () => accessory.services.filter((s) => s.subtype).sort((a, b) => a.iid - b.iid)[0].subtype;
+  const handler = () => platform.devices.get(id).handler;
+  const listed = () => readJson(paths.running)?.drawn ?? [];
+  number();
+  assert.equal(lowest(), 'switch_usb1');
+  assert.equal(handler().drawnByAnotherPart, false);
+
+  // The socket ticked again: its part is new, and numbered after the USB part.
+  const shown = { ...config, devices: [{ id, name: 'Kitchen Toaster' }] };
+  platform.apply(shown);
+  await new Promise((r) => { setTimeout(r, 20); });
+  assert.equal(handler().drawnByAnotherPart, false, 'not known before the bridge has numbered the new part');
+  number();
+  const socket = accessory.getServiceById(S.Outlet, 'switch_1');
+  assert.ok(socket.isPrimaryService, 'marked primary, which the Home app does not go by');
+  assert.equal(lowest(), 'switch_usb1');
+  assert.equal(handler().drawnByAnotherPart, true);
+  platform.apply(shown); // nothing changed: the heartbeat alone
+  assert.deepEqual(listed(), [id]);
+  assert.equal(accessory.getServiceById(S.Outlet, 'switch_usb1').iid < socket.iid, true, 'nothing was done by itself');
+
+  // Asked for. The bridge renumbers a second after the parts are taken out: here, in the middle of the wait.
+  const socketNumber = socket.iid;
+  const usbNumber = accessory.getServiceById(S.Outlet, 'switch_usb1').iid;
+  const run = platform.mainFirst();
+  await new Promise((r) => { setTimeout(r, 25); });
+  assert.deepEqual(accessory.services.filter((s) => s.subtype).map((s) => s.subtype), ['switch_1'], 'only the main part meanwhile');
+  number();
+  assert.equal(await run, 1);
+  number();
+  assert.deepEqual(accessory.services.filter((s) => s.subtype).map((s) => s.subtype), ['switch_1', 'switch_usb1'], 'the same parts as before');
+  assert.equal(accessory.getServiceById(S.Outlet, 'switch_1'), socket, 'the main part is the same one');
+  assert.equal(socket.iid, socketNumber, 'with its number');
+  const usb = accessory.getServiceById(S.Outlet, 'switch_usb1');
+  assert.ok(usb.iid > socketNumber, 'the USB part is numbered after it now');
+  assert.notEqual(usb.iid, usbNumber);
+  assert.equal(lowest(), 'switch_1');
+  assert.equal(handler().drawnByAnotherPart, false);
+  assert.equal(usb.displayName, 'Kitchen Toaster USB', 'named again as the plugin names it');
+  // The part made anew works as before.
+  await usb.getCharacteristic(api.hap.Characteristic.On).handleSetRequest(true);
+  await waitFor(() => platform.devices.get(id).link.state.switch_usb1 === true || Object.values(platform.devices.get(id).link.state).includes(true));
+  // Nothing to do a second time, and no longer listed.
+  assert.equal(await platform.mainFirst(), 0);
+  platform.apply(shown);
+  assert.deepEqual(listed(), []);
+  platform.stop();
 });

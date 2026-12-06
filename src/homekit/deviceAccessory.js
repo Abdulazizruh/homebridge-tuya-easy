@@ -18,6 +18,9 @@ const ENERGY_SAME_STAMP_MS = 5_000;
 /** Without a stamp: the same amount heard the other way within this long is taken as the same report. */
 const ENERGY_TWICE_MS = 5_000;
 
+/** Parts that are beside the main one: never what the accessory is drawn as. */
+const SIDE_PARTS = new Set(['sensor', 'battery', 'timer', 'autooff', 'filter']);
+
 /**
  * The parts the settings ask to show for one device. An opt-in part is shown only when ticked in
  * the settings; the others unless unticked. One rule, used when the accessory is built and when
@@ -92,65 +95,77 @@ export class DeviceAccessory {
         }
       }
     }
-    // Names are written when a part is created and when its name in the settings changes (the
-    // device's name or the part's label); a name changed in Apple Home is otherwise kept.
-    const shownBefore = accessory.context.shown ?? {};
-    const shownNow = {};
-    this.services = new Map();
-    this.shows = [];
-    const ctx = {
-      hap: api.hap,
-      options: entry,
-      // Kept with the accessory, so it is still known after a restart (when a switch came on).
-      keep: (accessory.context.kept ??= {}),
-      read: (code, fallback) => this.#read(code, fallback),
-      send: (codes) => this.#send(codes),
-      adaptive,
-      // What the device says of its own accord (a button pressed): heard as it comes, not as a state.
-      reported: (heard) => this.heard.push(heard),
-      // A controller (Adaptive Lighting) belongs to the accessory; taken off again when this stops.
-      control: (home, controller) => {
-        try {
-          home.configureController(controller);
-          this.controllers.push([home, controller]);
-        } catch (err) {
-          log.debug?.(`[${this.name}] Adaptive Lighting was not set up: ${err.message}`);
-        }
-      },
-    };
-    for (const part of this.parts) {
-      const type = wanted.get(part.key);
-      const home = homeOf(part.key);
-      let service = home.getServiceById(type, part.key);
-      const shown = partName(this.name, part);
-      shownNow[part.key] = shown;
-      if (!service) {
-        service = home.addService(type, shown, part.key);
-        if (type === Service.Outlet) {
-          service.setCharacteristic(Characteristic.OutletInUse, true);
-        }
-        this.#name(service, shown);
-      } else if (shownBefore[part.key] !== shown) {
-        this.#name(service, shown);
-      }
-      this.services.set(part.key, service);
-      if (part.type === 'inching') {
-        const characteristic = service.getCharacteristic(Characteristic.On)
-          .onGet(() => inchingState(this.#read(part.code, null)) === true)
-          .onSet((value) => this.#setInching(part, Boolean(value)));
-        this.shows.push(() => {
-          const state = inchingState(this.link.state[part.code] ?? this.record.status?.[part.code]);
-          if (state !== null) {
-            characteristic.updateValue(state);
+    // The part the accessory is: the first one that is neither a choice to tick nor a sensor.
+    // Made first and marked primary, as the Home app draws an accessory by its lowest-numbered part.
+    this.mainPart = this.parts.find((part) => homeOf(part.key) === accessory && !part.optIn && !SIDE_PARTS.has(part.type)) ?? null;
+    const order = this.mainPart ? [this.mainPart, ...this.parts.filter((part) => part !== this.mainPart)] : this.parts;
+    /** Makes (or takes up again) every part's service and wires it; also run again by mainFirst(). */
+    this.build = () => {
+      // Names are written when a part is created and when its name in the settings changes (the
+      // device's name or the part's label); a name changed in Apple Home is otherwise kept.
+      const shownBefore = accessory.context.shown ?? {};
+      const shownNow = {};
+      this.services = new Map();
+      this.shows = [];
+      this.heard = [];
+      const ctx = {
+        hap: api.hap,
+        options: entry,
+        // Kept with the accessory, so it is still known after a restart (when a switch came on).
+        keep: (accessory.context.kept ??= {}),
+        read: (code, fallback) => this.#read(code, fallback),
+        send: (codes) => this.#send(codes),
+        adaptive,
+        // What the device says of its own accord (a button pressed): heard as it comes, not as a state.
+        reported: (heard) => this.heard.push(heard),
+        // A controller (Adaptive Lighting) belongs to the accessory; taken off again when this stops.
+        control: (home, controller) => {
+          try {
+            home.configureController(controller);
+            this.controllers.push([home, controller]);
+          } catch (err) {
+            log.debug?.(`[${this.name}] Adaptive Lighting was not set up: ${err.message}`);
           }
-        });
-      } else {
-        this.shows.push(wirePart({ ...ctx, home }, part, service));
+        },
+      };
+      for (const part of order) {
+        const type = wanted.get(part.key);
+        const home = homeOf(part.key);
+        let service = home.getServiceById(type, part.key);
+        const shown = partName(this.name, part);
+        shownNow[part.key] = shown;
+        if (!service) {
+          service = home.addService(type, shown, part.key);
+          if (type === Service.Outlet) {
+            service.setCharacteristic(Characteristic.OutletInUse, true);
+          }
+          this.#name(service, shown);
+        } else if (shownBefore[part.key] !== shown) {
+          this.#name(service, shown);
+        }
+        this.services.set(part.key, service);
+        if (part === this.mainPart && !service.isPrimaryService) {
+          service.setPrimaryService(true);
+        }
+        if (part.type === 'inching') {
+          const characteristic = service.getCharacteristic(Characteristic.On)
+            .onGet(() => inchingState(this.#read(part.code, null)) === true)
+            .onSet((value) => this.#setInching(part, Boolean(value)));
+          this.shows.push(() => {
+            const state = inchingState(this.link.state[part.code] ?? this.record.status?.[part.code]);
+            if (state !== null) {
+              characteristic.updateValue(state);
+            }
+          });
+        } else {
+          this.shows.push(wirePart({ ...ctx, home }, part, service));
+        }
       }
-    }
-    accessory.context.shown = shownNow;
-    accessory.context.deviceId = record.id;
-    this.#readingsSetup();
+      accessory.context.shown = shownNow;
+      accessory.context.deviceId = record.id;
+      this.#readingsSetup();
+    };
+    this.build();
 
     this.onState = () => this.#show();
     this.onOnline = (online) => this.#reach(online);
@@ -320,7 +335,65 @@ export class DeviceAccessory {
     this.graceTimer.unref?.();
   }
 
+  /**
+   * Whether the Home app draws this accessory by another part. It was seen to take the part with
+   * the lowest number, not the one marked primary; Homebridge numbers a part when it is first made
+   * and keeps the number. A main part made after the others (unticked and ticked again, or of a
+   * kind that changed between versions) leaves the accessory drawn as a switch or a sensor.
+   * Known only once the bridge has numbered the parts.
+   */
+  get drawnByAnotherPart() {
+    const main = this.mainPart && this.services.get(this.mainPart.key);
+    return Boolean(main?.iid) && this.accessory.services.some((s) => s !== main && s.subtype && s.iid && s.iid < main.iid);
+  }
+
+  /**
+   * Puts that right: the other parts are taken out, the bridge forgets their numbers (it does so
+   * a second after a change), and they are made again with new numbers, all after the main part's.
+   * The Home app then has the same parts as new ones: a name typed there for one of them, and an
+   * automation using one, are gone. The main part, with the accessory's room and name, is not touched.
+   * @returns {Promise<string[]>} the names of the parts made anew
+   */
+  async mainFirst(waitMs = 2500) {
+    const main = this.mainPart && this.services.get(this.mainPart.key);
+    if (!main || this.renumbering || !this.drawnByAnotherPart) {
+      return [];
+    }
+    this.renumbering = true;
+    try {
+      const { Service } = this.api.hap;
+      this.shows.forEach((show) => show.stop?.());
+      this.shows = [];
+      this.heard = [];
+      for (const [home, controller] of this.controllers) {
+        try { home.removeController(controller); } catch { /* gone already */ }
+      }
+      this.controllers = [];
+      const others = this.accessory.services.filter((s) => s !== main && s.UUID !== Service.AccessoryInformation.UUID);
+      const names = others.map((s) => s.displayName);
+      for (const service of others) {
+        this.accessory.removeService(service);
+      }
+      // The names this plugin gave are given again; a part made anew has no typed name to keep.
+      for (const key of Object.keys(this.accessory.context.shown ?? {})) {
+        if (key !== this.mainPart.key && !this.satellites.has(key)) {
+          delete this.accessory.context.shown[key];
+        }
+      }
+      await new Promise((resolve) => { setTimeout(resolve, waitMs); });
+      if (this.stopped) {
+        return names;
+      }
+      this.build();
+      this.#show();
+      return names;
+    } finally {
+      this.renumbering = false;
+    }
+  }
+
   stop() {
+    this.stopped = true;
     clearTimeout(this.graceTimer);
     this.shows.forEach((show) => show.stop?.());
     for (const [home, controller] of this.controllers ?? []) {

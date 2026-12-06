@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.4.1
+
+A device drawn in the Home app by the wrong part (a switch or a sensor in place of what it is).
+
+- **Why it happens.** The Home app draws an accessory by its lowest-numbered part, not by the one marked primary, and Homebridge numbers a part when it is first made and keeps the number. A main part made after the others (unticked and ticked again in the options, or of a kind that changed between versions) left the accessory drawn by another part.
+- **Found by itself.** Once the bridge has numbered the parts, such a device is said once in the log and listed on the settings page, above "Refresh the Home app".
+- **Put right only when you press that button.** The device's other parts are made anew, so the main part comes first. What stays: the accessory, its room and its name, and its main part as it is. What goes, for those devices only: a name typed in the Home app for one of the other parts, and an automation using one. The card lists both before you press. Over Matter the device stays the same accessory.
+- **Not again.** In a new accessory the main part is made first, and it is marked primary on every accessory.
+
+**بالعربية**
+
+جهاز يرسمه تطبيق المنزل بجزء غير جزئه الرئيس (مفتاح أو حساس بدل ما هو عليه).
+
+- **السبب.** تطبيق المنزل يرسم الملحق بجزئه صاحب أصغر رقم، وليس بالجزء المعلَّم رئيسًا، و Homebridge يرقّم الجزء عند أول إنشاء له ويحفظ الرقم. الجزء الرئيس الذي أُنشئ بعد بقية الأجزاء (أُلغي ثم فُعّل من الخيارات، أو تغيّر نوعه بين إصدارين) يترك الملحق مرسومًا بجزء آخر.
+- **يُكتشف وحده.** بعد أن يرقّم الجسر الأجزاء، يُذكر الجهاز مرة واحدة في السجل ويُعرض في صفحة الإعدادات فوق زر «حدّث تطبيق المنزل».
+- **يُعالج عند ضغط الزر فقط.** تُنشأ أجزاء الجهاز الأخرى من جديد، فيصير الجزء الرئيس أولها. ما يبقى: الملحق وغرفته واسمه، وجزؤه الرئيس كما هو. ما يذهب، لتلك الأجهزة فقط: اسم كتبته في تطبيق المنزل لأحد الأجزاء الأخرى، والأتمتة التي تستعمل أحدها. والبطاقة تذكر الاثنين قبل الضغط. وعبر Matter يبقى الجهاز الملحق نفسه.
+- **حتى لا يتكرر.** في الملحق الجديد يُنشأ الجزء الرئيس أولًا، ويُعلَّم رئيسًا في كل ملحق.
+
 ## 1.4.0
 
 Three additions, all as a **trial**: they follow how these devices are known to work and have not been confirmed on real ones yet. Nothing changes for the devices you already have.

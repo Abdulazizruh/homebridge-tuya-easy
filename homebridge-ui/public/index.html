@@ -82,6 +82,7 @@
   .te-part.te-part-off .te-part-sub { display: none; }
   .te-ir-row { cursor: default; gap: 8px; }
   .te-ir-row .te-part-t { flex: 1 1 120px; }
+  .te-drawn-list { padding-inline-start: 18px; }
   .te-chips { display: flex; flex-wrap: wrap; gap: 4px; padding-inline-start: 30px; margin-top: 4px; }
   /* What a thing is, kept one tap away so the page reads as a list and not as a text. */
   details.te-info { padding-inline-start: 30px; margin-top: 4px; font-size: .84rem; }
@@ -213,6 +214,11 @@
       <div class="te-sec mt-3">
         <div class="te-sec-t" data-t="homeTitle"></div>
         <div class="te-muted" data-t="homeNote"></div>
+        <div class="te-alert-warn mt-2" id="te-drawn" hidden>
+          <strong class="d-block" data-t="drawnTitle"></strong>
+          <div class="mt-1" id="te-drawn-who" dir="auto"></div>
+          <ul class="mt-2 mb-0 te-drawn-list" id="te-drawn-note"></ul>
+        </div>
         <div class="te-row mt-2">
           <button class="btn btn-outline-secondary" id="te-home" data-t="homeBtn"></button>
           <span class="te-muted" id="te-home-said" role="status"></span>
@@ -268,6 +274,9 @@
       irStep1: '1. Type the name and press "Learn".', irStep2: '2. Point the original remote at the device and press the button within 20 seconds.', irStep3: '3. The button is saved and appears in the list.',
       irNote: 'Each saved button shows in Apple Home as a switch that sends the signal and goes back off, so it works in scenes, automations and with Siri. The buttons are kept in this plugin\'s own files.',
       irListening: 'Listening… press the button on the original remote now.', irLearned: 'Saved.', irSent: 'Sent.', irNeedName: 'Give the button a name first.',
+      drawnTitle: 'Devices drawn by another of their parts',
+      drawnNote: [['Why:', 'the Home app draws an accessory by its lowest-numbered part, and on these the main part was made after the others.'], ['What the button does:', 'makes their other parts anew, so the main part comes first.'], ['What stays:', 'the accessory, its room and its name, and its main part as it is.'], ['What goes, for these devices only:', 'a name typed in the Home app for one of the other parts, and an automation using one.']],
+      drawnDone: 'Done in a few seconds. Close the Home app and open it again to see them.',
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
       connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', applying: 'Being applied', bridgeOff: 'Bridge not running',
       options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
@@ -337,6 +346,9 @@
       irStep1: '1. اكتب الاسم واضغط «تعلّم».', irStep2: '2. وجّه الريموت الأصلي إلى الجهاز واضغط الزر خلال 20 ثانية.', irStep3: '3. يُحفظ الزر ويظهر في القائمة.',
       irNote: 'كل زر محفوظ يظهر في تطبيق المنزل مفتاحًا يرسل الأمر ثم يعود مطفأً، فتستعمله في المشاهد والأتمتة و Siri. الأزرار تُحفظ في ملفات البلقن وحده.',
       irListening: 'يستمع الآن… اضغط الزر في الريموت الأصلي.', irLearned: 'تم الحفظ.', irSent: 'أُرسل.', irNeedName: 'اكتب اسم الزر أولًا.',
+      drawnTitle: 'أجهزة تظهر بأيقونة جزء آخر',
+      drawnNote: [['السبب:', 'تطبيق المنزل يرسم الملحق بجزئه صاحب أصغر رقم، وفي هذه الأجهزة أُنشئ الجزء الرئيس بعد بقية الأجزاء.'], ['ما يفعله الزر:', 'ينشئ أجزاءها الأخرى من جديد، فيصير الجزء الرئيس أولها.'], ['ما يبقى:', 'الملحق وغرفته واسمه، وجزؤه الرئيس كما هو.'], ['ما يذهب، لهذه الأجهزة فقط:', 'اسم كتبته في تطبيق المنزل لأحد الأجزاء الأخرى، والأتمتة التي تستعمل أحدها.']],
+      drawnDone: 'يتم خلال ثوانٍ. أغلق تطبيق المنزل وافتحه من جديد لتراها.',
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
       connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', applying: 'يُطبَّق الآن', bridgeOff: 'الجسر متوقف',
       options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
@@ -760,6 +772,11 @@
       <option value="local" ${config.mode === 'local' ? 'selected' : ''}>${t('modeLocal')}</option>
       <option value="hybrid" ${config.mode === 'hybrid' ? 'selected' : ''}>${t('modeHybrid')}</option><option value="cloud" ${config.mode === 'cloud' ? 'selected' : ''}>${t('modeCloud')}</option>`;
     $('te-mode-note').textContent = t(config.mode === 'hybrid' ? 'modeNoteHybrid' : config.mode === 'cloud' ? 'modeNoteCloud' : 'modeNote');
+    // Devices drawn by another of their parts: listed above the button that puts them right, with what that changes.
+    const drawn = (status.drawn ?? []).map((id) => (config.devices ?? []).find((d) => d.id === id)?.name ?? status.devices?.find((d) => d.id === id)?.name).filter(Boolean);
+    $('te-drawn').hidden = !drawn.length;
+    $('te-drawn-who').textContent = drawn.join(' · ');
+    $('te-drawn-note').innerHTML = t('drawnNote').map(([head, text]) => `<li><b>${esc(head)}</b> ${esc(text)}</li>`).join('');
     // Matter: the choice only where Homebridge has it switched on for this bridge.
     $('te-matter-off').style.display = status.matter ? 'none' : '';
     $('te-matter-on').style.display = status.matter ? '' : 'none';
@@ -943,7 +960,8 @@
     button.classList.add('te-busy');
     try {
       const answer = await homebridge.request('/home-refresh');
-      $('te-home-said').textContent = t(answer.ok ? 'homeAsked' : 'homeOff');
+      $('te-home-said').textContent = t(!answer.ok ? 'homeOff' : answer.drawn ? 'drawnDone' : 'homeAsked');
+      if (answer.ok && answer.drawn) { setTimeout(refresh, 6000); }
     } catch (err) { homebridge.toast.error(errorText(err)); }
     button.disabled = false;
     button.classList.remove('te-busy');

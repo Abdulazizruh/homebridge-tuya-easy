@@ -21,6 +21,8 @@ export function pluginPaths(homebridgeStoragePath) {
     running: path.join(root, 'running.json'),
     // Written by the settings page when the owner asks Apple Home to read the devices again.
     homeRefresh: path.join(root, 'home-refresh.json'),
+    // Written by the same button when a device is drawn by another of its parts: put right then.
+    mainFirst: path.join(root, 'main-first.json'),
     // The buttons taught to each infrared remote, by device: this plugin's own, never the account's.
     ir: path.join(root, 'ir-buttons.json'),
   };

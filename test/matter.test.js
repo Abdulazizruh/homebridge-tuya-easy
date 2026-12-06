@@ -298,3 +298,32 @@ test('a wireless button over Matter: each press is passed on as the gesture it w
   assert.equal(b.state('button_1', 'switch').currentPosition, 0, 'pressed and released');
   b.platform.stop();
 });
+
+test('the main part put first in HomeKit: over Matter the device stays the same accessory and still works', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.toaster, { 1: false, 7: false }, { extra: { via: 'both' }, over: { mainFirstMs: 60 } });
+  await waitFor(() => b.uuid('switch_1') && b.uuid('switch_usb1'));
+  const before = [b.uuid('switch_1'), b.uuid('switch_usb1')];
+  // As the bridge would have numbered them when the socket was made after the USB part.
+  const accessory = b.platform.devices.get(records.toaster.id).accessory;
+  const { Service: S } = b.api.hap;
+  const socket = accessory.getServiceById(S.Outlet, 'switch_1');
+  const usbOld = accessory.getServiceById(S.Outlet, 'switch_usb1');
+  socket.iid = 40;
+  usbOld.iid = 20;
+  assert.equal(await b.platform.mainFirst(), 1);
+  await new Promise((r) => { setTimeout(r, 80); });
+  const usbNew = accessory.getServiceById(S.Outlet, 'switch_usb1');
+  assert.notEqual(usbNew, usbOld, 'made anew in HomeKit');
+  assert.deepEqual([b.uuid('switch_1'), b.uuid('switch_usb1')], before, 'the same accessory over Matter');
+  assert.equal(real.server.getAccessories().length, 1, 'and no second one');
+  // A command over Matter reaches the new part, and what the device says is shown there.
+  await b.command('switch_usb1', 'onOff', 'on');
+  await waitFor(() => b.made[0].sent.some((s) => s['7'] === true));
+  b.made[0].press({ 1: true });
+  await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
+  b.platform.stop();
+});

@@ -86,8 +86,13 @@ class UiServer extends HomebridgePluginUiServer {
         return { ok: false, running: false };
       }
       ensureDir(this.paths.root);
+      // Devices drawn by another of their parts are put right by the same press (the page lists them first).
+      const drawn = readJson(this.paths.running)?.drawn ?? [];
+      if (drawn.length) {
+        writeJson(this.paths.mainFirst, { at: Date.now() });
+      }
       writeJson(this.paths.homeRefresh, { at: Date.now() });
-      return { ok: true, running: true };
+      return { ok: true, running: true, drawn: drawn.length };
     });
     this.onRequest('/device-settings', (payload) => this.deviceSettings(payload));
     this.onRequest('/device-setting', (payload) => this.deviceSetting(payload));
@@ -157,6 +162,8 @@ class UiServer extends HomebridgePluginUiServer {
       live: running?.live === true,
       // Whether Matter is switched on for this plugin's bridge in Homebridge (said by the bridge).
       matter: running?.matter === true,
+      // Devices the Home app draws by another part than their main one, as the bridge found them.
+      drawn: bridgeRunning(this.paths) && Array.isArray(running?.drawn) ? running.drawn : [],
       online: Array.isArray(running?.online) ? running.online : [],
       cloud: Array.isArray(running?.cloud) ? running.cloud : [],
       problems: running?.problems && typeof running.problems === 'object' ? running.problems : {},
