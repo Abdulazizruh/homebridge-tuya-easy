@@ -47,7 +47,21 @@ async function open(record, dps, { via, extra = {}, withMatter = true, over = {}
   await new Promise((r) => { setTimeout(r, 60); });
   const at = (key) => platform.matterSide?.where(record.id, key) ?? {};
   const uuid = (key) => at(key).uuid;
-  return { api, platform, config, made, uuid, at, state: (key, cluster) => real.server.getAccessoryState(at(key).uuid, cluster, at(key).partId), command: (key, cluster, name, args) => real.server.triggerCommand(at(key).uuid, cluster, name, args, at(key).partId) };
+  // An accessory is registered a moment after the platform has started: a command sent before
+  // that is tried again, rather than counting on a fixed wait (a slow machine needs longer).
+  const command = async (key, cluster, name, args) => {
+    for (let i = 0; ; i += 1) {
+      try {
+        return await real.server.triggerCommand(at(key).uuid, cluster, name, args, at(key).partId);
+      } catch (err) {
+        if (i >= 40 || !/not found or not registered/.test(String(err?.message))) {
+          throw err;
+        }
+        await new Promise((r) => { setTimeout(r, 50); });
+      }
+    }
+  };
+  return { api, platform, config, made, uuid, at, state: (key, cluster) => real.server.getAccessoryState(at(key).uuid, cluster, at(key).partId), command };
 }
 const shape = (api) => api.registered.map((r) => [r.accessory.UUID, r.accessory.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`)]);
 
