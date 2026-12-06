@@ -5,7 +5,7 @@
  *
  * Kinds beyond plugs, switches and dimmers follow Tuya's standard function codes and are a trial.
  */
-import { choiceToPercent, inFahrenheit, inchingChannels, levelToPercent, percentToChoice, percentToLevel, readColour, tempStep, writeColour } from '../capabilities/index.js';
+import { choiceToPercent, inFahrenheit, inchingChannels, irCommand, levelToPercent, percentToChoice, percentToLevel, pressOf, readColour, tempStep, writeColour } from '../capabilities/index.js';
 
 const MIRED_WARM = 500;
 const MIRED_COOL = 140;
@@ -41,6 +41,7 @@ export function serviceType(hap, part, parts) {
     case 'humidifier': return Service.HumidifierDehumidifier;
     case 'valve': return Service.Valve;
     case 'battery': return Service.Battery;
+    case 'button': return Service.StatelessProgrammableSwitch;
     case 'sensor':
       return {
         contact: Service.ContactSensor, motion: Service.MotionSensor, occupancy: Service.OccupancySensor, leak: Service.LeakSensor,
@@ -108,6 +109,11 @@ export function wirePart(ctx, part, service) {
           ...(part.mode ? { [part.mode]: 'white' } : {}),
           [part.temp.code]: Math.round(part.temp.min + ((MIRED_WARM - Number(v)) / (MIRED_WARM - MIRED_COOL)) * span),
         })).setProps({ minValue: MIRED_COOL, maxValue: MIRED_WARM });
+      }
+      // Adaptive Lighting, when ticked: Apple Home then offers it in the light's own settings and
+      // sets the warmth through the day by itself, through the warmth wired just above.
+      if (part.temp && part.bright && ctx.adaptive?.has(part.key) && ctx.hap.AdaptiveLightingController && ctx.home) {
+        ctx.control?.(ctx.home, new ctx.hap.AdaptiveLightingController(service, { controllerMode: ctx.hap.AdaptiveLightingControllerMode?.AUTOMATIC ?? 1 }));
       }
       if (part.colour) {
         // Apple Home sends hue and saturation one after the other: they leave together.
@@ -411,6 +417,40 @@ export function wirePart(ctx, part, service) {
           break;
         default: break;
       }
+      break;
+    }
+
+    case 'button': {
+      // A press is an event: passed on when the device reports it, never read back as a state.
+      const event = service.getCharacteristic(C.ProgrammableSwitchEvent);
+      const kinds = [...new Set((part.range.length ? part.range : ['single_click', 'double_click', 'long_press']).map(pressOf))].sort();
+      event.setProps({ validValues: kinds });
+      if (C.ServiceLabelIndex) {
+        service.getCharacteristic(C.ServiceLabelIndex).updateValue(part.index ?? 1);
+      }
+      ctx.reported?.((codes) => {
+        if (part.code in codes) {
+          event.sendEventNotification(pressOf(codes[part.code]));
+        }
+      });
+      break;
+    }
+
+    case 'irbutton': {
+      // One press sends the button's signal; the switch goes back off by itself a moment later.
+      let timer = null;
+      const characteristic = service.getCharacteristic(C.On);
+      characteristic.onGet(() => false);
+      characteristic.onSet(async (value) => {
+        if (!value) {
+          return;
+        }
+        await send({ [part.code]: irCommand(part.ir) });
+        clearTimeout(timer);
+        timer = setTimeout(() => characteristic.updateValue(false), 600);
+        timer.unref?.();
+      });
+      cleanups.push(() => clearTimeout(timer));
       break;
     }
 

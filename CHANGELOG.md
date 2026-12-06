@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.4.0
+
+Three additions, all as a **trial**: they follow how these devices are known to work and have not been confirmed on real ones yet. Nothing changes for the devices you already have.
+
+- **Adaptive Lighting.** A bulb whose warmth can change has a new tick in its options. Once ticked, Apple Home offers Adaptive Lighting in the light's own settings and moves its warmth through the day. HomeKit only.
+- **Wireless buttons and scene switches.** Each key is a button in Apple Home: one press, two presses and a long press can each run a scene or an automation, with the battery level beside it. Over Matter each press is passed on too. These buttons sit behind a hub, so they need the cloud as a fallback.
+- **Infrared remote hubs, taught from the settings page.** In the hub's options: type a name, press "Learn", point the original remote at the hub and press the button. Each button taught is a switch in Apple Home that sends the signal and goes back off; it can be tried or deleted from the same list. The signals are kept in this plugin's own folder. Over Matter each button is an accessory of its own, so one taught later is simply added.
+
+**بالعربية**
+
+ثلاث إضافات، كلها **تجريبية**: مبنية على الطريقة المعروفة لعمل هذه الأجهزة ولم تُؤكَّد بعد على أجهزة حقيقية. ولا يتغير شيء في أجهزتك الحالية.
+
+- **Adaptive Lighting.** المصباح الذي يتغير دفؤه صار له خيار جديد في خياراته. بعد تفعيله يعرض تطبيق المنزل Adaptive Lighting داخل إعدادات المصباح، ويحرّك دفء الضوء خلال اليوم. عبر HomeKit فقط.
+- **الأزرار اللاسلكية ومفاتيح المشاهد.** كل مفتاح يظهر زرًّا في تطبيق المنزل: الضغطة والضغطتان والضغطة الطويلة يشغّل كل منها مشهدًا أو أتمتة، ومعه نسبة البطارية. وعبر Matter تُنقل كل ضغطة أيضًا. هذه الأزرار خلف بوابة، فتحتاج السحابة احتياطًا.
+- **ريموت الأشعة (IR)، يتعلّم من صفحة الإعدادات.** في خيارات الجهاز: اكتب الاسم واضغط «تعلّم»، ثم وجّه الريموت الأصلي إليه واضغط الزر. كل زر تعلّمه يظهر في تطبيق المنزل مفتاحًا يرسل الأمر ثم يعود مطفأً، ويُختبر أو يُحذف من القائمة نفسها. الإشارات تُحفظ في مجلد البلقن وحده. وعبر Matter كل زر ملحق مستقل، فالزر الذي يُضاف لاحقًا يُضاف وحده.
+
 ## 1.3.0
 
 A steadier link on the home network for a device with a weak Wi-Fi signal.

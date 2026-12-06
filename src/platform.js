@@ -10,7 +10,7 @@ import { rememberNames } from './names.js';
 import { shortId } from './redact.js';
 import { LanScanner } from './scan.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
-import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
+import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, readRecords, writeJson } from './storage.js';
 import { TuyaCloud } from './tuyaCloud.js';
 import { ViaNote } from './viaNote.js';
 
@@ -123,7 +123,7 @@ export class TuyaEasyPlatform {
     }
     const map = new Map();
     const entries = (Array.isArray(this.config.devices) ? this.config.devices : []).filter((d) => d && d.id && d.enabled !== false);
-    const records = readJson(this.paths.devices)?.devices ?? {};
+    const records = readRecords(this.paths);
     for (const entry of entries) {
       const record = records[entry.id];
       if (!record) {
@@ -251,7 +251,7 @@ export class TuyaEasyPlatform {
   /** What the settings ask for now: how the devices are reached, and what each configured device is. */
   #plan() {
     const entries = (Array.isArray(this.config.devices) ? this.config.devices : []).filter((d) => d && d.id && d.enabled !== false);
-    const records = readJson(this.paths.devices)?.devices ?? {};
+    const records = readRecords(this.paths);
     try { rememberNames(this.paths.names, entries); } catch { /* names are best effort */ }
 
     if (!this.config.mode) {
@@ -277,7 +277,9 @@ export class TuyaEasyPlatform {
       }
       const described = describeDevice(record);
       if (!described.parts.length) {
-        this.#say(`[${name}] is of a kind this version does not show in Apple Home yet.`);
+        this.#say(described.kind === 'remote'
+          ? `[${name}] has not been taught a button yet: open its options in the plugin settings and teach it one.`
+          : `[${name}] is of a kind this version does not show in Apple Home yet.`);
         continue;
       }
       const reachable = Boolean(record.localKey) && !record.sub && Object.values(described.dps).some((dp) => Number.isFinite(dp));
@@ -427,7 +429,9 @@ export class TuyaEasyPlatform {
       this.api.updatePlatformAccessories([accessory]);
     }
     // The same parts, names and options over Matter, when the device is to be shown there.
-    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup !== false })
+    // A remote's buttons are each an accessory of their own: one taught later then adds itself,
+    // where a whole made of them would be another whole (and be added again) with every new button.
+    this.matterSide?.show(entry.id, via === 'homekit' ? null : { name, accessory, record, online: () => link.online, group: entry.matterGroup !== false && described.kind !== 'remote' })
       .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
     if (born.length) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, born);
@@ -635,7 +639,7 @@ export class TuyaEasyPlatform {
       }
     });
     // The account too: unlinked or linked again in the settings page, the cloud follows at once.
-    this.watched = [configPath, this.paths.devices, this.paths.account, this.paths.homeRefresh];
+    this.watched = [configPath, this.paths.devices, this.paths.account, this.paths.homeRefresh, this.paths.ir];
     for (const file of this.watched) {
       fs.watchFile(file, { interval: 2000, persistent: false }, (now, before) => {
         if (now.mtimeMs !== before.mtimeMs && (file !== configPath || JSON.stringify(mine()) !== seen)) {

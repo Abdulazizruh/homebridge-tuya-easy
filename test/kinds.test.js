@@ -225,3 +225,93 @@ test('on the home network alone, a command that fails is refused and nothing is 
   await waitFor(() => quietLog.lines.slice(before).some(([, m]) => /command not carried out: Timeout waiting/.test(m)));
   b.platform.stop();
 });
+
+test('Adaptive Lighting: offered for a light with a warmth, and set up on it only when ticked', async () => {
+  const described = describeDevice(records.bulb);
+  assert.deepEqual(described.parts.find((p) => p.type === 'adaptive'), { key: 'adaptive', type: 'adaptive', label: 'Adaptive Lighting', of: 'light', optIn: true });
+  assert.equal(describeDevice(records.dimmer).parts.some((p) => p.type === 'adaptive'), false, 'a dimmer has no warmth');
+
+  const open = async (features) => {
+    const b = boot([{ id: records.bulb.id, name: records.bulb.name, ...(features ? { features } : {}) }], { seen: heard(records.bulb), deviceOptions: { [records.bulb.id]: { dps: { 20: true, 22: 500, 23: 500 } } } });
+    await b.platform.start();
+    await waitFor(() => b.made[0]?.connected);
+    return b;
+  };
+  const plain = await open(null);
+  const acc = plain.api.registered[0].accessory;
+  const controllersOf = (a) => Object.keys(a._associatedHAPAccessory.controllers ?? {});
+  assert.deepEqual(controllersOf(acc), []);
+  assert.equal(acc.services.filter((s) => s.subtype).length, 1, 'no service of its own');
+  plain.platform.stop();
+
+  const ticked = await open({ adaptive: true });
+  const acc2 = ticked.api.registered[0].accessory;
+  assert.equal(controllersOf(acc2).length, 1);
+  assert.equal(acc2.services.filter((s) => s.subtype).length, 1);
+  ticked.platform.stop();
+  assert.deepEqual(controllersOf(acc2), [], 'taken off when the bridge stops');
+});
+
+test('a wireless button: each button a part, a press passed on as it comes and never held as a state', async () => {
+  const described = describeDevice(records.button);
+  assert.equal(described.kind, 'button');
+  assert.equal(described.trial, true);
+  assert.deepEqual(described.parts.map((p) => [p.key, p.type, p.label]), [['button_1', 'button', 'Button 1'], ['button_2', 'button', 'Button 2'], ['battery', 'battery', 'Battery']]);
+  // A plug's own switch codes are never taken for buttons.
+  assert.equal(describeDevice(records.toaster).parts.some((p) => p.type === 'button'), false);
+
+  const hub = new FakeHub({ [records.button.id]: true });
+  const { api, platform } = boot([{ id: records.button.id, name: 'Hall Button' }], { mode: 'hybrid', hub });
+  await platform.start();
+  await new Promise((r) => setTimeout(r, 20));
+  const acc = api.registered[0].accessory;
+  const { Service: S, Characteristic: C } = api.hap;
+  const one = acc.getServiceById(S.StatelessProgrammableSwitch, 'button_1').getCharacteristic(C.ProgrammableSwitchEvent);
+  const two = acc.getServiceById(S.StatelessProgrammableSwitch, 'button_2').getCharacteristic(C.ProgrammableSwitchEvent);
+  assert.deepEqual(one.props.validValues, [0, 1, 2]);
+  const heard = [];
+  one.on('change', ({ newValue }) => heard.push(['1', newValue]));
+  two.on('change', ({ newValue }) => heard.push(['2', newValue]));
+  hub.report(records.button.id, [{ code: 'switch1_value', value: 'single_click' }]);
+  hub.report(records.button.id, [{ code: 'switch1_value', value: 'single_click' }]); // the same press again is a press again
+  hub.report(records.button.id, [{ code: 'switch2_value', value: 'double_click' }]);
+  hub.report(records.button.id, [{ code: 'switch1_value', value: 'long_press' }]);
+  assert.deepEqual(heard, [['1', 0], ['1', 0], ['2', 1], ['1', 2]]);
+  // What the cloud answers when asked (not the device's own report) is no press.
+  const asked = [{ code: 'switch1_value', value: 'single_click' }];
+  asked.own = false;
+  hub.report(records.button.id, asked);
+  assert.equal(heard.length, 4);
+  platform.stop();
+});
+
+test('an infrared remote: nothing to show until it is taught, then a switch for each button that sends its signal', async () => {
+  const none = describeDevice(records.remote);
+  assert.deepEqual([none.kind, none.supported, none.parts.length, none.dps.ir_send, none.dps.ir_learnt], ['remote', true, 0, 201, 202]);
+  const taught = { ...records.remote, irButtons: [{ id: 'a1', name: 'TV Power', code: 'QUJDRA==' }, { id: 'b2', name: 'TV Mute', code: 'RUZHSA==' }] };
+  assert.deepEqual(describeDevice(taught).parts.map((p) => [p.key, p.type, p.label]), [['ir_a1', 'irbutton', 'TV Power'], ['ir_b2', 'irbutton', 'TV Mute']]);
+
+  const storage = tmpDir();
+  const api = makeApi(storage);
+  writeJson(pluginPaths(storage).devices, { devices: { [records.remote.id]: records.remote }, savedAt: 1 });
+  writeJson(pluginPaths(storage).ir, { devices: { [records.remote.id]: taught.irButtons } });
+  const made = [];
+  const platform = new TuyaEasyPlatform(quietLog, { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'local', devices: [{ id: records.remote.id, name: 'Living IR Remote' }] }, api, {
+    createScanner: () => new FakeScanner(heard(records.remote)),
+    createDevice: (options) => { const d = new FakeTuya(options, { dps: {} }); made.push(d); return d; },
+    graceMs: 40, watch: false,
+  });
+  await platform.start();
+  await waitFor(() => made[0]?.connected);
+  await new Promise((r) => setTimeout(r, 5));
+  const acc = api.registered[0].accessory;
+  const { Service: S, Characteristic: C } = api.hap;
+  assert.deepEqual(acc.services.filter((s) => s.subtype).map((s) => s.displayName), ['TV Power', 'TV Mute'], 'named by what they do');
+  const power = acc.getServiceById(S.Switch, 'ir_a1').getCharacteristic(C.On);
+  await power.handleSetRequest(true);
+  assert.deepEqual(made[0].sent, [{ 201: JSON.stringify({ control: 'send_ir', head: '', key1: '1QUJDRA==', type: 0, delay: 300 }) }]);
+  await power.handleSetRequest(false);
+  assert.equal(made[0].sent.length, 1, 'switching it off sends nothing');
+  await waitFor(() => power.value === false);
+  platform.stop();
+});

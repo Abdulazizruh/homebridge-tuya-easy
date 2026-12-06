@@ -64,7 +64,11 @@ export class DeviceAccessory {
     // An opt-in part is shown only when ticked in the settings; the others unless unticked.
     const chosen = chosenParts(described, entry);
     this.readings = chosen.find((p) => p.type === 'readings')?.readings ?? null;
-    this.parts = chosen.filter((p) => p.type !== 'readings');
+    // Adaptive Lighting is a choice on a light, not a control of its own: no service for it.
+    const adaptive = new Set(chosen.filter((p) => p.type === 'adaptive').map((p) => p.of));
+    this.parts = chosen.filter((p) => p.type !== 'readings' && p.type !== 'adaptive');
+    this.controllers = [];
+    this.heard = [];
 
     // What is kept from before: a service of a part that is gone, or of another kind now, goes.
     const wanted = new Map(this.parts.map((part) => [part.key, serviceType(api.hap, part, described.parts)]));
@@ -101,6 +105,18 @@ export class DeviceAccessory {
       keep: (accessory.context.kept ??= {}),
       read: (code, fallback) => this.#read(code, fallback),
       send: (codes) => this.#send(codes),
+      adaptive,
+      // What the device says of its own accord (a button pressed): heard as it comes, not as a state.
+      reported: (heard) => this.heard.push(heard),
+      // A controller (Adaptive Lighting) belongs to the accessory; taken off again when this stops.
+      control: (home, controller) => {
+        try {
+          home.configureController(controller);
+          this.controllers.push([home, controller]);
+        } catch (err) {
+          log.debug?.(`[${this.name}] Adaptive Lighting was not set up: ${err.message}`);
+        }
+      },
     };
     for (const part of this.parts) {
       const type = wanted.get(part.key);
@@ -129,7 +145,7 @@ export class DeviceAccessory {
           }
         });
       } else {
-        this.shows.push(wirePart(ctx, part, service));
+        this.shows.push(wirePart({ ...ctx, home }, part, service));
       }
     }
     accessory.context.shown = shownNow;
@@ -138,7 +154,12 @@ export class DeviceAccessory {
 
     this.onState = () => this.#show();
     this.onOnline = (online) => this.#reach(online);
-    this.onReport = (codes, via, at) => this.#energy(codes, via, at);
+    this.onReport = (codes, via, at) => {
+      this.#energy(codes, via, at);
+      for (const heard of this.heard) {
+        try { heard(codes, via); } catch { /* one part's trouble is not another's */ }
+      }
+    };
     link.on('report', this.onReport);
     link.on('state', this.onState);
     link.on('online', this.onOnline);
@@ -302,6 +323,10 @@ export class DeviceAccessory {
   stop() {
     clearTimeout(this.graceTimer);
     this.shows.forEach((show) => show.stop?.());
+    for (const [home, controller] of this.controllers ?? []) {
+      try { home.removeController(controller); } catch { /* already gone with the accessory */ }
+    }
+    this.controllers = [];
     this.link.off('state', this.onState);
     this.link.off('online', this.onOnline);
     this.link.off('report', this.onReport);

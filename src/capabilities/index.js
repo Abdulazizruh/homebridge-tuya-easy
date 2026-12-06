@@ -15,6 +15,24 @@ const CLIMATE_KINDS = { kt: 'ac', ktkzq: 'ac', qn: 'heater', wk: 'thermostat', w
 const FAN_KINDS = new Set(['fs', 'fsd', 'fskg']);
 const COVER_KINDS = new Set(['cl', 'clkg', 'mc']);
 const VALVE_KINDS = new Set(['ggq', 'sfkzq']);
+/** Wireless buttons and scene switches: what they send is a press, not a state. */
+const BUTTON_KINDS = new Set(['wxkg', 'cjkg']);
+const PRESS_CODE = /^(?:switch(\d+)_value|switch_mode(\d+)|scene_(\d+))$/;
+/** Infrared remote hubs. They keep "send" and "learnt" under the same two numbers. */
+const REMOTE_KINDS = new Set(['wnykq']);
+export const IR_SEND_DP = 201;
+export const IR_LEARNT_DP = 202;
+
+/** What an infrared remote is sent to play a signal it was taught (the form its "send" data point takes). */
+export function irCommand(code) {
+  return JSON.stringify({ control: 'send_ir', head: '', key1: `1${code}`, type: 0, delay: 300 });
+}
+
+/** Which press a button's value says: 0 once, 1 twice, 2 held (as HomeKit numbers them). */
+export function pressOf(value) {
+  const text = String(value ?? '').toLowerCase();
+  return /double|^1$/.test(text) ? 1 : /long|hold|press$|^2$/.test(text) && !/single/.test(text) ? 2 : 0;
+}
 
 /** Usual data points when the account did not give the number (marked as a guess). */
 const USUAL_DP = {
@@ -298,6 +316,43 @@ export function describeDevice(record) {
     }
   }
 
+  // --- Wireless buttons: each button a part; a press is passed on as an event (trial) ---------
+  const presses = [...all].map((code) => [code, PRESS_CODE.exec(code)]).filter(([code, m]) => m && typeOf(code) !== 'Boolean')
+    .map(([code, m]) => ({ code, n: Number(m[1] ?? m[2] ?? m[3]) })).sort((x, y) => x.n - y.n);
+  if (presses.length && (BUTTON_KINDS.has(category) || !parts.length)) {
+    kind ??= 'button';
+    trial = true;
+    const seen = new Set();
+    for (const { code, n } of presses) {
+      if (seen.has(n)) {
+        continue; // the same button under two names: the first is used
+      }
+      seen.add(n);
+      parts.push({ key: `button_${n}`, type: 'button', label: `Button ${n}`, index: n, code: use(code), range: Array.isArray(spec(code).range) ? spec(code).range.map(String) : [] });
+    }
+    const buttons = parts.filter((p) => p.type === 'button');
+    if (buttons.length === 1) {
+      buttons[0].label = null; // a single button carries the device's name alone
+    }
+    const cell = find(BATTERY_CODES);
+    if (cell) {
+      parts.push({ key: 'battery', type: 'battery', label: 'Battery', code: use(cell), state: false });
+    }
+  }
+
+  // --- Infrared remote hub: a switch for each button it was taught (trial) --------------------
+  if (REMOTE_KINDS.has(category) && !parts.length) {
+    kind = 'remote';
+    trial = true;
+    dps.ir_send = IR_SEND_DP;
+    dps.ir_learnt = IR_LEARNT_DP;
+    for (const b of Array.isArray(record?.irButtons) ? record.irButtons : []) {
+      if (b?.id && b?.code) {
+        parts.push({ key: `ir_${b.id}`, type: 'irbutton', label: String(b.name || 'Button').slice(0, 40), alone: true, code: 'ir_send', ir: String(b.code) });
+      }
+    }
+  }
+
   // --- Sensors: what the device measures or detects, whatever its kind ------------------------
   const controls = parts.length;
   // What a part already shows of itself (a thermostat's room temperature) is not shown again.
@@ -331,7 +386,7 @@ export function describeDevice(record) {
       }
     }
     const battery = find(BATTERY_CODES);
-    if (!controls && (battery || has('battery_state'))) {
+    if (!controls && (battery || has('battery_state')) && !parts.some((p) => p.type === 'battery')) {
       parts.push({ key: 'battery', type: 'battery', label: 'Battery', code: use(battery ?? 'battery_state'), state: !battery });
     }
   }
@@ -344,6 +399,13 @@ export function describeDevice(record) {
     if (p.bright) {
       p.bright.dp = dps[p.bright.code] ?? null;
     }
+  }
+
+  // Adaptive Lighting (HomeKit): Apple Home moves a light's warmth through the day. Offered, when
+  // ticked, for a light that has both a brightness and a warmth; it adds no control of its own.
+  const adapts = parts.find((p) => p.type === 'light' && p.temp && p.bright);
+  if (adapts) {
+    parts.push({ key: 'adaptive', type: 'adaptive', label: 'Adaptive Lighting', of: adapts.key, optIn: true });
   }
 
   // "Inching" in the Tuya app: the device switches itself off a set time after it is switched on.
@@ -390,6 +452,11 @@ export function describeDevice(record) {
   }
 
   let reason = null;
+  if (kind === 'remote') {
+    // Shown as soon as it has been taught a button; reached on the home network alone.
+    reason = record?.localKey ? null : 'no_key';
+    return { kind, parts, dps, supported: !reason, reason, guessed: false, trial: true, cloudOnly: false };
+  }
   if (!parts.length) {
     reason = 'unsupported_kind';
   } else if (record?.sub) {
@@ -405,7 +472,7 @@ export function describeDevice(record) {
 /** HomeKit percent (0–100) ↔ the device's own level. */
 /** Sensors Matter has a device type for (and the Matter side shows); the others stay in HomeKit. */
 const MATTER_SENSORS = new Set(['contact', 'humidity', 'leak', 'motion', 'occupancy', 'temperature']);
-const MATTER_PARTS = new Set(['outlet', 'light', 'inching', 'cover', 'climate', 'fan', 'valve', 'readings']);
+const MATTER_PARTS = new Set(['outlet', 'light', 'inching', 'cover', 'climate', 'fan', 'valve', 'readings', 'button', 'irbutton']);
 
 /**
  * Whether a part is shown over Matter when its device is. The settings page says so for each part;
@@ -513,6 +580,10 @@ export function withLabels(parts, labels = {}) {
 
 /** The name of one part in Apple Home: the device's name first, then a short label. */
 export function partName(deviceName, part) {
+  // A button taught to a remote is named by what it does ("TV Power"), not after the remote.
+  if (part.alone && part.label) {
+    return part.label;
+  }
   return part.label ? `${deviceName} ${part.label}` : deviceName;
 }
 

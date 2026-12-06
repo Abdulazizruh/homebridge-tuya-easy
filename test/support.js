@@ -230,3 +230,14 @@ records.acF = {
   statusRange: { temp_current: fn('Integer', { min: 0, max: 120, scale: 0, unit: '℉' }) },
   status: { ...records.ac.status, temp_set: 75, temp_current: 79 },
 };
+
+// A two-button wireless switch (battery, behind a hub) and an infrared remote hub.
+const press = { type: 'Enum', values: '{"range":["single_click","double_click","long_press"]}' };
+records.button = {
+  id: 'butn0000000000000011', name: 'Hall Button', localKey: 'aaaabbbbccccdddd', category: 'wxkg', productName: 'Wireless Switch', sub: true,
+  functions: {}, statusRange: { switch1_value: press, switch2_value: press, battery_percentage: { type: 'Integer', values: '{"min":0,"max":100}' } },
+  dpMap: { switch1_value: { dp: 1, local: true }, switch2_value: { dp: 2, local: true }, battery_percentage: { dp: 10, local: true } }, status: { battery_percentage: 80 },
+};
+records.remote = {
+  id: 'irhb0000000000000012', name: 'Living IR Remote', localKey: 'aaaabbbbccccdddd', category: 'wnykq', productName: 'IR Remote', functions: {}, statusRange: {}, dpMap: {}, status: {},
+};

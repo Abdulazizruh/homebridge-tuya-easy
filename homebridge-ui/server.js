@@ -8,7 +8,8 @@ import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
 import { settingShown, settingsOf, settingValue } from '../src/deviceSettings.js';
 import { buildReport } from '../src/diagnostics.js';
 import { manualFields } from '../src/capabilities/templates.js';
-import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
+import { bridgeRunning, ensureDir, pluginPaths, readJson, readRecords, wipePluginData, writeJson } from '../src/storage.js';
+import { addButton, learnSignal, playSignal, removeButton, taughtButtons } from '../src/irRemote.js';
 import { TuyaCloud, pollLink, startLink } from '../src/tuyaCloud.js';
 
 const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -90,6 +91,9 @@ class UiServer extends HomebridgePluginUiServer {
     });
     this.onRequest('/device-settings', (payload) => this.deviceSettings(payload));
     this.onRequest('/device-setting', (payload) => this.deviceSetting(payload));
+    this.onRequest('/ir-learn', (payload) => this.irLearn(payload));
+    this.onRequest('/ir-test', (payload) => this.irTest(payload));
+    this.onRequest('/ir-delete', (payload) => this.irDelete(payload));
     this.ready();
   }
 
@@ -128,6 +132,8 @@ class UiServer extends HomebridgePluginUiServer {
         const { own, fahrenheit, choice } = tempStep(target, null);
         return { own, fahrenheit, choice };
       })(),
+      // An infrared remote: the buttons it was taught, by name (never the signals themselves).
+      ir: described.kind === 'remote' ? (record.irButtons ?? []).map((b) => ({ id: b.id, name: b.name })) : null,
       settings: record.source === 'account' || !record.source ? settingsOf(record).map((s) => s.code) : [],
       source: record.source ?? 'account',
       ip: seen?.ip ?? null,
@@ -145,7 +151,7 @@ class UiServer extends HomebridgePluginUiServer {
     return {
       version: PLUGIN_VERSION,
       account: account ? { linked: true, username: account.username ?? null, userCode: account.userCode ?? null, linkedAt: account.linkedAt ?? null } : { linked: false },
-      devices: Object.values(saved.devices ?? {}).map((r) => this.#summary(r, addresses, names)),
+      devices: Object.values(readRecords(this.paths)).map((r) => this.#summary(r, addresses, names)),
       broughtAt: saved.savedAt ?? null,
       bridgeRunning: bridgeRunning(this.paths),
       live: running?.live === true,
@@ -316,6 +322,60 @@ class UiServer extends HomebridgePluginUiServer {
         writeJson(this.paths.account, session);
       }
     } });
+  }
+
+  /** This plugin's own block of the Homebridge settings, as saved (null when it cannot be read). */
+  #block() {
+    try {
+      const all = JSON.parse(fs.readFileSync(this.homebridgeConfigPath, 'utf8')).platforms;
+      return (Array.isArray(all) ? all : []).find((p) => p?.platform === PLATFORM_NAME) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Where an infrared remote is reached now: where the bridge last found it, else as typed in its options. */
+  #irHub(id) {
+    const record = this.#records().devices?.[id];
+    if (!record || describeDevice(record).kind !== 'remote') {
+      throw Object.assign(new Error('This device is not an infrared remote.'), { code: 'not_remote' });
+    }
+    const seen = (readJson(this.paths.addresses) ?? {})[id] ?? {};
+    const entry = (this.#block()?.devices ?? []).find((d) => d?.id === id) ?? {};
+    return { record, address: { ip: entry.host || seen.ip || null, version: entry.version || seen.version || null } };
+  }
+
+  /** Teach the remote one button: it listens, the owner presses the original remote, the signal is kept. */
+  async irLearn({ id, name } = {}) {
+    try {
+      const label = String(name ?? '').trim();
+      if (!label) {
+        throw Object.assign(new Error('Give the button a name first.'), { code: 'no_name' });
+      }
+      const code = await learnSignal(this.#irHub(id));
+      ensureDir(this.paths.root);
+      const button = addButton(this.paths, id, label, code);
+      return { ok: true, button: { id: button.id, name: button.name } };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  async irTest({ id, button } = {}) {
+    try {
+      const found = taughtButtons(this.paths, id).find((b) => b.id === button);
+      if (!found) {
+        throw Object.assign(new Error('That button is no longer kept.'), { code: 'gone' });
+      }
+      await playSignal(this.#irHub(id), found.code);
+      return { ok: true };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  irDelete({ id, button } = {}) {
+    return { ok: removeButton(this.paths, id, button) };
   }
 
   /** A device's own settings and what each is set to now, asked from the account's cloud. */

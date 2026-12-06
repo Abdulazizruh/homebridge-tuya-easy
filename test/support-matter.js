@@ -24,5 +24,8 @@ export async function realMatter(storage, port = 5599) {
     updateAccessoryState: (uuid, cluster, attributes, partId) => server.updateAccessoryState(uuid, cluster, attributes, partId),
     getAccessoryState: async (uuid, cluster, partId) => server.getAccessoryState(uuid, cluster, partId),
   };
+  // Homebridge's own helper for buttons, on the same server.
+  const { SwitchAPIImpl } = await inner('matter/SwitchAPI.js');
+  matter.switch = new SwitchAPIImpl(matter);
   return { matter, server, stop: () => server.stop().catch(() => {}) };
 }

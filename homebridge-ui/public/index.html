@@ -80,6 +80,8 @@
   .te-part-sub { display: grid; grid-template-columns: minmax(120px, 36%) minmax(0, 1fr); gap: 6px 12px; align-items: center; margin: 8px 0 2px; padding-inline-start: 30px; }
   .te-part-sub > span { font-size: .84rem; opacity: .8; }
   .te-part.te-part-off .te-part-sub { display: none; }
+  .te-ir-row { cursor: default; gap: 8px; }
+  .te-ir-row .te-part-t { flex: 1 1 120px; }
   .te-chips { display: flex; flex-wrap: wrap; gap: 4px; padding-inline-start: 30px; margin-top: 4px; }
   /* What a thing is, kept one tap away so the page reads as a list and not as a text. */
   details.te-info { padding-inline-start: 30px; margin-top: 4px; font-size: .84rem; }
@@ -258,6 +260,14 @@
       stLocal: 'Found on the network', stMissing: 'Not on the network now', stNeedsCloud: 'Needs the cloud as a fallback (choose it in step 1)', stViaCloud: 'Through the cloud', stKind: 'Not supported yet',
       trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
       missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
+      kButton: 'Buttons', kRemote: 'Remotes', partButton: 'Button', partBattery: 'Battery', partAdaptive: 'Adaptive Lighting: the light\'s warmth follows the hours of the day',
+      adaptiveNote: 'Cool white by day and warm in the evening, by itself. Once ticked here, its choice appears in Apple Home, in the light\'s own settings. For lights whose warmth can change only.',
+      pressOnce: 'One press', pressTwice: 'Two presses', pressLong: 'Long press', batLevel: 'Level', batLow: 'Low battery notice',
+      buttonNote: 'Shown in Apple Home as a button: each kind of press can run a scene or an automation. The button runs on a battery behind a hub, so its press arrives through the cloud.',
+      irSaved: 'Saved buttons', irNone: 'No button yet. Teach it the first one below.', irTest: 'Test', irDelete: 'Delete', irLearnTitle: 'Teach a new button', irName: 'Button name', irLearn: 'Learn',
+      irStep1: '1. Type the name and press "Learn".', irStep2: '2. Point the original remote at the device and press the button within 20 seconds.', irStep3: '3. The button is saved and appears in the list.',
+      irNote: 'Each saved button shows in Apple Home as a switch that sends the signal and goes back off, so it works in scenes, automations and with Siri. The buttons are kept in this plugin\'s own files.',
+      irListening: 'Listening… press the button on the original remote now.', irLearned: 'Saved.', irSent: 'Sent.', irNeedName: 'Give the button a name first.',
       mineTitle: 'My devices', kOutlet: 'Outlets', kLight: 'Lights', kSwitch: 'Switches', kOther: 'Other',
       connected: 'Connected', notReach: 'Not reachable', atRestart: 'At the next restart', applying: 'Being applied', bridgeOff: 'Bridge not running',
       options: 'Options', remove: 'Remove', removeAsk: 'Remove this device from Apple Home?', yesRemove: 'Yes, remove', cancel: 'Cancel',
@@ -319,6 +329,14 @@
       stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stNeedsCloud: 'يحتاج السحابة بديلًا (اخترها في الخطوة 1)', stViaCloud: 'عبر السحابة', stKind: 'غير مدعوم بعد',
       trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
       missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
+      kButton: 'الأزرار', kRemote: 'الريموت', partButton: 'الزر', partBattery: 'البطارية', partAdaptive: 'Adaptive Lighting: دفء الضوء يتبع ساعات اليوم',
+      adaptiveNote: 'أبيض بارد في النهار ودافئ في المساء، من نفسه. بعد تفعيله هنا يظهر خياره في تطبيق المنزل داخل إعدادات المصباح. للمصابيح التي يتغير دفؤها فقط.',
+      pressOnce: 'ضغطة', pressTwice: 'ضغطتان', pressLong: 'ضغطة طويلة', batLevel: 'النسبة', batLow: 'تنبيه الانخفاض',
+      buttonNote: 'يظهر في تطبيق المنزل زرًّا تربط بكل ضغطة منه مشهدًا أو أتمتة. الزر يعمل بالبطارية خلف بوابة، فتصل ضغطته عبر السحابة.',
+      irSaved: 'الأزرار المحفوظة', irNone: 'لم يُحفظ زر بعد. علّمه أول زر من الأسفل.', irTest: 'اختبار', irDelete: 'حذف', irLearnTitle: 'تعليم زر جديد', irName: 'اسم الزر', irLearn: 'تعلّم',
+      irStep1: '1. اكتب الاسم واضغط «تعلّم».', irStep2: '2. وجّه الريموت الأصلي إلى الجهاز واضغط الزر خلال 20 ثانية.', irStep3: '3. يُحفظ الزر ويظهر في القائمة.',
+      irNote: 'كل زر محفوظ يظهر في تطبيق المنزل مفتاحًا يرسل الأمر ثم يعود مطفأً، فتستعمله في المشاهد والأتمتة و Siri. الأزرار تُحفظ في ملفات البلقن وحده.',
+      irListening: 'يستمع الآن… اضغط الزر في الريموت الأصلي.', irLearned: 'تم الحفظ.', irSent: 'أُرسل.', irNeedName: 'اكتب اسم الزر أولًا.',
       mineTitle: 'أجهزتي', kOutlet: 'المقابس', kLight: 'الإضاءة', kSwitch: 'المفاتيح', kOther: 'أخرى',
       connected: 'متصل', notReach: 'يتعذر الوصول إليه', atRestart: 'عند إعادة التشغيل', applying: 'يُطبَّق الآن', bridgeOff: 'الجسر متوقف',
       options: 'خيارات', remove: 'إزالة', removeAsk: 'هل تزيل هذا الجهاز من تطبيق المنزل؟', yesRemove: 'نعم، أزله', cancel: 'إلغاء',
@@ -400,9 +418,10 @@
   const partLabel = (p) => {
     const own = (p.label ?? '').replace(/ ?(Timer|Inch)$/, '').replace(/^Switch/, t('partSwitch'));
     if (p.type === 'timer' || p.type === 'autooff') { return `${own ? `${own}: ` : ''}${t(p.type === 'timer' ? 'partTimer' : 'partAutoOff')}`; }
-    return p.label ? p.label.replace(/^Switch/, t('partSwitch')).replace(/^Light/, t('partLight')).replace(/^Inching/, t('partInching')) : t('whole');
+    if (p.type === 'adaptive') { return t('partAdaptive'); }
+    return p.label ? p.label.replace(/^Switch/, t('partSwitch')).replace(/^Light/, t('partLight')).replace(/^Inching/, t('partInching')).replace(/^Button/, t('partButton')).replace(/^Battery$/, t('partBattery')) : t('whole');
   };
-  const KIND = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', fan: 'kFan', cover: 'kCover', climate: 'kClimate', air: 'kAir', sensor: 'kSensor', valve: 'kValve', other: 'kOther' };
+  const KIND = { outlet: 'kOutlet', light: 'kLight', switch: 'kSwitch', fan: 'kFan', cover: 'kCover', climate: 'kClimate', air: 'kAir', sensor: 'kSensor', valve: 'kValve', button: 'kButton', remote: 'kRemote', other: 'kOther' };
   /** How a device is shown now: its own choice, else the one for all devices. HomeKit where Matter is not on. */
   const viaOf = (entry) => (!status.matter ? 'homekit' : ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : ['both', 'matter'].includes(config.via) ? config.via : 'homekit');
   const kindOf = (d) => `${t(KIND[d.kind] ?? 'kOther')}${d.trial ? ` <span class="te-pill te-warn">${t('trialKind')}</span>` : ''}`;
@@ -589,8 +608,8 @@
             if (!status.matter) { return ''; }
             const all = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
             const mine = ['homekit', 'both', 'matter'].includes(entry.via) ? entry.via : '';
-            const several = d && d.parts.filter((p) => !['readings', 'timer', 'autooff'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1;
-            const rows = !d || viaNow === 'homekit' ? '' : d.parts.filter(ticked).map((p) => `<tr><td dir="auto">${p.type === 'readings' ? t('partReadings') : esc(p.label ? partLabel(p) : (entry.name ?? d.name))}</td>
+            const several = d && d.kind !== 'remote' && d.parts.filter((p) => !['readings', 'timer', 'autooff', 'adaptive', 'battery'].includes(p.type) && ticked(p) && feats[p.key] !== 'own').length > 1;
+            const rows = !d || viaNow === 'homekit' ? '' : d.parts.filter(ticked).map((p) => `<tr><td dir="auto">${p.type === 'readings' ? t('partReadings') : p.type === 'adaptive' ? 'Adaptive Lighting' : esc(p.label ? partLabel(p) : (entry.name ?? d.name))}</td>
               <td>${p.matter && feats[p.key] !== 'own' ? `<span class="te-mat-yes">✓ ${t('yesMatter')}</span>` : `<span class="te-mat-no">${t('hkOnly')}</span>`}</td></tr>`).join('');
             return `<div class="te-mat"><div class="te-mat-h"><strong>${t('matCard')}</strong><div>${t('matCardSub')}</div></div><div class="te-mat-b">
               <div class="te-part-t mb-1">${t('viaTitle')}</div>
@@ -628,17 +647,37 @@
                   <span>${t('whereShown')}</span><select class="form-control form-control-sm" data-where="${esc(p.key)}"><option value="own" ${feats[p.key] === true ? '' : 'selected'}>${t('whereOwn')}</option><option value="plug" ${feats[p.key] === true ? 'selected' : ''}>${t('wherePlug')}</option></select></div>
                 ${info(t(p.type === 'timer' ? 'timerPartNote' : 'autoOffPartNote'))}</div>`;
             }
+            if (p.type === 'adaptive') {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${t('partAdaptive')}</span></label>
+                <div class="te-chips"><span class="te-pill">HomeKit</span></div>${info(t('adaptiveNote'))}</div>`;
+            }
+            if (p.type === 'button') {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span>
+                <input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}" aria-label="${t('labelPh')}"></label>
+                <div class="te-chips"><span class="te-pill">${t('pressOnce')}</span><span class="te-pill">${t('pressTwice')}</span><span class="te-pill">${t('pressLong')}</span></div></div>`;
+            }
+            if (p.type === 'battery' && d.kind === 'button') {
+              return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${t('partBattery')}</span></label>
+                <div class="te-chips"><span class="te-pill">${t('batLevel')}</span><span class="te-pill">${t('batLow')}</span></div>${info(t('buttonNote'))}</div>`;
+            }
             if (p.optIn) {
               return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t">${esc(partLabel(p))}</span></label>${info(t('inchNote'))}</div>`;
             }
             return `<div class="te-part"><label class="te-part-main">${tick}<span class="te-part-t" dir="auto">${esc(entry.name ?? d.name)}</span>
               <input type="text" class="form-control form-control-sm" dir="auto" data-label="${esc(p.key)}" data-default="${esc(p.label ?? '')}" value="${esc((entry.labels ?? {})[p.key] ?? p.label ?? '')}" placeholder="${t('labelPh')}" aria-label="${t('labelPh')}"></label></div>`;
           };
+          /** An infrared remote: the buttons it was taught, each tried or deleted, and a new one taught. */
+          const irSec = (dev, ent) => `<div class="te-sec" id="te-ir" data-id="${esc(ent.id)}"><div class="te-sec-t">${t('irSaved')}</div>
+            ${(dev.ir ?? []).length ? dev.ir.map((b) => `<div class="te-part"><div class="te-part-main te-ir-row"><span class="te-part-t" dir="auto">${esc(b.name)}</span><button type="button" class="btn btn-sm btn-outline-secondary" data-ir-test="${esc(b.id)}">${t('irTest')}</button><button type="button" class="btn btn-sm btn-outline-danger" data-ir-del="${esc(b.id)}">${t('irDelete')}</button></div></div>`).join('') : `<div class="te-muted">${t('irNone')}</div>`}
+            <div class="te-sec-t mt-3">${t('irLearnTitle')}</div>
+            <div class="te-row"><input type="text" class="form-control" id="te-ir-name" placeholder="${t('irName')}" aria-label="${t('irName')}" dir="auto" maxlength="40" style="max-width:210px"><button type="button" class="btn btn-primary" id="te-ir-learn">${t('irLearn')}</button></div>
+            <div class="te-muted mt-2" id="te-ir-say" role="status">${t('irStep1')}<br>${t('irStep2')}<br>${t('irStep3')}</div>${info(t('irNote'))}</div>`;
           const several = d && d.parts.length > 1;
           const hasWords = several && d.parts.some((p) => !p.optIn && p.type !== 'readings');
           body = `<div class="te-inline">
             <div class="te-sec"><div class="te-sec-t">${t('name')}</div><input type="text" class="form-control" id="te-o-name" value="${esc(entry.name ?? '')}" dir="auto" aria-label="${t('name')}"></div>
-            ${several ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${together(d.parts).map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
+            ${d?.kind === 'remote' ? irSec(d, entry) : ''}
+            ${several && d.kind !== 'remote' ? `<div class="te-sec"><div class="te-sec-t">${t('shown')}</div>${together(d.parts).map(partRow).join('')}${hasWords ? info(t('labelNote'), true, 'aboutWords') : ''}</div>` : ''}
             ${tempSec(d, entry)}
             ${viaSec(entry, d)}
             ${d?.kind === 'cover' ? `<div class="te-sec"><label class="te-part-main"><input type="checkbox" id="te-o-rev" ${entry.reversed ? 'checked' : ''}><span class="te-part-t">${t('reversed')}</span></label></div>` : ''}
@@ -661,6 +700,7 @@
     const box = $('te-mine');
     box.innerHTML = html;
     loadOwnSettings();
+    wireRemote();
     box.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { removing = null; openDevice = openDevice === el.dataset.open ? null : el.dataset.open; renderMine(); }; });
     box.querySelectorAll('[data-rm]').forEach((el) => { el.onclick = () => { openDevice = null; removing = el.dataset.rm; renderMine(); }; });
     box.querySelectorAll('[data-no]').forEach((el) => { el.onclick = () => { openDevice = null; removing = null; renderMine(); }; });
@@ -759,6 +799,40 @@
   };
   // The device's own settings: asked for when its options open, sent one at a time when changed.
   let ownTick = null;
+  /** The buttons of an infrared remote: taught, tried and deleted at once (nothing here waits for Save). */
+  function wireRemote() {
+    const sec = $('te-ir');
+    if (!sec) { return; }
+    const id = sec.dataset.id;
+    const say = (text) => { $('te-ir-say').textContent = text; };
+    const again = async () => { try { status = await homebridge.request('/status'); } catch { /* kept */ } renderMine(); };
+    const busy = (on) => sec.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+    $('te-ir-learn').onclick = async () => {
+      const name = $('te-ir-name').value.trim();
+      if (!name) { say(t('irNeedName')); $('te-ir-name').focus(); return; }
+      busy(true);
+      say(t('irListening'));
+      try {
+        await homebridge.request('/ir-learn', { id, name });
+        homebridge.toast.success(t('irLearned'));
+        await again();
+      } catch (err) {
+        busy(false);
+        say(errorText(err));
+      }
+    };
+    sec.querySelectorAll('[data-ir-test]').forEach((el) => { el.onclick = async () => {
+      busy(true);
+      try { await homebridge.request('/ir-test', { id, button: el.dataset.irTest }); homebridge.toast.success(t('irSent')); } catch (err) { homebridge.toast.error(errorText(err)); }
+      busy(false);
+    }; });
+    sec.querySelectorAll('[data-ir-del]').forEach((el) => { el.onclick = async () => {
+      busy(true);
+      try { await homebridge.request('/ir-delete', { id, button: el.dataset.irDel }); } catch (err) { homebridge.toast.error(errorText(err)); }
+      await again();
+    }; });
+  }
+
   async function loadOwnSettings() {
     const own = $('te-o-own');
     if (!own) { return; }

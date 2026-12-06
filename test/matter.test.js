@@ -3,7 +3,7 @@ import { after, afterEach, before, test } from 'node:test';
 import { TuyaEasyPlatform } from '../src/platform.js';
 import { pluginPaths, writeJson } from '../src/storage.js';
 import { realMatter } from './support-matter.js';
-import { FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } from './support.js';
+import { FakeHub, FakeScanner, FakeTuya, makeApi, quietLog, records, tmpDir, waitFor } from './support.js';
 
 let real;
 // Where the Matter server cannot be built at all (no network stack for it), these are skipped
@@ -36,14 +36,16 @@ async function open(record, dps, { via, extra = {}, withMatter = true, over = {}
   }
   writeJson(pluginPaths(storage).devices, { devices: { [record.id]: record }, savedAt: 1 });
   const made = [];
-  const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'local', ...(via ? { via } : {}), devices: [{ id: record.id, name: record.name, ...extra }] };
+  const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: over.createHub ? 'hybrid' : 'local', ...(via ? { via } : {}), devices: [{ id: record.id, name: record.name, ...extra }] };
   const platform = new TuyaEasyPlatform(quietLog, config, api, {
     createScanner: () => new FakeScanner({ [record.id]: { id: record.id, ip: '192.168.1.50', version: '3.4' } }),
     createDevice: (options) => { const d = new FakeTuya(options, { dps }); made.push(d); return d; },
     graceMs: 40, watch: false, matterSweepMs: 20, homeAskMs: 60_000, ...over,
   });
   await platform.start();
-  await waitFor(() => made[0]?.connected);
+  if (!over.createHub) {
+    await waitFor(() => made[0]?.connected);
+  }
   await new Promise((r) => { setTimeout(r, 60); });
   const at = (key) => platform.matterSide?.where(record.id, key) ?? {};
   const uuid = (key) => at(key).uuid;
@@ -270,5 +272,29 @@ test('a value the Matter server did not take is sent again', async (t) => {
   b.made[0].press({ 1: true });
   await waitFor(() => refused === 1);
   await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
+  b.platform.stop();
+});
+
+test('a wireless button over Matter: each press is passed on as the gesture it was', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const hub = new FakeHub({ [records.button.id]: true });
+  const b = await open(records.button, {}, { extra: { via: 'both', matterGroup: false }, over: { createHub: () => hub } });
+  await waitFor(() => b.uuid('button_1') && b.uuid('button_2'));
+  assert.notEqual(b.uuid('button_1'), b.uuid('button_2'));
+  assert.equal(b.uuid('battery'), undefined, 'the battery stays with HomeKit');
+  const told = [];
+  const own = real.matter.switch.emitGesture;
+  // A single press goes all the way into the real server; the slower two are only noted.
+  real.matter.switch.emitGesture = async (...args) => { told.push(args); if (args[1] === 'singlePress') { await own.apply(real.matter.switch, args); told.push('done'); } };
+  t.after(() => { real.matter.switch.emitGesture = own; });
+  hub.report(records.button.id, [{ code: 'switch1_value', value: 'single_click' }]);
+  hub.report(records.button.id, [{ code: 'switch2_value', value: 'double_click' }]);
+  hub.report(records.button.id, [{ code: 'switch2_value', value: 'long_press' }]);
+  await waitFor(() => told.length === 4);
+  assert.deepEqual(told.filter((x) => x !== 'done'), [[b.uuid('button_1'), 'singlePress', undefined], [b.uuid('button_2'), 'doublePress', undefined], [b.uuid('button_2'), 'longPress', undefined]]);
+  assert.equal(b.state('button_1', 'switch').currentPosition, 0, 'pressed and released');
   b.platform.stop();
 });

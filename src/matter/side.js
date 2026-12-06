@@ -247,6 +247,8 @@ function mappers(hap, matter) {
   };
 
   const sensor = (kind, follow, state) => ({ kind: () => kind, follow, state, handlers: () => ({}) });
+  // A wireless button: nothing to hold and nothing to command; each press is passed on as it comes.
+  const button = { kind: () => T.GenericSwitch, follow: [], state: () => ({}), handlers: () => ({}), press: C.ProgrammableSwitchEvent };
   return new Map([
     [S.Outlet.UUID, plug],
     [S.Switch.UUID, plug],
@@ -255,6 +257,7 @@ function mappers(hap, matter) {
     [S.HeaterCooler.UUID, climate],
     [S.Fanv2.UUID, fan],
     [S.Valve.UUID, valve],
+    ...(S.StatelessProgrammableSwitch && T.GenericSwitch ? [[S.StatelessProgrammableSwitch.UUID, button]] : []),
     // Matter's contact is true when closed; HomeKit's 0 is "contact detected", also closed.
     [S.ContactSensor.UUID, sensor(T.ContactSensor, [C.ContactSensorState], (s) => ({ booleanState: { stateValue: num(val(s, C.ContactSensorState, 0)) === 0 } }))],
     [S.LeakSensor.UUID, sensor(T.LeakSensor, [C.LeakDetected], (s) => ({ booleanState: { stateValue: num(val(s, C.LeakDetected, 0)) === 1 } }))],
@@ -433,6 +436,18 @@ export class MatterSide {
         for (const c of followed) {
           c.on(E.CHANGE, tell);
           undo.push(() => c.removeListener(E.CHANGE, tell));
+        }
+        if (map.press && service.testCharacteristic(map.press) && this.matter.switch?.emitGesture) {
+          // HomeKit numbers a press 0 once, 1 twice, 2 held; Matter is told the same three by name.
+          const pressed = ({ newValue }) => {
+            const gesture = ['singlePress', 'doublePress', 'longPress'][Number(newValue)];
+            if (gesture && !this.stopped) {
+              Promise.resolve(this.matter.switch.emitGesture(uuid, gesture, whole ? { partId: service.subtype } : undefined)).catch(() => {});
+            }
+          };
+          const c = service.getCharacteristic(map.press);
+          c.on(E.CHANGE, pressed);
+          undo.push(() => c.removeListener(E.CHANGE, pressed));
         }
       }
     }

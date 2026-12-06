@@ -21,6 +21,8 @@ export function pluginPaths(homebridgeStoragePath) {
     running: path.join(root, 'running.json'),
     // Written by the settings page when the owner asks Apple Home to read the devices again.
     homeRefresh: path.join(root, 'home-refresh.json'),
+    // The buttons taught to each infrared remote, by device: this plugin's own, never the account's.
+    ir: path.join(root, 'ir-buttons.json'),
   };
 }
 
@@ -68,4 +70,19 @@ export function wipePluginData(homebridgeStoragePath) {
     removed.push(path.relative(homebridgeStoragePath, paths.root));
   }
   return removed;
+}
+
+/**
+ * The devices as brought from the account, each infrared remote with the buttons it was taught.
+ * @returns {Record<string, object>}
+ */
+export function readRecords(paths) {
+  const records = readJson(paths.devices)?.devices ?? {};
+  const taught = readJson(paths.ir)?.devices ?? {};
+  for (const [id, buttons] of Object.entries(taught)) {
+    if (records[id] && Array.isArray(buttons) && buttons.length) {
+      records[id] = { ...records[id], irButtons: buttons };
+    }
+  }
+  return records;
 }

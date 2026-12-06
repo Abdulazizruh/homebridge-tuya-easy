@@ -63,6 +63,9 @@ These follow Tuya's published standard functions for each kind. They are marked 
 | Humidifier, dehumidifier | Humidifier/dehumidifier with the humidity to keep |
 | Water valve, irrigation | Valve |
 | Sensors: door, motion, presence, leak, gas, smoke, CO, CO2, temperature, humidity, light, PM2.5 | The matching HomeKit sensor, with battery level |
+| Bulb whose warmth can change | **Adaptive Lighting**, when ticked in its options: Apple Home then moves its warmth through the day (HomeKit) |
+| Wireless button, scene switch | A button for each key: one press, two presses and a long press each run a scene or an automation, with the battery level. Reached through the cloud (choose the cloud as a fallback) |
+| Infrared remote hub | **Taught from the settings page:** type a name, press "Learn", point the original remote at it. Each button it was taught is a switch in Apple Home that sends the signal, for scenes, automations and Siri. The hub is reached on the home network |
 
 Battery sensors and devices behind a Zigbee or Bluetooth hub cannot be reached on the home network: they need **Local first, cloud as a fallback** in step 1 of the settings. Cameras, locks and infrared remotes are listed as not supported yet.
 
