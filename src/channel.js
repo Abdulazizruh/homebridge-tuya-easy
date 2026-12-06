@@ -178,8 +178,8 @@ export class DeviceChannel extends EventEmitter {
   }
 
   /** Why the device is not reachable, in a sentence for the log. */
-  problemText() {
-    const local = this.local?.problemText?.() ?? '';
+  problemText({ note = false } = {}) {
+    const local = (note ? this.local?.problemNote?.() : null) ?? this.local?.problemText?.() ?? '';
     if (!this.hub) {
       return local;
     }

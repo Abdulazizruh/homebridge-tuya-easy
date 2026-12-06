@@ -285,7 +285,7 @@ export class DeviceAccessory {
         return;
       }
       if (!this.shownOffline) {
-        const why = this.link.problemText?.();
+        const why = this.link.problemText?.({ note: true });
         this.log.warn(`[${this.name}] not reachable${why ? `: ${why}` : ''}. Shown as "No Response" until it answers.`);
       }
       this.shownOffline = true;

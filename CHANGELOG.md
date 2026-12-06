@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.2.9
+
+- **The reason is explained once.** For a device that stays off the home network, the log gave the full explanation and advice every time it was mentioned. It is now given in full the first time; while the same problem lasts, later lines say it in a few words (for example "no connection at 192.168.0.133 (protocol 3.3): the device did not answer in time"). Once the device has been back on the home network, a new problem is explained in full again.
+
+**بالعربية**
+
+- **السبب يُشرح مرة واحدة.** للجهاز الذي يبقى خارج الشبكة المنزلية كان السجل يكرر الشرح الكامل والنصائح في كل مرة يُذكر فيها. صار الشرح الكامل يُكتب في المرة الأولى فقط، وما دامت المشكلة نفسها قائمة تُكتب الأسطر التالية مختصرة (مثل «no connection at 192.168.0.133 (protocol 3.3): the device did not answer in time»). وبعد عودة الجهاز إلى الشبكة المنزلية تُشرح أي مشكلة جديدة كاملة من جديد.
+
 ## 1.2.8
 
 - **A device that stays on the cloud: the log says why.** In "local first, cloud as a fallback", a device that could not be reached on the home network was served through the cloud with no word on the cause. Now, once it has been there for a minute, one line says so and gives what the home network answered (the address tried, and whether the device refused, did not answer, or is not heard at all). Short hops stay unwritten.

@@ -129,6 +129,12 @@ test('a device that does not connect says whether it is still heard on the netwo
   await waitFor(() => a.link.problem);
   // No answer at all (the fake's "connection timed out"): the way to the device is cut.
   assert.match(a.link.problemText(), /still announces itself.*gets no answer.*Possible causes, none of them certain.*reconnect the device from the router, or switch it off and on/);
+  // Said in full once; the same problem again is said in a few words, until it has been back.
+  assert.match(a.link.problemNote(), /Possible causes, none of them certain/);
+  assert.equal(a.link.problemNote(), 'no connection at 10.0.0.5 (protocol 3.3): the device did not answer in time');
+  assert.equal(a.link.problemNote(), 'no connection at 10.0.0.5 (protocol 3.3): the device did not answer in time');
+  a.link.toldProblem = null; // what a connection on the home network does
+  assert.match(a.link.problemNote(), /Possible causes, none of them certain/);
   // Turned away: something else holds its few connections.
   a.link.problem = { ...a.link.problem, message: 'connect ECONNREFUSED 10.0.0.5:6668' };
   assert.match(a.link.problemText(), /turns the connection away.*another plugin or app/);

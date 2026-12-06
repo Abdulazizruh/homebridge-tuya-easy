@@ -152,6 +152,7 @@ export class DeviceLink extends EventEmitter {
       this.address = { ip: target.ip, version: target.version };
       this.failures = 0;
       this.problem = null;
+      this.toldProblem = null; // back on the home network: a later problem is explained again
       this.#setOnline(true);
       this.emit('address', this.address);
       if (this.askMs > 0 && typeof dev.get === 'function') {
@@ -227,11 +228,39 @@ export class DeviceLink extends EventEmitter {
     return `. It has not announced itself for ${Math.max(1, Math.round(ago / 60_000))} min: this computer does not hear it at all, even if the router lists it as connected (the Wi-Fi keeps its devices apart from this computer, or the access point stopped passing its traffic)`;
   }
 
-  /** The problem in a sentence, for the log. */
-  problemText() {
+  /**
+   * The problem for the log, said in full once: the same problem met again before the device has
+   * been back on the home network is said in a few words, since the explanation is already there.
+   */
+  problemNote() {
     const p = this.problem;
     if (!p) {
       return '';
+    }
+    const key = `${p.kind}|${p.ip ?? ''}|${p.version ?? ''}|${p.kind === 'refused' ? this.#plain(p.message) ?? p.message : ''}`;
+    if (this.toldProblem === key) {
+      return this.problemText({ brief: true });
+    }
+    this.toldProblem = key;
+    return this.problemText();
+  }
+
+  #plain(message) {
+    return /EHOSTUNREACH|ENETUNREACH/.test(message) ? 'this computer cannot reach that address at all'
+      : /ECONNREFUSED/.test(message) ? 'the device refused the connection'
+        : /ETIMEDOUT|timed out|timeout/i.test(message) ? 'the device did not answer in time' : null;
+  }
+
+  /** The problem in a sentence, for the log; `brief` leaves out the explanation and the advice. */
+  problemText({ brief = false } = {}) {
+    const p = this.problem;
+    if (!p) {
+      return '';
+    }
+    if (brief) {
+      return p.kind === 'unheard' ? 'it has not announced itself on this network'
+        : p.kind === 'refused' ? `no connection at ${p.ip} (protocol ${p.version}): ${this.#plain(p.message) ?? p.message}`
+          : `the connection at ${p.ip} (protocol ${p.version}) was closed by the device`;
     }
     if (p.kind === 'unheard') {
       return 'it has not announced itself on this network (is it on the same network as Homebridge?)';
