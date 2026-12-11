@@ -36,19 +36,22 @@ jobs:
       # Trusted Publishing: no stored token (needs npm 11.5.1 or later, which Node 24 carries).
       - name: Publish
         run: npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
-      # Asks npm whether the version is really there, so a green tick always means "published".
-      # npm can take a moment to show a new version, so it is asked a few times before giving up.
+      # A green run must mean the version can be installed. Ask the registry itself: the version is
+      # there and the channel points at it. The registry can take a moment, so it is asked for up
+      # to two minutes. A failure here does not undo the publish; it says to look before telling anyone.
       - name: Check the version is on npm
         run: |
           name="$(node -p "require('./package.json').name")"
           version="$(node -p "require('./package.json').version")"
-          for attempt in 1 2 3 4 5 6; do
-            found="$(npm view "$name@$version" version 2>/dev/null || true)"
-            if [ "$found" = "$version" ]; then
-              echo "$name@$version is on npm."
+          tag="${{ steps.tag.outputs.tag }}"
+          for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            seen="$(npm view "$name@$version" version 2>/dev/null || true)"
+            channel="$(npm view "$name" "dist-tags.$tag" 2>/dev/null || true)"
+            if [ "$seen" = "$version" ] && [ "$channel" = "$version" ]; then
+              echo "$name@$version is on npm and \"$tag\" points at it."
               exit 0
             fi
             sleep 10
           done
-          echo "$name@$version was not found on npm after the publish step." >&2
+          echo "After two minutes npm shows version \"$seen\" and \"$tag\" at \"$channel\"; expected $version for both." >&2
           exit 1
