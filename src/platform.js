@@ -410,7 +410,8 @@ export class TuyaEasyPlatform {
       // The time left on a timer is shown: the device is asked, as it does not always say.
       askMs: described.parts.some((p) => (p.type === 'timer' || p.type === 'autooff') && (entry.features?.[p.key] === true || entry.features?.[p.key] === 'own')) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
     }) : null;
-    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs, more: settingDps(record, described) });
+    // The data points of the device's own settings are known to the link only inside the Easy Bridge app.
+    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs, more: this.app ? settingDps(record, described) : {} });
     // A timer the owner asked for as an accessory of its own, so it can sit in another room
     // (Apple Home keeps a room for an accessory, not for one of its parts).
     const satellites = new Map();

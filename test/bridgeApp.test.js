@@ -56,6 +56,7 @@ const fakeBridge = () => {
 const feature = (device, key) => device.features.find((f) => f.key === key);
 
 test('in Homebridge, without the Easy Bridge app, the plugin does nothing for it', async () => {
+  // A command from Apple Home still goes as before (checked in platform.test.js); here: nothing is added.
   const { platform, made, done } = boot([{ id: socket.id, name: 'Office Socket' }], { seen: heard(socket), deviceOptions: { [socket.id]: { dps: socketDps } } });
   assert.equal(globalThis.easyBridge, undefined);
   await platform.start();
@@ -66,6 +67,7 @@ test('in Homebridge, without the Easy Bridge app, the plugin does nothing for it
   // Only the plugin's own listeners: the accessory's, and the settings page's note of who is connected.
   assert.equal(link.listenerCount('state'), 1);
   assert.equal(link.listenerCount('online'), 2);
+  assert.deepEqual(link.more, {}, 'the link knows only the data points of its parts, as before');
   done();
 });
 
