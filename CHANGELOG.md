@@ -2,7 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
-## 1.5.0
+## 1.5.1
+
+1.5.0 was not published to npm (its release stopped at a test before publishing); 1.5.1 carries the same changes.
 
 For the **Easy Bridge** desktop app, which runs Homebridge with this plugin inside it. **In Homebridge nothing changes**: not the devices, not Apple Home, not the settings.
 
@@ -12,6 +14,8 @@ For the **Easy Bridge** desktop app, which runs Homebridge with this plugin insi
 - **Matter.** Nothing changes for Matter users: the same devices, parts and names over Matter, and a command from a Matter controller still goes through the same path as one from Apple Home. Inside the app, a change made there shows over Matter as it does in Apple Home, since both follow the device.
 
 **بالعربية**
+
+الإصدار 1.5.0 لم يُنشر على npm (توقف تشغيل نشره عند اختبار قبل النشر)، والإصدار 1.5.1 يحمل التغييرات نفسها.
 
 لتطبيق سطح المكتب **Easy Bridge** الذي يشغّل Homebridge والإضافة داخله. **وفي Homebridge لا يتغيّر شيء**: الأجهزة وتطبيق المنزل والإعدادات كما هي.
 
