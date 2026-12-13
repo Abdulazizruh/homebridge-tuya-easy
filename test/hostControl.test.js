@@ -61,8 +61,9 @@ test('in Homebridge, without the Easy Bridge app, the plugin does nothing for it
   assert.equal(globalThis.easyBridge, undefined);
   await platform.start();
   await waitFor(() => made[0]?.connected);
-  assert.equal(platform.app, undefined);
+  assert.equal(platform.host, null);
   assert.equal(globalThis.easyBridge, undefined, 'nothing is put on the global object');
+  assert.equal(platform.devices.set, Map.prototype.set, 'the platform is not touched');
   const { link } = platform.devices.get(socket.id);
   // Only the plugin's own listeners: the accessory's, and the settings page's note of who is connected.
   assert.equal(link.listenerCount('state'), 1);
@@ -130,6 +131,7 @@ test('a command from the app goes on the open link, settings included; no connec
   assert.deepEqual(made[0].sent.slice(0, 5), [{ 7: true }, { 41: true }, { 38: 'power_on' }, { 9: 120 }, { 42: Buffer.from([1, 0x00, 0x5a]).toString('base64') }]);
   assert.equal(made.length, 1, 'the same connection: none was opened');
   assert.ok(!lines.some((line) => line.includes(socket.localKey)), 'no key in the log');
+  assert.ok(!lines.some((line) => /easy ?bridge|desktop app|provider/i.test(line)), 'nothing about the app in the log');
   done();
 });
 

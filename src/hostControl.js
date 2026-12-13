@@ -1,22 +1,26 @@
 /**
- * The Easy Bridge app: a desktop app that runs Homebridge and this plugin inside it, and controls
- * every function of every device the plugin knows, shown in Apple Home or not.
+ * Optional controls for desktop apps that run Homebridge with this plugin inside them (the Easy
+ * Bridge app, for one). Nothing here is used in Homebridge itself.
  *
- * Before the plugin is loaded the app puts `globalThis.easyBridge` in the same process, with
- * `register(pluginName, provider)`. In Homebridge itself there is no such object, and nothing here
- * is used: the platform does not even build the provider.
+ * - It works only when the app has put `globalThis.easyBridge`, with `register(pluginName,
+ *   provider)`, in the same process before the plugin starts. Without that object attachHost()
+ *   returns at once: nothing is built, nothing is listened to, nothing of the plugin is touched.
+ * - It opens no connection, to a device or to the cloud. A command goes the way one from Apple Home
+ *   goes: through the device's accessory and the connection already open. Values are read from
+ *   what the plugin already holds; the device is not asked for them.
+ * - It writes no file, and writes nothing to the Homebridge log: a failure here is kept from the
+ *   plugin (caught and dropped), and an answer the app asked for comes back to it as an error.
  *
- * The provider reads what the plugin already holds (no question is sent to the device for a list)
- * and sends each command the way Apple Home does: through the device's accessory and its link, on
- * the connection already open. No connection is opened for it, to the device or to the cloud.
- *
- * A feature: { key, label, type: 'bool'|'enum'|'number'|'reading', value, options?, min?, max?,
- * step?, unit?, inHome, readOnly?, group? }. Labels are in English, as the plugin names things in
- * Apple Home; the app translates them.
+ * The provider: list() gives each device with the UUID of its accessory and every function it has,
+ * shown in Apple Home or not; set(id, key, value) carries out one; onChange(callback) is told the
+ * id of a device whose state changed. A function: { key, label, type: 'bool'|'enum'|'number'|
+ * 'reading', value, options?, min?, max?, step?, unit?, inHome, readOnly?, group? }. Labels are in
+ * English, as the plugin names things in Apple Home; the app translates them.
  */
-import { inFahrenheit, inchingChannels, inchingState, inchingWith, irCommand, levelToPercent, percentToLevel, readColour, withLabels, writeColour } from './capabilities/index.js';
+import { describeDevice, inFahrenheit, inchingChannels, inchingState, inchingWith, irCommand, levelToPercent, percentToLevel, readColour, withLabels, writeColour } from './capabilities/index.js';
 import { SETTING_CODES, settingShown, settingValue, settingsOf } from './deviceSettings.js';
 import { chosenParts } from './homekit/deviceAccessory.js';
+import { PLUGIN_NAME } from './settings.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const round = (n, places = 3) => Math.round(n * 10 ** places) / 10 ** places;
@@ -48,7 +52,7 @@ const SENSOR_UNITS = { temperature: '°C', humidity: '%', airquality: 'µg/m³',
 const READING_UNITS = { power: 'W', voltage: 'V', current: 'A', energy: 'kWh' };
 const READING_LABELS = { power: 'Power', voltage: 'Voltage', current: 'Current', energy: 'Energy' };
 
-/** The data points of a device's own settings that no part uses, for its link (see DeviceChannel's `more`). */
+/** The data points of a device's own settings that no part uses, for its link (see DeviceChannel.knowAlso). */
 export function settingDps(record, described) {
   const more = {};
   const codes = new Set([...SETTING_CODES, 'switch_inching', 'countdown_left', ...settingsOf(record).map((s) => s.code)]);
@@ -352,12 +356,21 @@ export function makeProvider(platform) {
   const listeners = new Set();
   const pending = new Set();
   let flushing = null;
+  /** What each open device is, worked out once from the record its accessory holds. */
+  const known = new WeakMap();
+  const full = (d) => {
+    if (!known.has(d)) {
+      const record = d.handler.record;
+      known.set(d, { record, described: describeDevice(record) });
+    }
+    return { ...d, ...known.get(d) };
+  };
   const device = (id) => {
     const d = platform.devices.get(id);
     if (!d) {
       throw new Error('There is no such device in this bridge.');
     }
-    return d;
+    return full(d);
   };
   const describe = (id, d) => ({
     id,
@@ -371,9 +384,9 @@ export function makeProvider(platform) {
       const out = [];
       for (const [id, d] of platform.devices) {
         try {
-          out.push(describe(id, d));
-        } catch (err) {
-          platform.log.debug?.(`[${d.name}] its features could not be listed for the Easy Bridge app: ${err.message}`);
+          out.push(describe(id, full(d)));
+        } catch {
+          // left out of the list; the device works as before
         }
       }
       return out;
@@ -405,6 +418,7 @@ export function makeProvider(platform) {
   };
   return {
     provider,
+    full,
     /** A device's state changed: told once for every change that came in the same moment. */
     changed(id) {
       if (!listeners.size) {
@@ -431,4 +445,49 @@ export function makeProvider(platform) {
       listeners.clear();
     },
   };
+}
+
+/**
+ * Called once by the platform when it starts. Without `globalThis.easyBridge` it returns null and
+ * does nothing else. With it, the app is given the provider, and each device the platform opens
+ * (now and after a change of the settings) is followed: its link learns the data points of the
+ * device's own settings, and the app is told when the device changes.
+ * @param {import('./platform.js').TuyaEasyPlatform} platform
+ */
+export function attachHost(platform) {
+  const bridge = globalThis.easyBridge;
+  if (!bridge || typeof bridge.register !== 'function') {
+    return null;
+  }
+  try {
+    const host = makeProvider(platform);
+    const follow = (id, d) => {
+      try {
+        const { record, described } = host.full(d);
+        d.link.knowAlso?.(settingDps(record, described));
+        const told = () => host.changed(id);
+        d.link.on('state', told);
+        d.link.on('online', told);
+        d.link.local?.on('state', told); // the device's own settings, which no part follows
+      } catch {
+        // not followed for the app; the device works as before
+      }
+    };
+    // Every device the platform opens goes through this map: a device opened later is followed too.
+    const devices = platform.devices;
+    const put = devices.set.bind(devices);
+    devices.set = (id, d) => {
+      put(id, d);
+      follow(id, d);
+      return devices;
+    };
+    for (const [id, d] of devices) {
+      follow(id, d);
+    }
+    platform.api.on?.('shutdown', () => host.stop());
+    bridge.register(PLUGIN_NAME, host.provider);
+    return host;
+  } catch {
+    return null; // the plugin goes on as in Homebridge
+  }
 }

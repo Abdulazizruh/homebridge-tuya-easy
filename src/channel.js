@@ -32,20 +32,16 @@ function deviceTime(t) {
 export class DeviceChannel extends EventEmitter {
   /**
    * @param {{id: string, name?: string, mode?: 'local'|'hybrid'|'cloud', dps: Record<string, number|null>,
-   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null, holdMs?: number,
-   *   more?: Record<string, number>}} options
-   *   `more`: data points of the device's own settings that no part uses (its child lock, what it
-   *   does when power returns). They are not followed as part of the state; they can be read with
-   *   value() and sent with set(), on the same link, for the Easy Bridge app.
+   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null, holdMs?: number}} options
    */
-  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null, holdMs = CLOUD_HOLD_MS, more = {} }) {
+  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null, holdMs = CLOUD_HOLD_MS }) {
     super();
     this.id = id;
     this.name = name;
     this.mode = mode;
     this.dps = dps;
     this.codeOf = new Map(Object.entries(dps).filter(([, dp]) => Number.isFinite(dp)).map(([code, dp]) => [String(dp), code]));
-    this.more = Object.fromEntries(Object.entries(more ?? {}).filter(([code, dp]) => Number.isFinite(dp) && !Number.isFinite(dps[code])));
+    this.more = {}; // see knowAlso(); empty in Homebridge
     this.local = mode === 'cloud' ? null : local;
     this.hub = mode === 'local' ? null : hub;
     this.state = {}; // function code -> last value
@@ -123,6 +119,15 @@ export class DeviceChannel extends EventEmitter {
       this.hub.off('ready', this.onHubChange);
     }
     this.#reach();
+  }
+
+  /**
+   * Data points of the device's own settings that no part uses (its child lock, what it does when
+   * power returns), for a desktop app's controls (hostControl.js). They are not followed as part of
+   * the state; they can be read with value() and sent with set(), on the same link.
+   */
+  knowAlso(dps) {
+    this.more = Object.fromEntries(Object.entries(dps ?? {}).filter(([code, dp]) => Number.isFinite(dp) && !Number.isFinite(this.dps[code])));
   }
 
   /** The data point of a function code on the home network: a part's, else one of the device's settings. */

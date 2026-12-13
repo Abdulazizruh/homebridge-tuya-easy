@@ -147,6 +147,14 @@ A device shown both ways and linked to Apple Home both ways appears there twice.
 
 Homebridge's Matter support is new and is not certified; some apps warn about that when linking.
 
+## Integration with desktop apps
+
+For desktop apps that run Homebridge with this plugin inside them. In Homebridge itself nothing of this is used.
+
+- The code is in `src/hostControl.js`. It works only when the app has put `globalThis.easyBridge` (with `register(pluginName, provider)`) in the same process before the plugin starts; without it, the plugin does nothing more than it does in Homebridge.
+- The app is given each device with the UUID of its accessory and every function it has: switches and USB ports, a light's brightness, warmth and colour, an air conditioner's mode, temperature, fan and swing, the device's own settings (child lock, power-on state, indicator light, timer, auto-off), readings, and the buttons taught to an infrared remote. Each function says whether it is shown in Apple Home now.
+- A command goes through the device's open connection, the way one from Apple Home does. No connection is opened to a device or to the cloud, no file is written, nothing is written to the log, and there is no setting for it.
+
 ## Troubleshooting
 
 ### A part shows "No Response" in the Home app although it is switched off in the settings page
