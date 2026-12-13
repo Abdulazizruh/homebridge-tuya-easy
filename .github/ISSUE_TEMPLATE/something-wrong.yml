@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before pasting a log, remove the HomeKit setup code (the "Setup Payload" and the boxed number Homebridge prints at start), any local key, and any names you prefer to keep private.
-        قبل لصق السجل احذف رمز إقران HomeKit (سطر «Setup Payload» والرقم داخل الإطار) وأي مفتاح محلي وأي أسماء تفضّل إخفاءها.
+        **Before pasting a log, delete the lines that carry a pairing code.** Homebridge prints them itself: the line with `Setup Code:`, the line with `Setup Payload:` (`X-HM://…`), the boxed number at start, and any Matter pairing code. This page is public. A code that slips through is replaced with stars automatically, but the e-mails sent before that still carry it. Also remove any local key, account token or device id, and any names you prefer to keep private.
+        **قبل لصق السجل احذف الأسطر التي فيها رمز إقران.** Homebridge يطبعها بنفسه: السطر الذي فيه `Setup Code:`، والسطر الذي فيه `Setup Payload:` (`X-HM://…`)، والرقم داخل الإطار عند البدء، وأي رمز إقران Matter. هذه الصفحة عامة. والرمز الذي يفلت يُستبدل بنجوم آليًا، لكن رسائل البريد المرسلة قبل ذلك تحمله. واحذف كذلك أي مفتاح محلي أو رمز حساب أو معرّف جهاز، وأي أسماء تفضّل إخفاءها.
   - type: input
     id: version
     attributes:
@@ -42,3 +42,10 @@ body:
     attributes:
       label: Log lines of this plugin around that time
       render: text
+  - type: checkboxes
+    id: nocode
+    attributes:
+      label: Pairing codes
+      options:
+        - label: The log above has no pairing code in it (no "Setup Code" or "Setup Payload" line). / السجل أعلاه خالٍ من أي رمز إقران.
+          required: true
