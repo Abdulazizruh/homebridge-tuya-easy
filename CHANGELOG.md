@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.4.2
+
+The settings page did not open on Windows, or when the folder Homebridge is installed in has a space in its name.
+
+- **What happened.** The settings server stopped as it started (`ENOENT`), so the page stayed empty and the account could not be linked.
+- **Why.** The server read its own location in a form where a space is written `%20` and a Windows drive begins with a slash, and no such folder exists.
+- **Now.** The location is read as the system writes it. Nothing else changes, and nothing changes on a system where the page already opened.
+
+**بالعربية**
+
+صفحة الإعدادات لم تكن تفتح على Windows، ولا عند وجود مسافة في اسم المجلد المثبَّت فيه Homebridge.
+
+- **ما كان يحدث.** خادم الإعدادات يتوقف عند بدئه (`ENOENT`)، فتبقى الصفحة فارغة ويتعذر ربط الحساب.
+- **السبب.** الخادم كان يقرأ موقعه بصيغة تُكتب فيها المسافة `%20` ويبدأ فيها قرص Windows بشرطة مائلة، ومجلد بهذا الاسم غير موجود.
+- **الآن.** يُقرأ الموقع كما يكتبه النظام. وما عدا ذلك باقٍ كما هو، والنظام الذي كانت الصفحة تفتح عليه لن يتغير فيه شيء.
+
 ## 1.4.1
 
 A device drawn in the Home app by the wrong part (a switch or a sensor in place of what it is).

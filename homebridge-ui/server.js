@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
 import QRCode from 'qrcode-svg';
 import { describeDevice, tempStep, overMatter } from '../src/capabilities/index.js';
@@ -428,7 +429,7 @@ class UiServer extends HomebridgePluginUiServer {
 }
 
 // Started by Homebridge; not when the file is imported by a test.
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   (() => new UiServer())();
 }
 
