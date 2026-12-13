@@ -272,6 +272,19 @@ export class DeviceAccessory {
 
   async #send(codes) {
     try {
+      await this.sendCodes(codes);
+    } catch {
+      throw this.#fault();
+    }
+  }
+
+  /**
+   * The one way a command leaves for this device, from Apple Home and from the Easy Bridge app:
+   * through its link, on the connection already open. A refusal is written to the log once and
+   * passed on as it is.
+   */
+  async sendCodes(codes) {
+    try {
       await this.link.set(codes);
     } catch (err) {
       // A slider sends many commands in a row: the same refusal is written once, not for each.
@@ -280,7 +293,7 @@ export class DeviceAccessory {
         this.log.warn(`[${this.name}] command not carried out: ${err.message}`);
       }
       this.refusal = { message: err.message, at: now };
-      throw this.#fault();
+      throw err;
     }
   }
 

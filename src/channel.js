@@ -32,15 +32,20 @@ function deviceTime(t) {
 export class DeviceChannel extends EventEmitter {
   /**
    * @param {{id: string, name?: string, mode?: 'local'|'hybrid'|'cloud', dps: Record<string, number|null>,
-   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null, holdMs?: number}} options
+   *   local?: import('./deviceLink.js').DeviceLink|null, hub?: import('./cloudHub.js').CloudHub|null, holdMs?: number,
+   *   more?: Record<string, number>}} options
+   *   `more`: data points of the device's own settings that no part uses (its child lock, what it
+   *   does when power returns). They are not followed as part of the state; they can be read with
+   *   value() and sent with set(), on the same link, for the Easy Bridge app.
    */
-  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null, holdMs = CLOUD_HOLD_MS }) {
+  constructor({ id, name = id, mode = 'local', dps, local = null, hub = null, holdMs = CLOUD_HOLD_MS, more = {} }) {
     super();
     this.id = id;
     this.name = name;
     this.mode = mode;
     this.dps = dps;
     this.codeOf = new Map(Object.entries(dps).filter(([, dp]) => Number.isFinite(dp)).map(([code, dp]) => [String(dp), code]));
+    this.more = Object.fromEntries(Object.entries(more ?? {}).filter(([code, dp]) => Number.isFinite(dp) && !Number.isFinite(dps[code])));
     this.local = mode === 'cloud' ? null : local;
     this.hub = mode === 'local' ? null : hub;
     this.state = {}; // function code -> last value
@@ -118,6 +123,23 @@ export class DeviceChannel extends EventEmitter {
       this.hub.off('ready', this.onHubChange);
     }
     this.#reach();
+  }
+
+  /** The data point of a function code on the home network: a part's, else one of the device's settings. */
+  #dpOf(code) {
+    return Number.isFinite(this.dps[code]) ? this.dps[code] : this.more[code];
+  }
+
+  /**
+   * The last value known for a function code, without asking the device: what the home network
+   * said last, or the cloud; undefined when neither has said it yet.
+   */
+  value(code) {
+    const dp = this.more[code];
+    if (Number.isFinite(dp) && this.local && String(dp) in this.local.state) {
+      return this.local.state[String(dp)];
+    }
+    return this.state[code];
   }
 
   /** Data points → function codes; a data point no part uses is left out. */
@@ -203,10 +225,10 @@ export class DeviceChannel extends EventEmitter {
     if (this.local && !this.local.online && !this.#cloudUp()) {
       await this.local.waitOnline?.(COMMAND_WAIT_MS);
     }
-    const localOk = this.local?.online && entries.every(([code]) => Number.isFinite(this.dps[code]));
+    const localOk = this.local?.online && entries.every(([code]) => Number.isFinite(this.#dpOf(code)));
     if (localOk) {
       try {
-        await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.dps[code], pick(value, 'local')])));
+        await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.#dpOf(code), pick(value, 'local')])));
         return;
       } catch (err) {
         // The home network looked open but the command did not go through. With the cloud as a

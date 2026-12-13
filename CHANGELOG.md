@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.0
+
+For the **Easy Bridge** desktop app, which runs Homebridge with this plugin inside it. **In Homebridge nothing changes**: not the devices, not Apple Home, not the settings.
+
+- **Every function of every device, in the app.** The app is given each device with all it can do: its switches, sockets and USB ports, the light's brightness, warmth and colour, the air conditioner's mode, temperature, fan and swing, and the device's own settings that Apple Home does not show (child lock, what it does when power returns, indicator light, timer, auto-off and its time), with its power, voltage and current. An infrared remote shows the buttons it was taught. Each function says whether it is shown in Apple Home now.
+- **The same way as Apple Home.** A command from the app goes through the device's open connection, as one from Apple Home does. No connection is opened for it, to the device or to the cloud, and a device on the home network stays on its one local connection. The list is read from what the plugin already holds: the device is not asked again for it.
+- **Only inside the app.** The plugin offers this only where the app has made itself known in the same process. Without it, nothing is built and nothing is listened to.
+
+**بالعربية**
+
+لتطبيق سطح المكتب **Easy Bridge** الذي يشغّل Homebridge والإضافة داخله. **وفي Homebridge لا يتغيّر شيء**: الأجهزة وتطبيق المنزل والإعدادات كما هي.
+
+- **كل وظائف كل جهاز في التطبيق.** يتسلّم التطبيق كل جهاز بكل ما يستطيعه: مفاتيحه وأجزاء المقبس ومنافذ USB، وسطوع الإضاءة ودرجة لونها ولونها، ووضع المكيّف وحرارته ومروحته وتأرجحه، وإعدادات الجهاز التي لا يعرضها تطبيق المنزل (قفل الأطفال، وحالته بعد عودة الكهرباء، ومؤشر الضوء، والعد التنازلي، والإطفاء التلقائي ومدته)، مع الاستهلاك والجهد والتيار. وجهاز الأشعة تحت الحمراء يعرض الأزرار التي تعلّمها. وكل وظيفة تذكر هل هي ظاهرة في تطبيق المنزل الآن.
+- **بالطريق نفسه الذي يسلكه تطبيق المنزل.** الأمر من التطبيق يمر عبر اتصال الجهاز المفتوح، كأمر تطبيق المنزل. لا يُفتح له اتصال بالجهاز ولا بالسحابة، والجهاز المحلي يبقى على اتصاله المحلي الوحيد. والقائمة تُقرأ مما تحفظه الإضافة، دون سؤال الجهاز من جديد.
+- **داخل التطبيق فقط.** تقدّم الإضافة هذا فقط حين يعرّف التطبيق بنفسه في العملية نفسها. وبدونه لا يُبنى شيء ولا يُستمع لشيء.
+
 ## 1.4.2
 
 The settings page did not open on Windows, or when the folder Homebridge is installed in has a space in its name.

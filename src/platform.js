@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { makeProvider, settingDps } from './bridgeApp.js';
 import { describeDevice, partName, withLabels } from './capabilities/index.js';
 import { DeviceChannel } from './channel.js';
 import { CloudHub } from './cloudHub.js';
@@ -237,6 +238,7 @@ export class TuyaEasyPlatform {
 
   async start() {
     ensureDir(this.paths.root);
+    this.#offerToApp();
     this.#begin(this.#plan());
     if (this.trimmed) {
       this.#homeLater('a part switched off in the settings was removed at start');
@@ -246,6 +248,25 @@ export class TuyaEasyPlatform {
     beat.unref?.();
     this.timers.add(beat);
     this.#watch();
+  }
+
+  /**
+   * Inside the Easy Bridge app only: the app put `globalThis.easyBridge` in this process before the
+   * plugin was loaded, and is given a provider to list and control every device. In Homebridge
+   * there is no such object, and nothing at all is done.
+   */
+  #offerToApp() {
+    const bridge = globalThis.easyBridge;
+    if (!bridge || typeof bridge.register !== 'function' || this.app) {
+      return;
+    }
+    try {
+      const app = makeProvider(this);
+      bridge.register(PLUGIN_NAME, app.provider);
+      this.app = app;
+    } catch (err) {
+      this.log.warn(`The Easy Bridge app could not be given the devices: ${err.message}`);
+    }
   }
 
   /** What the settings ask for now: how the devices are reached, and what each configured device is. */
@@ -389,7 +410,7 @@ export class TuyaEasyPlatform {
       // The time left on a timer is shown: the device is asked, as it does not always say.
       askMs: described.parts.some((p) => (p.type === 'timer' || p.type === 'autooff') && (entry.features?.[p.key] === true || entry.features?.[p.key] === 'own')) ? (this.overrides.askMs ?? TIMER_ASK_MS) : 0,
     }) : null;
-    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs });
+    const link = new DeviceChannel({ id: entry.id, name, mode, dps: described.dps, local, hub: this.hub, holdMs: this.overrides.holdMs, more: settingDps(record, described) });
     // A timer the owner asked for as an accessory of its own, so it can sit in another room
     // (Apple Home keeps a room for an accessory, not for one of its parts).
     const satellites = new Map();
@@ -417,6 +438,13 @@ export class TuyaEasyPlatform {
     local?.on('trouble', (trouble) => { this.#keyCheck(entry.id, name, record, trouble).catch(() => {}); });
     // The settings page shows who is connected: told at once, not at the next minute.
     link.on('online', () => this.#beat());
+    if (this.app) {
+      // The Easy Bridge app is told when anything it shows of this device changes.
+      const told = () => this.app?.changed(entry.id);
+      link.on('state', told);
+      link.on('online', told);
+      local?.on('state', told); // the device's own settings, which no part follows
+    }
     link.on('via', (via) => {
       viaNote.heard(via);
       this.#beat();
@@ -447,7 +475,7 @@ export class TuyaEasyPlatform {
     }, gap);
     timer.unref?.();
     this.timers.add(timer);
-    this.devices.set(entry.id, { link, handler, viaNote, accessory, entry, name, via, mark, timer, showMatter, satellites: [...satellites.values()] });
+    this.devices.set(entry.id, { link, handler, viaNote, accessory, entry, name, via, mark, timer, showMatter, satellites: [...satellites.values()], record, described });
   }
 
   /**
@@ -743,6 +771,7 @@ export class TuyaEasyPlatform {
     this.matterSide?.stop();
     this.scanner?.stop();
     this.hub?.stop();
+    this.app?.stop();
     try {
       writeJson(this.paths.running, { at: 0, online: [] });
     } catch { /* best effort */ }
