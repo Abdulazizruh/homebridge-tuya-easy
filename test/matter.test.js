@@ -293,7 +293,8 @@ test('a wireless button over Matter: each press is passed on as the gesture it w
   hub.report(records.button.id, [{ code: 'switch1_value', value: 'single_click' }]);
   hub.report(records.button.id, [{ code: 'switch2_value', value: 'double_click' }]);
   hub.report(records.button.id, [{ code: 'switch2_value', value: 'long_press' }]);
-  await waitFor(() => told.length === 4);
+  // The real server can take a few seconds to take the first press on a slow runner.
+  await waitFor(() => told.length === 4, 15_000);
   assert.deepEqual(told.filter((x) => x !== 'done'), [[b.uuid('button_1'), 'singlePress', undefined], [b.uuid('button_2'), 'doublePress', undefined], [b.uuid('button_2'), 'longPress', undefined]]);
   assert.equal(b.state('button_1', 'switch').currentPosition, 0, 'pressed and released');
   b.platform.stop();
