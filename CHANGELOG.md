@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.2
+
+Tidying of 1.5.1. **Nothing changes in Homebridge, in Apple Home, over Matter or in the settings.**
+
+- **One file for desktop apps.** Everything that serves desktop apps running Homebridge with this plugin (the Easy Bridge app, for one) is now in `src/hostControl.js`, started by a single line. Outside such an app it does nothing. It opens no connection, writes no file and writes nothing to the log.
+- **The README explains it** in a short section, "Integration with desktop apps".
+
+**بالعربية**
+
+ترتيب لما في 1.5.1. **ولا يتغير شيء في Homebridge ولا في تطبيق المنزل ولا عبر Matter ولا في الإعدادات.**
+
+- **ملف واحد لتطبيقات سطح المكتب.** كل ما يخدم تطبيقات سطح المكتب التي تشغّل Homebridge والإضافة داخلها (مثل تطبيق Easy Bridge) صار في `src/hostControl.js`، ويبدأ بسطر واحد. وخارج هذه التطبيقات لا يعمل شيئًا. ولا يفتح اتصالًا، ولا يكتب ملفًا، ولا يكتب شيئًا في السجل.
+- **ملف README يشرحه** في قسم قصير بعنوان «التكامل مع تطبيقات سطح المكتب».
+
 ## 1.5.1
 
 1.5.0 was not published to npm (its release stopped at a test before publishing); 1.5.1 carries the same changes.
