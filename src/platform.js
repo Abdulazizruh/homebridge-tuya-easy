@@ -298,6 +298,12 @@ export class TuyaEasyPlatform {
     return { mode, account, plans, accountMark: mode === 'local' ? null : this.#accountMark(account) };
   }
 
+  /** The tokens kept for this link of the account now; null once it was unlinked or linked again. */
+  #keptSession(mark) {
+    const kept = readJson(this.paths.account);
+    return kept && this.#accountMark(kept) === mark ? kept : null;
+  }
+
   /** Which link of which account: the same through every renewal of its tokens. */
   #accountMark(account) {
     return account ? `${account.uid ?? ''}:${account.linkedAt ?? ''}` : null;
@@ -331,6 +337,8 @@ export class TuyaEasyPlatform {
               }
             } catch { /* kept in memory */ }
           },
+          // Renewed by the key check or the settings page: taken from there, not renewed again.
+          readSession: () => this.#keptSession(accountMark),
         }),
         devices: wanted,
         log: this.log,
@@ -479,6 +487,7 @@ export class TuyaEasyPlatform {
             }
           } catch { /* kept in memory */ }
         },
+        readSession: () => this.#keptSession(mark),
       });
       const fresh = (await cloud.devices()).find((d) => d.id === id);
       // The account answered: this device is not asked about again for a long while, whatever it said.

@@ -114,3 +114,70 @@ test('a session about to end is renewed first and the new one handed to the call
 test('an account that is not linked is refused before anything is sent', () => {
   assert.throws(() => new TuyaCloud(null), /not linked/);
 });
+
+/** A plain stand-in for the account: answers by path, and knows which tokens are still good. */
+function account({ good, renewTo = null }) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (path.startsWith('/v1.0/m/token/')) {
+      const r = path.split('/').pop();
+      if (!renewTo || r !== good.refreshToken) {
+        return json({ success: false, code: 1010, msg: 'token is expired' });
+      }
+      Object.assign(good, renewTo);
+      return json({ success: true, t: Date.now(), result: { accessToken: renewTo.accessToken, refreshToken: renewTo.refreshToken, expireTime: 7200 } });
+    }
+    if (init.headers['X-token'] !== good.accessToken) {
+      return json({ success: false, code: 1010, msg: 'token is expired' });
+    }
+    return json({ success: true, result: [] });
+  };
+  return { calls, fetchImpl };
+}
+
+test('tokens renewed by another part of the plugin are taken, not renewed again', async () => {
+  const endpoint = 'https://apigw.example';
+  const held = { endpoint, accessToken: 'a1', refreshToken: 'r1', expiresAt: Date.now() + 3_600_000 };
+  // The settings page renewed meanwhile: a1 and r1 no longer work; a2 and r2 are kept.
+  const kept = { endpoint, accessToken: 'a2', refreshToken: 'r2', expiresAt: Date.now() + 7_000_000 };
+  const { calls, fetchImpl } = account({ good: { accessToken: 'a2', refreshToken: 'r2' } });
+  const cloud = new TuyaCloud(held, { fetchImpl, readSession: () => kept });
+  assert.deepEqual(await cloud.homes(), []);
+  assert.equal(calls.filter((p) => p.startsWith('/v1.0/m/token/')).length, 0, 'no renewal: it would end the kept tokens');
+  assert.equal(calls.length, 2, 'refused once, then asked again with the kept tokens');
+  assert.deepEqual(await cloud.homes(), []);
+  assert.equal(calls.length, 3);
+});
+
+test('an ending session takes newer kept tokens before renewing its own', async () => {
+  const endpoint = 'https://apigw.example';
+  const held = { endpoint, accessToken: 'a1', refreshToken: 'r1', expiresAt: Date.now() - 1 };
+  const kept = { endpoint, accessToken: 'a2', refreshToken: 'r2', expiresAt: Date.now() + 7_000_000 };
+  const { calls, fetchImpl } = account({ good: { accessToken: 'a2', refreshToken: 'r2' } });
+  const cloud = new TuyaCloud(held, { fetchImpl, readSession: () => kept });
+  assert.deepEqual(await cloud.homes(), []);
+  assert.deepEqual(calls, ['/v1.0/m/life/users/homes']);
+});
+
+test('a token refused although it looked valid is renewed once, and the request asked again', async () => {
+  const endpoint = 'https://apigw.example';
+  const held = { endpoint, accessToken: 'a1', refreshToken: 'r1', expiresAt: Date.now() + 3_600_000 };
+  const good = { accessToken: 'gone', refreshToken: 'r1' };
+  const { calls, fetchImpl } = account({ good, renewTo: { accessToken: 'a2', refreshToken: 'r2' } });
+  let saved = null;
+  const cloud = new TuyaCloud(held, { fetchImpl, onSession: (s) => { saved = s; }, readSession: () => null });
+  assert.deepEqual(await cloud.homes(), []);
+  assert.deepEqual(calls, ['/v1.0/m/life/users/homes', '/v1.0/m/token/r1', '/v1.0/m/life/users/homes']);
+  assert.equal(saved.refreshToken, 'r2');
+});
+
+test('a link that has really ended is said once, without a loop', async () => {
+  const endpoint = 'https://apigw.example';
+  const held = { endpoint, accessToken: 'a1', refreshToken: 'r1', expiresAt: Date.now() + 3_600_000 };
+  const { calls, fetchImpl } = account({ good: { accessToken: 'gone', refreshToken: 'gone' } });
+  const cloud = new TuyaCloud(held, { fetchImpl, readSession: () => null });
+  await assert.rejects(cloud.homes(), /token is expired/);
+  assert.deepEqual(calls, ['/v1.0/m/life/users/homes', '/v1.0/m/token/r1']);
+});

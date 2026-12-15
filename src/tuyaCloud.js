@@ -116,25 +116,54 @@ export function signRequest(hashKey, headers, queryData = '', bodyData = '') {
   return crypto.createHmac('sha256', hashKey).update(parts.join('||') + queryData + bodyData, 'utf8').digest('hex');
 }
 
-/** One linked account. `onSession` is called when the tokens are renewed, so the caller can keep them. */
+/**
+ * One linked account. `onSession` is called when the tokens are renewed, so the caller can keep them.
+ * `readSession` gives the tokens as kept now (null for another account): several parts of the
+ * plugin use the same link (the cloud connection, the key check, the settings page), and each
+ * renewal replaces the tokens for all of them. So before renewing, and once after the account
+ * refuses a token, the kept tokens are taken when they are newer than the ones held here.
+ */
 export class TuyaCloud {
-  constructor(session, { fetchImpl = fetch, onSession = null, now = () => Date.now() } = {}) {
+  constructor(session, { fetchImpl = fetch, onSession = null, readSession = null, now = () => Date.now() } = {}) {
     if (!session?.endpoint || !session?.refreshToken) {
       throw new TuyaCloudError('The account is not linked.', 'not_linked');
     }
     this.session = { ...session };
     this.fetchImpl = fetchImpl;
     this.onSession = onSession;
+    this.readSession = readSession;
     this.now = now;
     this.renewing = null;
   }
 
-  async #renewIfNeeded() {
-    if (this.session.expiresAt - 60_000 > this.now()) {
+  #fresh(session) {
+    return (session.expiresAt ?? 0) - 60_000 > this.now();
+  }
+
+  /** Takes the kept tokens when another part of the plugin renewed them after these. */
+  #adopt() {
+    let kept = null;
+    try {
+      kept = this.readSession?.() ?? null;
+    } catch { /* what is held here is used */ }
+    if (!kept?.refreshToken || kept.refreshToken === this.session.refreshToken || kept.endpoint !== this.session.endpoint
+      || (kept.expiresAt ?? 0) < (this.session.expiresAt ?? 0)) {
+      return false;
+    }
+    this.session = { ...kept };
+    return true;
+  }
+
+  /** `refused`: the account has just refused the token held here, though it looked valid. */
+  async #renewIfNeeded(refused = false) {
+    if (!refused && this.#fresh(this.session)) {
       return;
     }
     this.renewing ??= (async () => {
       try {
+        if (this.#adopt() && (refused || this.#fresh(this.session))) {
+          return;
+        }
         const res = await this.#send('GET', `/v1.0/m/token/${this.session.refreshToken}`);
         const r = res.result ?? {};
         if (!r.accessToken || !r.refreshToken) {
@@ -193,14 +222,26 @@ export class TuyaCloud {
     return res;
   }
 
-  async get(path, params = null) {
+  /** A request; when the account refuses the token, it is renewed (or taken as kept) and asked once more. */
+  async #call(method, path, params, body) {
     await this.#renewIfNeeded();
-    return this.#send('GET', path, params);
+    try {
+      return await this.#send(method, path, params, body);
+    } catch (err) {
+      if (err?.code !== 'link_ended') {
+        throw err;
+      }
+      await this.#renewIfNeeded(true);
+      return this.#send(method, path, params, body);
+    }
+  }
+
+  async get(path, params = null) {
+    return this.#call('GET', path, params, null);
   }
 
   async post(path, params = null, body = null) {
-    await this.#renewIfNeeded();
-    return this.#send('POST', path, params, body);
+    return this.#call('POST', path, params, body);
   }
 
   /** The state of the given devices as the cloud knows it: [{id, online, status: {code: value}}]. */

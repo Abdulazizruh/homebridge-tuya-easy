@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.3
+
+The cloud could stop with "token is expired" and stay stopped until Homebridge was restarted.
+
+- **What happened.** Three parts of the plugin use the same account link: the cloud connection, the check that fetches a key a device changed, and the settings page. When one of them renewed the link's tokens, the others kept the old ones, which the account no longer takes. The cloud connection then failed at every try, and a device reached only through the cloud showed "No Response".
+- **Now.** Before renewing, each part takes the tokens kept by another part when they are newer. When the account refuses a token that looked valid, the kept tokens are taken, or renewed once, and the request is asked again. A link that has really ended is still reported once, with no loop.
+- Nothing changes on the home network, in Apple Home, over Matter or in the settings.
+
+**بالعربية**
+
+قد تتوقف السحابة برسالة «token is expired» وتبقى متوقفة حتى إعادة تشغيل Homebridge.
+
+- **ما كان يحدث.** ثلاثة أجزاء في الإضافة تستعمل ربط الحساب نفسه: اتصال السحابة، وفحص جلب مفتاح الجهاز إذا تغيّر، وصفحة الإعدادات. وحين يجدّد أحدها رموز الربط يبقى الآخران على الرموز القديمة التي لم يعد الحساب يقبلها. فيفشل اتصال السحابة في كل محاولة، ويظهر الجهاز الذي لا يصل إلا عبر السحابة «لا توجد استجابة».
+- **الآن.** قبل التجديد يأخذ كل جزء الرموز المحفوظة إذا جدّدها جزء آخر بعده. وإذا رفض الحساب رمزًا بدا صالحًا تُؤخذ الرموز المحفوظة أو يُجدَّد مرة واحدة، ثم يُعاد الطلب. والربط المنتهي فعلًا يُبلَّغ عنه مرة واحدة دون تكرار.
+- لا يتغير شيء على الشبكة المنزلية ولا في تطبيق المنزل ولا عبر Matter ولا في الإعدادات.
+
 ## 1.5.2
 
 Tidying of 1.5.1. **Nothing changes in Homebridge, in Apple Home, over Matter or in the settings.**

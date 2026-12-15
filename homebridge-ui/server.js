@@ -203,7 +203,15 @@ class UiServer extends HomebridgePluginUiServer {
     }
     try {
       this.progress = { stage: 'connect', done: 0, total: 0, startedAt: Date.now() };
-      const cloud = new TuyaCloud(account, { onSession: (session) => writeJson(this.paths.account, session) });
+      const mark = `${account.uid ?? ''}:${account.linkedAt ?? ''}`;
+      const cloud = new TuyaCloud(account, {
+        onSession: (session) => writeJson(this.paths.account, session),
+        // Renewed by the running bridge meanwhile: taken from there, not renewed again.
+        readSession: () => {
+          const now = readJson(this.paths.account);
+          return now && `${now.uid ?? ''}:${now.linkedAt ?? ''}` === mark ? now : null;
+        },
+      });
       const list = await cloud.devices({
         onProgress: (p) => { this.progress = { ...this.progress, stage: p.stage === 'homes' ? 'connect' : 'bring', done: p.done, total: p.total }; },
       });
@@ -324,12 +332,19 @@ class UiServer extends HomebridgePluginUiServer {
       throw Object.assign(new Error('Link your account first.'), { code: 'not_linked' });
     }
     const mark = `${account.uid ?? ''}:${account.linkedAt ?? ''}`;
-    return new TuyaCloud(account, { onSession: (session) => {
+    const kept = () => {
       const now = readJson(this.paths.account);
-      if (now && `${now.uid ?? ''}:${now.linkedAt ?? ''}` === mark) {
-        writeJson(this.paths.account, session);
-      }
-    } });
+      return now && `${now.uid ?? ''}:${now.linkedAt ?? ''}` === mark ? now : null;
+    };
+    return new TuyaCloud(account, {
+      onSession: (session) => {
+        if (kept()) {
+          writeJson(this.paths.account, session);
+        }
+      },
+      // Renewed by the running bridge meanwhile: taken from there, not renewed again.
+      readSession: kept,
+    });
   }
 
   /** This plugin's own block of the Homebridge settings, as saved (null when it cannot be read). */
