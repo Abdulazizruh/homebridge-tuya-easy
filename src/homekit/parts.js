@@ -92,8 +92,11 @@ export function wirePart(ctx, part, service) {
   switch (part.type) {
     case 'light': {
       const colourNow = () => (part.colour ? readColour(read(part.colour.code, null), part.colour.v2) : null);
-      const inColour = () => Boolean(part.colour) && (part.mode ? read(part.mode, 'white') === 'colour' : !part.bright);
-      bind(C.On, on, (v) => send({ [part.code]: Boolean(v) }));
+      // A light without a level of its own takes its brightness from its colour, whatever the mode.
+      const inColour = () => Boolean(part.colour) && (!part.bright || (part.mode ? read(part.mode, 'white') === 'colour' : false));
+      // A light inside a device with a main switch (a star projector) is on only while both are.
+      const lit = () => on() && (!part.master || read(part.master, true) !== false);
+      bind(C.On, lit, (v) => send({ [part.code]: Boolean(v), ...(part.master && v ? { [part.master]: true } : {}) }));
       if (part.bright || part.colour) {
         bind(C.Brightness, () => (inColour() ? clamp(colourNow()?.v ?? 100, 1, 100) : levelToPercent(Number(read(part.bright.code, part.bright.max)), part.bright)), (v) => {
           if (inColour()) {

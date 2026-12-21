@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.5
+
+Star projectors (galaxy lamps): the lasers and the star rotation now show in Apple Home. Marked as a trial.
+
+- **Why.** The Tuya account lists only the projector's light. Its lasers and rotation are on data points the account does not describe, so they were missing.
+- **Now.** A known projector shows three parts: **Background** (a colour light), **Laser** (a light with its brightness) and **Rotation** (a fan whose speed is the rotation speed). The fan's switch is the projector's own power, since the stars turn whenever it is on. A light shows on only while the projector is on, and switching one on switches the projector on.
+- **Known models.** The data points are those of the layout Home Assistant's Tuya Local names moes_star_projector, checked against a real device's values. Other projectors keep showing as a light. A report for support (with `heardNotListed`, since 1.5.4) is enough to add another model.
+- The one light this projector showed before is replaced by the three parts. Over Matter they appear the same way.
+
+**بالعربية**
+
+عارض النجوم (Galaxy): صار الليزر ودوران النجوم يظهران في تطبيق المنزل، بوصف «تجريبي».
+
+- **السبب.** حساب Tuya يذكر إضاءة العارض وحدها. أما الليزر والدوران فعلى نقاط لا يذكرها الحساب، فكانا لا يظهران.
+- **الآن.** العارض المعروف يظهر بثلاثة أجزاء: **Background** (ضوء ملون)، و**Laser** (ضوء بشدته)، و**Rotation** (مروحة سرعتها سرعة الدوران). ومفتاح المروحة هو تشغيل العارض نفسه، لأن النجوم تدور ما دام يعمل. ويظهر كل ضوء مشتغلًا فقط والعارض يعمل، وتشغيل أي ضوء يشغّل العارض.
+- **الطرازات المعروفة.** النقاط هي نقاط التخطيط الذي يسميه Tuya Local في Home Assistant باسم moes_star_projector، وطابقناها على قيم جهاز حقيقي. أما بقية العارضات فتبقى ضوءًا كما كانت. ويكفي تقرير الدعم (مع `heardNotListed` منذ 1.5.4) لإضافة طراز آخر.
+- الضوء الواحد الذي كان يظهر لهذا العارض تحل محله الأجزاء الثلاثة، وتظهر بالطريقة نفسها عبر Matter.
+
 ## 1.5.4
 
 The report for support now lists what a device sends on the home network that its account does not describe.

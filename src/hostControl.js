@@ -117,7 +117,7 @@ export function featuresOf({ entry, record, described, link, accessory }) {
       case 'light': {
         const label = named(part, 'Light');
         bool(part.key, label, part.code, inHome);
-        const inColour = () => Boolean(part.colour) && (part.mode ? read(part.mode) === 'colour' : !part.bright);
+        const inColour = () => Boolean(part.colour) && (!part.bright || (part.mode ? read(part.mode) === 'colour' : false));
         const colourNow = () => (part.colour ? readColour(read(part.colour.code), part.colour.v2) : null);
         if (part.bright || part.colour) {
           const value = inColour() ? clamp(colourNow()?.v ?? 100, 1, 100) : (part.bright && read(part.bright.code) !== null ? levelToPercent(Number(read(part.bright.code)), part.bright) : null);

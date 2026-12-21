@@ -315,3 +315,50 @@ test('an infrared remote: nothing to show until it is taught, then a switch for 
   await waitFor(() => power.value === false);
   platform.stop();
 });
+
+test('a star projector: background, lasers and rotation, each a part of its own, on its own data points', async () => {
+  const fnOf = (type, values = {}) => ({ type, values: JSON.stringify(values) });
+  // As the account gives it: the light's functions only, nothing about the lasers or the rotation.
+  records.projector = {
+    id: 'prj00000000000000031', name: 'Galaxy Lamp', localKey: 'aaaabbbbccccdddd', category: 'dj', productName: 'Galaxy Projector ', productId: 'xyns744guzebtoit', sub: false,
+    functions: { switch_led: fnOf('Boolean'), work_mode: fnOf('Enum', { range: ['white', 'colour', 'scene', 'music'] }), bright_value_v2: fnOf('Integer', { min: 10, max: 1000, scale: 0 }), colour_data_v2: fnOf('Json'), scene_data_v2: fnOf('Json'), countdown_1: fnOf('Integer', { min: 0, max: 86400 }) },
+    statusRange: {}, dpMap: Object.fromEntries(Object.entries({ switch_led: 20, work_mode: 21, bright_value_v2: 22, colour_data_v2: 24, scene_data_v2: 25, countdown_1: 26 }).map(([c, dp]) => [c, { dp, local: true }])),
+    status: {},
+  };
+  try {
+    const described = describeDevice(records.projector);
+    assert.equal(described.trial, true);
+    assert.deepEqual(described.parts.map((p) => [p.key, p.type, p.label]), [['background', 'light', 'Background'], ['laser', 'light', 'Laser'], ['rotation', 'fan', 'Rotation']]);
+    // What a real projector of this kind sent (from Home Assistant): background purple at 35%, lasers at 30%, slowest rotation.
+    const { acc, S, C, sent, platform, made } = await local(records.projector, { 20: true, 21: 'white', 22: 304, 24: '010f032a015d', 25: '00', 26: 0, 101: 10, 102: true, 103: true });
+    const background = acc.getServiceById(S.Lightbulb, 'background');
+    const laser = acc.getServiceById(S.Lightbulb, 'laser');
+    const rotation = acc.getServiceById(S.Fanv2, 'rotation');
+    await waitFor(() => laser.getCharacteristic(C.Brightness).value === 30);
+    assert.equal(background.getCharacteristic(C.On).value, true);
+    assert.equal(background.getCharacteristic(C.Brightness).value, 35, 'the background takes its brightness from its colour');
+    assert.equal(background.getCharacteristic(C.Hue).value, 271);
+    assert.equal(rotation.getCharacteristic(C.Active).value, 1);
+    assert.equal(rotation.getCharacteristic(C.RotationSpeed).value, 1, 'the slowest turn, as the Tuya app shows it');
+
+    await laser.getCharacteristic(C.Brightness).setValue(100);
+    await rotation.getCharacteristic(C.RotationSpeed).setValue(50);
+    await background.getCharacteristic(C.Brightness).setValue(80);
+    await laser.getCharacteristic(C.On).setValue(false);
+    await waitFor(() => sent().length === 4);
+    assert.deepEqual(sent().slice(0, 2), [{ 22: 1000 }, { 101: 500 }]);
+    assert.deepEqual(readColour(sent()[2]['24'], true), { h: 271, s: 81, v: 80 });
+    assert.deepEqual(sent()[3], { 102: false });
+
+    // With the projector itself off, no part shows on; switching a light on switches the projector on.
+    made[0].press({ 20: false });
+    await waitFor(() => background.getCharacteristic(C.On).value === false);
+    assert.equal(rotation.getCharacteristic(C.Active).value, 0);
+    await background.getCharacteristic(C.On).setValue(true);
+    await waitFor(() => sent().length === 5);
+    assert.deepEqual(sent()[4], { 103: true, 20: true });
+    platform.stop();
+  } finally {
+    delete records.projector;
+  }
+});

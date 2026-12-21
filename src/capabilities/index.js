@@ -34,6 +34,15 @@ export function pressOf(value) {
   return /double|^1$/.test(text) ? 1 : /long|hold|press$|^2$/.test(text) && !/single/.test(text) ? 2 : 0;
 }
 
+/**
+ * Star projectors whose account lists only the light, while the device itself also has lasers and
+ * a star rotation on data points of their own. Known by product, with the numbers of the layout
+ * Tuya Local calls moes_star_projector (checked on a real device): 20 the whole projector, 21 mode,
+ * 22 laser brightness, 24 background colour, 101 star rotation speed, 102 lasers, 103 background.
+ */
+const STAR_PROJECTORS = new Set(['xyns744guzebtoit', 'cw7kinnselbesfp9', 'keypaujpukpnpy8s']);
+const PROJECTOR_DP = { switch_led: 20, work_mode: 21, bright_value_v2: 22, colour_data_v2: 24, star_speed: 101, laser_switch: 102, background_switch: 103 };
+
 /** Usual data points when the account did not give the number (marked as a guess). */
 const USUAL_DP = {
   switch: 1, switch_1: 1, switch_2: 2, switch_3: 3, switch_4: 4, switch_5: 5, switch_6: 6,
@@ -242,6 +251,21 @@ export function describeDevice(record) {
     parts.push({ key: 'valve', type: 'valve', label: null, code: use(find(['switch', 'switch_1'])) });
   }
 
+  // --- Star projectors: background, lasers and rotation, each a part of its own (trial) ---------
+  if (!kind && LIGHT_KINDS.has(category) && STAR_PROJECTORS.has(String(record?.productId ?? ''))) {
+    kind = 'light';
+    trial = true;
+    for (const [code, dp] of Object.entries(PROJECTOR_DP)) {
+      dps[code] = Number.isFinite(record?.dpMap?.[code]?.dp) ? record.dpMap[code].dp : dp;
+      used.add(code);
+    }
+    // Each light shows on only while the projector itself is on; switching one on switches it on.
+    parts.push({ key: 'background', type: 'light', label: 'Background', first: true, code: 'background_switch', master: 'switch_led', mode: 'work_mode', colour: { code: 'colour_data_v2', v2: true }, bright: null });
+    parts.push({ key: 'laser', type: 'light', label: 'Laser', code: 'laser_switch', master: 'switch_led', bright: { code: 'bright_value_v2', min: 10, max: 1000 } });
+    // The stars turn whenever the projector is on, so the fan's switch is the projector's own.
+    parts.push({ key: 'rotation', type: 'fan', label: 'Rotation', code: 'switch_led', speed: { code: 'star_speed', min: 10, max: 1000, step: 1, divide: 1, unit: '' }, swing: null, direction: null });
+  }
+
   // --- Lights and dimmers: a level with the switch that goes with it --------------------------
   if (!kind) {
     for (const code of commands) {
@@ -392,7 +416,7 @@ export function describeDevice(record) {
   }
 
   // The parts in the device's own order: what it controls, then what it reads.
-  const rank = (p) => (p.type === 'sensor' || p.type === 'battery' ? 2 : p.type === 'light' && p.bright ? 0 : 1);
+  const rank = (p) => (p.first ? -1 : p.type === 'sensor' || p.type === 'battery' ? 2 : p.type === 'light' && p.bright ? 0 : 1);
   parts.sort((a, b) => rank(a) - rank(b) || (dps[a.code] ?? 999) - (dps[b.code] ?? 999));
   for (const p of parts) {
     p.dp = dps[p.code] ?? null;
