@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.4
+
+The report for support now lists what a device sends on the home network that its account does not describe.
+
+- **Why.** Some devices, a star projector for one, have parts the Tuya account leaves out (its lasers, its rotation). The plugin could not see them, so a report could not show what to add.
+- **Now.** While Homebridge runs, the report shows these data points under `heardNotListed`, by number, with their last value. A text value is given by its length only. Make the report after the device has been used for a while, so it has sent everything.
+- Nothing changes on the home network, in Apple Home, over Matter or in the settings.
+
+**بالعربية**
+
+صار تقرير الدعم يذكر ما يرسله الجهاز على الشبكة المنزلية مما لا يذكره حسابه.
+
+- **السبب.** بعض الأجهزة، مثل عارض النجوم، فيها أجزاء لا يذكرها حساب Tuya (الليزر والدوران). فلم تكن الإضافة تراها، ولم يكن التقرير يبيّن ما يلزم إضافته.
+- **الآن.** أثناء عمل Homebridge يعرض التقرير هذه النقاط تحت `heardNotListed`، برقمها وآخر قيمة لها. والقيمة النصية تُذكر بطولها فقط. أنشئ التقرير بعد استعمال الجهاز مدة، حتى يكون قد أرسل كل نقاطه.
+- لا يتغير شيء على الشبكة المنزلية ولا في تطبيق المنزل ولا عبر Matter ولا في الإعدادات.
+
 ## 1.5.3
 
 The cloud could stop with "token is expired" and stay stopped until Homebridge was restarted.

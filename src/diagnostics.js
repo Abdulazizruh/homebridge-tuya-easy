@@ -63,6 +63,8 @@ export function buildReport({ version, node, mode, linked, records, entries, add
         functions: specs(record.functions),
         reports: specs(record.statusRange),
         dataPoints: Object.fromEntries(Object.entries(record.dpMap ?? {}).map(([code, d]) => [code, { dp: d?.dp ?? null, local: d?.local !== false }])),
+        // Sent on the home network but not listed by the account (filled while the bridge runs).
+        heardNotListed: Object.fromEntries(Object.entries(running?.unlisted?.[record.id] ?? {}).map(([dp, value]) => [dp, typeof value === 'string' && /^text\(\d+\)$/.test(value) ? value : shape(value)])),
         lastValues: Object.fromEntries(Object.entries(record.status ?? {}).map(([code, value]) => [code, shape(value)])),
       };
     }),

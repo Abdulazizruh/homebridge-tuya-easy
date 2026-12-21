@@ -131,6 +131,22 @@ export class DeviceChannel extends EventEmitter {
   }
 
   /** The data point of a function code on the home network: a part's, else one of the device's settings. */
+  /**
+   * Data points the device sends on the home network that its account does not list (a star
+   * projector's lasers, say), by number, with a text given by its length only. For the support
+   * report: what to map for a kind the account describes only in part.
+   */
+  unlisted() {
+    const listed = new Set([...this.codeOf.keys(), ...Object.values(this.more).map(String)]);
+    const out = {};
+    for (const [dp, value] of Object.entries(this.local?.state ?? {})) {
+      if (!listed.has(String(dp))) {
+        out[dp] = typeof value === 'string' ? `text(${value.length})` : (typeof value === 'object' && value !== null ? typeof value : value);
+      }
+    }
+    return out;
+  }
+
   #dpOf(code) {
     return Number.isFinite(this.dps[code]) ? this.dps[code] : this.more[code];
   }

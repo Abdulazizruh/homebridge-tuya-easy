@@ -76,3 +76,21 @@ test('the settings file is watched: what the page saves is applied by itself', a
   await waitFor(() => api.registered[0].accessory.services.some((s) => s.displayName === 'Office Boiler'), 8000);
   platform.stop();
 });
+
+test('data points a device sends at home but its account does not list reach the support report', async () => {
+  const plug = { id: records.plug.id, name: 'Kitchen Boiler' };
+  const { platform, made, paths, config } = boot([plug]);
+  await platform.start();
+  await waitFor(() => made[0]?.connected);
+  made[0].press({ 53: true, 54: 500, 51: 'scene-text' });
+  await waitFor(() => platform.devices.get(records.plug.id).link.unlisted()['53'] === true);
+  platform.apply(config); // the running file is rewritten, as it is every minute
+  await waitFor(() => readJson(paths.running).unlisted?.[records.plug.id]);
+  const heard = readJson(paths.running).unlisted[records.plug.id];
+  assert.deepEqual(heard, { 51: 'text(10)', 53: true, 54: 500 }, 'listed data points are left out, text by its length only');
+  const { buildReport } = await import('../src/diagnostics.js');
+  const report = buildReport({ version: '0', node: 'v22', mode: 'local', linked: false, records: [records.plug], entries: [plug], addresses: {}, running: readJson(paths.running), bridgeRunning: true });
+  assert.deepEqual(report.devices[0].heardNotListed, { 51: 'text(10)', 53: true, 54: 500 });
+  assert.ok(!JSON.stringify(report).includes('scene-text'));
+  platform.stop();
+});

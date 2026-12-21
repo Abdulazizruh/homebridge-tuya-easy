@@ -122,7 +122,7 @@ Some settings live in the device itself and have no place in Apple Home: what a 
 
 ## A report for support
 
-**A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
+**A report for support**, near the bottom of the settings page, describes each device: its kind, protocol, functions and data points, what the plugin uses and what it leaves unused, and, while Homebridge runs, what the device sends at home that its account does not list. Attach it to an issue when a device does not work or is of a kind not covered yet. It holds no keys, no account, no addresses and no device names.
 
 ## Matter (optional)
 

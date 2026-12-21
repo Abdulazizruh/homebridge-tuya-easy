@@ -735,7 +735,9 @@ export class TuyaEasyPlatform {
       for (const [, d] of drawn) {
         this.#say(`[${d.name}] is drawn in the Home app by another of its parts: its main part was made after them. "Refresh the Home app" in the plugin settings puts that right; what it changes is listed above the button.`);
       }
-      writeJson(this.paths.running, { at: Date.now(), live: true, matter: Boolean(this.matterSide), online, cloud, problems, drawn: drawn.map(([id]) => id) });
+      // What each device sends at home that its account does not list, for the support report.
+      const unlisted = Object.fromEntries(all.map(([id, d]) => [id, d.link.unlisted?.() ?? {}]).filter(([, dps]) => Object.keys(dps).length));
+      writeJson(this.paths.running, { at: Date.now(), live: true, matter: Boolean(this.matterSide), online, cloud, problems, drawn: drawn.map(([id]) => id), unlisted });
     } catch { /* best effort */ }
   }
 
