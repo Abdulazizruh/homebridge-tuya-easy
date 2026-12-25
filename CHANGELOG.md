@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.6
+
+One more star projector: product 4sgpxbypfkfiveru (Smart-Star-Projector), reported and tested on a real device by andrew-snape (#3).
+
+- Known star projectors are now recognised by product alone, whatever category the account gives them. This one is in category `xktyd`, so it was missed before.
+- Other devices in that category stay as they were.
+
+**بالعربية**
+
+عارض نجوم آخر: المنتج 4sgpxbypfkfiveru (Smart-Star-Projector)، أبلغ عنه andrew-snape وجرّبه على جهاز حقيقي (#3).
+
+- صارت عارضات النجوم المعروفة تُعرف من رقم المنتج وحده، أيًّا كانت الفئة التي يعطيها الحساب. وهذا العارض فئته `xktyd`، فلم يكن يُعرف من قبل.
+- بقية الأجهزة في هذه الفئة تبقى كما كانت.
+
 ## 1.5.5
 
 Star projectors (galaxy lamps): the lasers and the star rotation now show in Apple Home. Marked as a trial.

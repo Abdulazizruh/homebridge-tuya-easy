@@ -40,7 +40,8 @@ export function pressOf(value) {
  * Tuya Local calls moes_star_projector (checked on a real device): 20 the whole projector, 21 mode,
  * 22 laser brightness, 24 background colour, 101 star rotation speed, 102 lasers, 103 background.
  */
-const STAR_PROJECTORS = new Set(['xyns744guzebtoit', 'cw7kinnselbesfp9', 'keypaujpukpnpy8s']);
+// Known by product alone, whatever category the account gives (xktyd for 4sgpxbypfkfiveru).
+const STAR_PROJECTORS = new Set(['xyns744guzebtoit', 'cw7kinnselbesfp9', 'keypaujpukpnpy8s', '4sgpxbypfkfiveru']);
 const PROJECTOR_DP = { switch_led: 20, work_mode: 21, bright_value_v2: 22, colour_data_v2: 24, star_speed: 101, laser_switch: 102, background_switch: 103 };
 
 /** Usual data points when the account did not give the number (marked as a guess). */
@@ -252,7 +253,7 @@ export function describeDevice(record) {
   }
 
   // --- Star projectors: background, lasers and rotation, each a part of its own (trial) ---------
-  if (!kind && LIGHT_KINDS.has(category) && STAR_PROJECTORS.has(String(record?.productId ?? ''))) {
+  if (!kind && STAR_PROJECTORS.has(String(record?.productId ?? ''))) {
     kind = 'light';
     trial = true;
     for (const [code, dp] of Object.entries(PROJECTOR_DP)) {

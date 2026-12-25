@@ -362,3 +362,20 @@ test('a star projector: background, lasers and rotation, each a part of its own,
     delete records.projector;
   }
 });
+
+test('a star projector of category xktyd shows background, lasers and rotation; other xktyd devices are left as they were', () => {
+  const fnOf = (type, values = {}) => ({ type, values: JSON.stringify(values) });
+  const projector = {
+    id: 'prj00000000000000032', name: 'Star Projector', localKey: '****************', category: 'xktyd', productName: 'Smart-Star-Projector', productId: '4sgpxbypfkfiveru', sub: false,
+    functions: { switch_led: fnOf('Boolean'), work_mode: fnOf('Enum', { range: ['white', 'colour', 'scene', 'music'] }), bright_value_v2: fnOf('Integer', { min: 10, max: 1000, scale: 0, step: 1 }), colour_data_v2: fnOf('Json'), scene_data_v2: fnOf('Json'), countdown_1: fnOf('Integer', { min: 0, max: 86400, scale: 0, step: 1 }) },
+    statusRange: {}, status: {},
+    dpMap: Object.fromEntries(Object.entries({ switch_led: 20, work_mode: 21, bright_value_v2: 22, colour_data_v2: 24, scene_data_v2: 25, countdown_1: 26 }).map(([code, dp]) => [code, { dp, local: true }])),
+  };
+  const described = describeDevice(projector);
+  assert.deepEqual(described.parts.map((p) => [p.key, p.type]), [['background', 'light'], ['laser', 'light'], ['rotation', 'fan']]);
+  assert.equal(described.dps.star_speed, 101);
+  assert.equal(described.dps.laser_switch, 102);
+  assert.equal(described.dps.background_switch, 103);
+  const other = describeDevice({ ...projector, id: 'prj00000000000000033', productId: 'someotherproduct' });
+  assert.equal(other.parts.some((p) => p.key === 'laser'), false, 'another product of the same category gains no projector parts');
+});
