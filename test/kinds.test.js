@@ -421,3 +421,36 @@ test('a shutter that tells no position: known only from a command that worked or
     delete records.shutter;
   }
 });
+
+test('a curtain that tells its position: offline, or before it gave its position, is "No Response", never open or closed', async () => {
+  for (const reversed of [false, true]) {
+    const b = boot([{ id: records.curtain.id, name: records.curtain.name, reversed }], { seen: heard(records.curtain), deviceOptions: { [records.curtain.id]: { dps: { 1: 'stop', 2: 0, 3: 0 } } } });
+    await b.platform.start();
+    await waitFor(() => b.made[0]?.connected);
+    const { Service: S, Characteristic: C } = b.api.hap;
+    const cover = b.api.registered[0].accessory.getServiceById(S.WindowCovering, 'cover');
+    const current = () => cover.getCharacteristic(C.CurrentPosition).handleGetRequest();
+    await waitFor(async () => (await current().catch(() => null)) === (reversed ? 0 : 100));
+    b.made[0].reachable = false;
+    b.made[0].drop();
+    await new Promise((r) => setTimeout(r, 120));
+    await assert.rejects(current(), `offline (reversed: ${reversed})`);
+    await assert.rejects(cover.getCharacteristic(C.TargetPosition).handleGetRequest(), `offline target (reversed: ${reversed})`);
+    b.platform.stop();
+  }
+});
+
+test('a curtain that has not given its position yet is "No Response" even after its other values came', async () => {
+  const b = boot([{ id: records.curtain.id, name: records.curtain.name, reversed: true }], { seen: heard(records.curtain), deviceOptions: { [records.curtain.id]: { dps: { 1: 'stop', 2: 100, 3: 100 }, quiet: true } } });
+  await b.platform.start();
+  await waitFor(() => b.made[0]?.connected);
+  const { Service: S, Characteristic: C } = b.api.hap;
+  const cover = b.api.registered[0].accessory.getServiceById(S.WindowCovering, 'cover');
+  const current = () => cover.getCharacteristic(C.CurrentPosition).handleGetRequest();
+  b.made[0].press({ 1: 'stop' }); // the control is heard, the position not yet
+  await new Promise((r) => setTimeout(r, 40));
+  await assert.rejects(current());
+  b.made[0].press({ 3: 40 });
+  await waitFor(async () => (await current().catch(() => null)) === 40);
+  b.platform.stop();
+});

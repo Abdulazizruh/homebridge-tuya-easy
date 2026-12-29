@@ -271,22 +271,33 @@ export function wirePart(ctx, part, service) {
       // Where the device tells no position: what a command of ours made it, once the command
       // worked, until the device reports another command (a wall switch); else what the device
       // last reported (open or close). Never known: Apple Home is told it is not responding.
+      const unknown = () => new ctx.hap.HapStatusError(ctx.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      const finite = (value) => {
+        if (!Number.isFinite(value)) {
+          throw unknown();
+        }
+        return value;
+      };
       let asked = null;
       let ours = null; // the control value our command sent
       let reported = null; // open (100) or closed (0), from the device's own last report
-      const heardOr = (code, fallback) => {
-        try {
-          return live(code, fallback);
-        } catch {
-          return fallback;
-        }
-      };
+      // A value not known (offline, or not given yet in this run) is "No Response": the error of
+      // the read goes through, never a made-up 0 (closed) or 100 (open).
+      const number = (value) => (value === null || value === undefined || value === '' ? NaN : Number(value));
       const position = () => {
-        const raw = part.position ? Number(heardOr(part.position.code, null)) : part.target ? Number(read(part.target.code, null)) : NaN;
-        if (Number.isFinite(raw)) {
-          return clamp(flip(Math.round(raw)), 0, 100);
+        if (part.position) {
+          return clamp(flip(Math.round(finite(number(live(part.position.code, null))))), 0, 100);
         }
-        const last = named ? heardOr(part.control.code, null) : null;
+        if (part.target) {
+          const raw = number(read(part.target.code, null));
+          if (Number.isFinite(raw)) {
+            return clamp(flip(Math.round(raw)), 0, 100);
+          }
+          if (!named) {
+            throw unknown();
+          }
+        }
+        const last = named ? live(part.control.code, null) : null;
         if (last !== null && String(last) !== ours) {
           asked = null; // the device was moved another way
           ours = null;
@@ -298,7 +309,7 @@ export function wirePart(ctx, part, service) {
         }
         const now = asked ?? reported;
         if (now === null) {
-          throw new ctx.hap.HapStatusError(ctx.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+          throw unknown();
         }
         return now;
       };
