@@ -94,7 +94,8 @@ test('a cloud device opened again (its name saved) shows the cloud\'s last value
   await waitFor(() => platform.devices.size === 1);
   const contact = () => platform.devices.get(records.sensor.id).accessory.getService(api.hap.Service.ContactSensor).getCharacteristic(api.hap.Characteristic.ContactSensorState);
   hub.report(records.sensor.id, [{ code: 'doorcontact_state', value: true }]);
-  await waitFor(async () => (await contact().handleGetRequest()) === 1);
+  // Not responding until a value comes in this run, then open.
+  await waitFor(async () => (await contact().handleGetRequest().catch(() => null)) === 1);
   hub.asked = [];
   // The owner renames it in the settings: the device is opened again.
   block.devices = [{ ...door, name: 'Front Door' }];
@@ -103,5 +104,62 @@ test('a cloud device opened again (its name saved) shows the cloud\'s last value
   await waitFor(() => hub.asked.length > 0, 4000);
   assert.equal(await contact().handleGetRequest(), 1, 'still open, not the shut door from when it was brought');
   assert.deepEqual(hub.asked, [records.sensor.id], 'its present state is asked for');
+  platform.stop();
+});
+
+test('a device on the home network opened again tells Apple Home nothing until it has given its values in this run', async () => {
+  const storage = tmpDir();
+  const api = makeApi(storage);
+  const paths = pluginPaths(storage);
+  // Brought while the plug was on; it is off now.
+  writeJson(paths.devices, { devices: { [records.plug.id]: { ...records.plug, status: { switch_1: true } } }, savedAt: 1 });
+  const plug = { id: records.plug.id, name: 'Kitchen Boiler' };
+  const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'local', devices: [plug] };
+  const made = [];
+  const platform = new TuyaEasyPlatform(quietLog, config, api, {
+    createScanner: () => new FakeScanner({ [records.plug.id]: { id: records.plug.id, ip: '192.168.1.40', version: '3.3' } }),
+    createDevice: (options) => { const d = new FakeTuya(options, { dps: { 1: false }, quiet: true }); made.push(d); return d; },
+    graceMs: 40,
+  });
+  await platform.start();
+  await waitFor(() => made[0]?.connected);
+  const on = () => platform.devices.get(records.plug.id).accessory.getService(api.hap.Service.Outlet).getCharacteristic(api.hap.Characteristic.On);
+  const told = [];
+  on().on('change', ({ newValue }) => told.push(newValue));
+  await new Promise((resolve) => setTimeout(resolve, 100)); // online, no values yet
+  await assert.rejects(on().handleGetRequest(), 'not responding rather than the old "on"');
+  assert.deepEqual(told, [], 'nothing old is sent to Apple Home');
+  made[0].answer();
+  await waitFor(async () => (await on().handleGetRequest().catch(() => null)) === false);
+  assert.ok(!told.includes(true), 'never shown on');
+  platform.stop();
+});
+
+test('an outlet kept while its device could not be reached answers "In Use" again once the device is back', async () => {
+  const storage = tmpDir();
+  const configPath = path.join(storage, 'config.json');
+  const api = makeApi(storage);
+  const paths = pluginPaths(storage);
+  const plug = { id: records.plug.id, name: 'Kitchen Boiler' };
+  writeJson(paths.devices, { devices: { [records.plug.id]: { ...records.plug, sub: true } }, savedAt: 1 });
+  const block = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'hybrid', devices: [plug] };
+  fs.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  writeJson(paths.account, { endpoint: 'https://x', refreshToken: 'r', accessToken: 'a', uid: 'u1', linkedAt: 1 });
+  const hub = new FakeHub({ [records.plug.id]: true });
+  const platform = new TuyaEasyPlatform(quietLog, block, api, {
+    createScanner: () => new FakeScanner({}), createDevice: (options) => new FakeTuya(options), createHub: () => hub,
+    configPath, needAccount: true, graceMs: 40, holdMs: 15,
+  });
+  await platform.start();
+  await waitFor(() => platform.devices.size === 1);
+  const accessory = api.registered[0].accessory;
+  platform.cached.set(accessory.UUID, accessory);
+  const inUse = () => accessory.getService(api.hap.Service.Outlet).getCharacteristic(api.hap.Characteristic.OutletInUse);
+  fs.rmSync(paths.account); // the link ended: kept, not responding
+  await waitFor(() => platform.devices.size === 0, 8000);
+  await assert.rejects(inUse().handleGetRequest());
+  writeJson(paths.account, { endpoint: 'https://x', refreshToken: 'r', accessToken: 'a', uid: 'u1', linkedAt: 2 });
+  await waitFor(() => platform.devices.size === 1, 8000);
+  assert.equal(await inUse().handleGetRequest(), true, 'answers again without a restart');
   platform.stop();
 });

@@ -57,6 +57,12 @@ export function serviceType(hap, part, parts) {
  * @param {{hap: object, read: (code: string, fallback?: any) => any, send: (codes: object) => Promise<void>, options: object}} ctx
  * @returns {() => void} shows the device's state on the service
  */
+/**
+ * The characteristics that have been given a real value in this run (a device's or the cloud's).
+ * Over Matter, a sensor is told nothing until its value is in here (matter/side.js).
+ */
+export const heard = new WeakSet();
+
 export function wirePart(ctx, part, service) {
   const { Characteristic: C } = ctx.hap;
   const { read, send } = ctx;
@@ -74,15 +80,18 @@ export function wirePart(ctx, part, service) {
   const shows = [];
   const cleanups = [];
   /** A characteristic that is read from the device and, when `set` is given, written to it. */
+  // A read that answers Apple Home: nothing old is told before the device's first values (deviceAccessory.js).
+  const answer = (fn) => (ctx.answer ? ctx.answer(fn) : fn());
   const bind = (kind, get, set = null) => {
     const characteristic = service.getCharacteristic(kind);
-    characteristic.onGet(() => get());
+    characteristic.onGet(() => answer(get));
     if (set) {
       characteristic.onSet((value) => set(value));
     }
     shows.push(() => {
-      const value = get();
+      const value = answer(get);
       if (value !== undefined && value !== null && !Number.isNaN(value)) {
+        heard.add(characteristic);
         characteristic.updateValue(value);
       }
     });

@@ -371,6 +371,7 @@ export class TuyaEasyPlatform {
     const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
     const via = this.#via(entry);
     let accessory = this.cached.get(uuid) ?? this.detached.get(uuid);
+    this.#reachable(accessory);
     // "fresh" is: HomeKit does not have it yet.
     let fresh = !this.cached.has(uuid);
     if (!accessory) {
@@ -414,6 +415,7 @@ export class TuyaEasyPlatform {
       }
       const id = this.api.hap.uuid.generate(`${UUID_NAMESPACE}${entry.id}:${part.key}`);
       let own = this.cached.get(id);
+      this.#reachable(own);
       if (!own) {
         own = new this.api.platformAccessory(partName(name, part), id, this.api.hap.Categories.SENSOR);
         this.cached.set(id, own);
@@ -597,6 +599,8 @@ export class TuyaEasyPlatform {
   #unreachable(accessory) {
     const { Service, HapStatusError, HAPStatus } = this.api.hap;
     const fail = () => { throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE); };
+    this.failing ??= new Set();
+    this.failing.add(accessory.UUID);
     for (const service of accessory.services) {
       if (service.UUID === Service.AccessoryInformation.UUID) {
         continue;
@@ -608,6 +612,27 @@ export class TuyaEasyPlatform {
         characteristic.onGet(fail);
         if (characteristic.props?.perms?.includes('pw')) {
           characteristic.onSet(fail);
+        }
+      }
+    }
+  }
+  /**
+   * Its device answers again: the "No Response" handlers #unreachable put on are taken off, so a
+   * value no part wires (an outlet's "In Use", say) answers as it did, not failing until a restart.
+   */
+  #reachable(accessory) {
+    if (!accessory || !this.failing?.has(accessory.UUID)) {
+      return;
+    }
+    this.failing.delete(accessory.UUID);
+    for (const service of accessory.services) {
+      for (const characteristic of service.characteristics) {
+        characteristic.removeOnGet?.();
+        characteristic.removeOnSet?.();
+        // HAP keeps the last failure as the answer of a characteristic without a handler: cleared
+        // here with its own value, which tells Apple Home nothing (an unchanged value is not sent).
+        if (characteristic.statusCode) {
+          characteristic.updateValue(characteristic.value);
         }
       }
     }

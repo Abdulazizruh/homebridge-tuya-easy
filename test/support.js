@@ -37,11 +37,12 @@ export const quietLog = Object.assign(() => {}, {
 export class FakeTuya extends EventEmitter {
   static made = [];
 
-  constructor(options, { dps = { 1: false }, reachable = true } = {}) {
+  constructor(options, { dps = { 1: false }, reachable = true, quiet = false } = {}) {
     super();
     this.options = options;
     this.dps = { ...dps };
     this.reachable = reachable;
+    this.quiet = quiet; // connects, but sends its values only when answer() is called
     this.sent = [];
     this.connected = false;
     FakeTuya.made.push(this);
@@ -53,7 +54,9 @@ export class FakeTuya extends EventEmitter {
     }
     this.connected = true;
     this.emit('connected');
-    queueMicrotask(() => this.emit('data', { dps: { ...this.dps } }, 10));
+    if (!this.quiet) {
+      queueMicrotask(() => this.emit('data', { dps: { ...this.dps } }, 10));
+    }
     return true;
   }
 

@@ -27,7 +27,7 @@ afterEach(async () => {
   }
 });
 
-async function open(record, dps, { via, extra = {}, withMatter = true, over = {} } = {}) {
+async function open(record, dps, { via, extra = {}, withMatter = true, over = {}, quiet = false } = {}) {
   const storage = tmpDir();
   const api = makeApi(storage);
   if (withMatter) {
@@ -39,7 +39,7 @@ async function open(record, dps, { via, extra = {}, withMatter = true, over = {}
   const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: over.createHub ? 'hybrid' : 'local', ...(via ? { via } : {}), devices: [{ id: record.id, name: record.name, ...extra }] };
   const platform = new TuyaEasyPlatform(quietLog, config, api, {
     createScanner: () => new FakeScanner({ [record.id]: { id: record.id, ip: '192.168.1.50', version: '3.4' } }),
-    createDevice: (options) => { const d = new FakeTuya(options, { dps }); made.push(d); return d; },
+    createDevice: (options) => { const d = new FakeTuya(options, { dps, quiet }); made.push(d); return d; },
     graceMs: 40, watch: false, matterSweepMs: 20, homeAskMs: 60_000, ...over,
   });
   await platform.start();
@@ -348,5 +348,24 @@ test('over Matter too: a device still in the settings that cannot be opened now 
   b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid('listedButClosed00001', 'switch_1'), context: { device: 'listedButClosed00001' } });
   b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid('goneFromSettings0001', 'switch_1'), context: { device: 'goneFromSettings0001' } });
   assert.equal(await b.platform.matterSide.sweep(new Set(['listedButClosed00001'])), 1, 'only the one of the device that is gone');
+  b.platform.stop();
+});
+
+test('over Matter, a contact sensor is taken only once it has a real value in this run', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  // On the home network, brought while the door was shut; it is open now.
+  const door = { ...records.sensor, id: 'sens0000000000000044', sub: false, status: { doorcontact_state: false } };
+  const b = await open(door, { 1: true }, { via: 'both', quiet: true });
+  await new Promise((r) => { setTimeout(r, 300); });
+  const places = () => [...(b.platform.matterSide.shown.get(door.id)?.places?.values() ?? [])];
+  assert.ok(places().length, 'the sensor is known to the Matter side');
+  assert.ok(places().every((p) => real.server.getAccessoryState(p.uuid, 'booleanState') === undefined), 'not taken before a value (no "closed")');
+  b.made[0].answer();
+  await waitFor(() => places().some((p) => real.server.getAccessoryState(p.uuid, 'booleanState') !== undefined), 15_000);
+  const [place] = places();
+  assert.equal(real.server.getAccessoryState(place.uuid, 'booleanState').stateValue, false, 'open, as the device says');
   b.platform.stop();
 });

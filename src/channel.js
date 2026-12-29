@@ -45,6 +45,9 @@ export class DeviceChannel extends EventEmitter {
     this.local = mode === 'cloud' ? null : local;
     this.hub = mode === 'local' ? null : hub;
     this.state = {}; // function code -> last value
+    // True once the device or the cloud has given values in this run: until then nothing is
+    // answered from the values kept from when the devices were brought (deviceAccessory.js).
+    this.heard = false;
     this.online = false;
     this.via = null; // 'local' | 'cloud' | null
     this.started = false;
@@ -187,6 +190,9 @@ export class DeviceChannel extends EventEmitter {
   }
 
   #take(codes) {
+    if (Object.keys(codes).length) {
+      this.heard = true;
+    }
     const changed = {};
     for (const [code, value] of Object.entries(codes)) {
       if (this.state[code] !== value) {

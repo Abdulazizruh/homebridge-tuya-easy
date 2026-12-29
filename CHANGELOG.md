@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.10
+
+Changes asked for in the Homebridge review (homebridge/plugins#1418).
+
+- **Nothing old is told as present.** Until the device or the cloud has given its values in this run, Apple Home gets "No Response" and is sent nothing. Before, a device opened again (a name or an option saved) could first show what it was when the devices were brought: a plug that is off could be sent as on and then off, and an automation could run. A command still works in that moment.
+- **Over Matter, a sensor waits for its first real value.** A contact, leak, motion, temperature or humidity sensor is taken over Matter only once its value has come in this run. Before, it could be sent as "closed" or "no leak" first.
+- **"Outlet In Use" answers again when its device is back.** An outlet kept while its device could not be reached no longer stays "No Response" until a restart.
+
+**بالعربية**
+
+تعديلات طلبتها مراجعة Homebridge (homebridge/plugins#1418).
+
+- **لا تُعرض قيمة قديمة على أنها الحالية.** حتى يرسل الجهاز أو السحابة قيمه في هذا التشغيل، يظهر في تطبيق المنزل «لا يستجيب» ولا يُرسل إليه شيء. كان الجهاز إذا فُتح من جديد (بعد حفظ اسم أو خيار) قد يعرض أولًا حالته وقت إحضار الأجهزة: فالمقبس المطفأ قد يُرسل مشغّلًا ثم مطفأً، فتعمل أتمتة. والأوامر تعمل في هذه اللحظة كالعادة.
+- **عبر Matter ينتظر الحساس أول قيمة حقيقية.** حساسات الباب والتسرب والحركة والحرارة والرطوبة لا تُعرض عبر Matter إلا بعد أن تصل قيمتها في هذا التشغيل. كانت قد تُرسل أولًا «مغلق» أو «لا يوجد تسرب».
+- **«المقبس قيد الاستخدام» يجيب من جديد حين يعود جهازه.** المقبس الذي بقي محفوظًا وجهازه لا يُصل إليه لم يعد يبقى «لا يستجيب» حتى إعادة التشغيل.
+
 ## 1.5.9
 
 One more change asked for in the Homebridge review (homebridge/plugins#1418).

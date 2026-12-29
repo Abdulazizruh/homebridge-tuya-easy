@@ -48,6 +48,7 @@ export class DeviceAccessory {
     this.graceMs = graceMs;
     this.name = entry.name || record.name || 'Tuya device';
     this.shownOffline = false;
+    this.answering = 0; // inside a read that answers Apple Home (see #read)
     this.everOnline = false;
     this.graceTimer = null;
     this.satellites = satellites ?? new Map();
@@ -114,6 +115,7 @@ export class DeviceAccessory {
         // Kept with the accessory, so it is still known after a restart (when a switch came on).
         keep: (accessory.context.kept ??= {}),
         read: (code, fallback) => this.#read(code, fallback),
+        answer: (fn) => this.#answer(fn),
         send: (codes) => this.#send(codes),
         adaptive,
         // What the device says of its own accord (a button pressed): heard as it comes, not as a state.
@@ -149,10 +151,10 @@ export class DeviceAccessory {
         }
         if (part.type === 'inching') {
           const characteristic = service.getCharacteristic(Characteristic.On)
-            .onGet(() => inchingState(this.#read(part.code, null)) === true)
+            .onGet(() => this.#answer(() => inchingState(this.#read(part.code, null)) === true))
             .onSet((value) => this.#setInching(part, Boolean(value)));
           this.shows.push(() => {
-            const state = inchingState(this.link.state[part.code] ?? this.record.status?.[part.code]);
+            const state = inchingState(this.link.state[part.code] ?? (this.link.heard === false ? undefined : this.record.status?.[part.code]));
             if (state !== null) {
               characteristic.updateValue(state);
             }
@@ -261,13 +263,35 @@ export class DeviceAccessory {
     return new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   }
 
-  /** The value of one function code now; what the account had when the devices were brought until the device says. */
+  /**
+   * The value of one function code now. A code the device has not reported in this run takes what
+   * the account had when the devices were brought, but only once the device or the cloud has given
+   * its first values: before that, Apple Home is answered "No Response" and sent nothing, so an old
+   * value (a plug shown on, a door shown shut) is never told as the present one. A command still
+   * works from the kept values (they are only read to build it, not shown).
+   */
   #read(code, fallback) {
     if (this.shownOffline) {
       throw this.#fault();
     }
     const value = this.link.state[code];
-    return value === undefined ? (this.record.status?.[code] ?? fallback) : value;
+    if (value !== undefined) {
+      return value;
+    }
+    if (this.answering > 0 && this.link.heard === false) {
+      throw this.#fault();
+    }
+    return this.record.status?.[code] ?? fallback;
+  }
+
+  /** Runs a read that answers Apple Home (a get, or a value pushed), as #read describes. */
+  #answer(fn) {
+    this.answering += 1;
+    try {
+      return fn();
+    } finally {
+      this.answering -= 1;
+    }
   }
 
   async #send(codes) {
