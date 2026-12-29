@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.14
+
+A change asked for in the Homebridge review (homebridge/plugins#1418), correcting a side effect of 1.5.13.
+
+- **A curtain that tells its position is "No Response" when the position is not known, never open or closed.** In 1.5.13 a position that was not known (the device offline, or its position not given yet in this run) was read as 0, so Apple Home showed the curtain as open, or as closed with "Reversed" ticked. Now that read goes through as "No Response". The same holds for a curtain with only a target that never gave a value.
+
+**بالعربية**
+
+تعديل طلبته مراجعة Homebridge (homebridge/plugins#1418)، يصحح أثرًا جانبيًا لإصدار 1.5.13.
+
+- **الستارة التي ترسل موضعها تظهر «لا يستجيب» إذا لم يُعرف الموضع، ولا تظهر مفتوحة أو مغلقة.** في 1.5.13 كان الموضع غير المعروف (الجهاز غير متصل، أو لم يرسل موضعه بعد في هذا التشغيل) يُقرأ 0، فيظهرها Apple Home مفتوحة، أو مغلقة إذا كان خيار «معكوس» مفعّلًا. الآن تمر هذه القراءة «لا يستجيب». وكذلك الستارة التي لها موضع مطلوب فقط ولم ترسل قيمة أبدًا.
+
 ## 1.5.13
 
 A change asked for in the Homebridge review (homebridge/plugins#1418).
