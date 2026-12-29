@@ -8,7 +8,7 @@
  */
 import { inchingState, inchingWith, partName, withLabels } from '../capabilities/index.js';
 import { eveCharacteristics } from './eve.js';
-import { serviceType, wirePart } from './parts.js';
+import { heard as heardValues, serviceType, wirePart } from './parts.js';
 
 /** A link lost for less than this is not shown; after it the device shows "No Response". */
 export const OFFLINE_GRACE_MS = 35_000;
@@ -114,7 +114,7 @@ export class DeviceAccessory {
         options: entry,
         // Kept with the accessory, so it is still known after a restart (when a switch came on).
         keep: (accessory.context.kept ??= {}),
-        read: (code, fallback) => this.#read(code, fallback),
+        read: (code, fallback, live) => this.#read(code, fallback, live),
         answer: (fn) => this.#answer(fn),
         send: (codes) => this.#send(codes),
         adaptive,
@@ -269,8 +269,10 @@ export class DeviceAccessory {
    * its first values: before that, Apple Home is answered "No Response" and sent nothing, so an old
    * value (a plug shown on, a door shown shut) is never told as the present one. A command still
    * works from the kept values (they are only read to build it, not shown).
+   * A `live` value (what a sensor measures or detects) is never answered from the kept values,
+   * even once the device has given others: each waits for its own first value in this run.
    */
-  #read(code, fallback) {
+  #read(code, fallback, live = false) {
     if (this.shownOffline) {
       throw this.#fault();
     }
@@ -278,7 +280,7 @@ export class DeviceAccessory {
     if (value !== undefined) {
       return value;
     }
-    if (this.answering > 0 && this.link.heard === false) {
+    if (this.answering > 0 && (this.link.heard === false || live)) {
       throw this.#fault();
     }
     return this.record.status?.[code] ?? fallback;
@@ -329,6 +331,7 @@ export class DeviceAccessory {
     for (const [name, characteristic] of this.readingChars ?? []) {
       const value = Number(this.link.state[this.readings[name].code]);
       if (name !== 'energy' && Number.isFinite(value)) {
+        heardValues.add(characteristic); // a real reading: Matter may tell it now (matter/side.js)
         characteristic.updateValue(Math.max(0, Math.round((value / this.readings[name].divide) * 1000) / 1000));
       }
     }

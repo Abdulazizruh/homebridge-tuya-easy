@@ -395,3 +395,18 @@ test('over Matter, a plug with a temperature sensor answers a command before the
   assert.deepEqual(b.made[0].sent[0], { 1: false }, 'the command reached the plug');
   b.platform.stop();
 });
+
+test('over Matter, power is "not known" until a real reading came, never a made-up 0', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.plug, { 1: true, 19: 1150 }, { via: 'both', quiet: true });
+  await waitFor(() => b.state('switch_1', 'electricalPowerMeasurement') !== undefined, 15_000);
+  b.made[0].press({ 1: false }); // the switch is heard, the power not yet
+  await waitFor(() => b.state('switch_1', 'onOff')?.onOff === false, 15_000);
+  assert.equal(b.state('switch_1', 'electricalPowerMeasurement').activePower, null);
+  b.made[0].press({ 19: 1150 });
+  await waitFor(() => b.state('switch_1', 'electricalPowerMeasurement')?.activePower === 115_000, 15_000);
+  b.platform.stop();
+});

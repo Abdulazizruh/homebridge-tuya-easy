@@ -47,7 +47,9 @@ function mappers(hap, matter) {
   // Power readings, where the plug has them (the same values the Eve app is given in HomeKit).
   // Declaring them is what makes Homebridge add Matter's electrical sensor to the plug.
   const reading = (s, id) => s.characteristics.find((c) => c.UUID === id) ?? null;
-  const thousandths = (c) => (c && Number.isFinite(Number(c.value)) ? Math.round(Number(c.value) * 1000) : null);
+  // Power, voltage and current are null (Matter's "not known") until a real reading came in this
+  // run, never a made-up 0. The energy total is the plug's own count, kept across restarts.
+  const thousandths = (c) => (c && heard.has(c) && Number.isFinite(Number(c.value)) ? Math.round(Number(c.value) * 1000) : null);
   const plug = {
     kind: () => T.OnOffOutlet,
     follow: (s) => [s.getCharacteristic(C.On), ...Object.values(EVE).map((id) => reading(s, id)).filter(Boolean)],

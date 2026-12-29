@@ -66,12 +66,14 @@ export const heard = new WeakSet();
 export function wirePart(ctx, part, service) {
   const { Characteristic: C } = ctx.hap;
   const { read, send } = ctx;
+  // What a sensor measures or detects: told only once it has come in this run (deviceAccessory.js).
+  const live = (code, fallback) => read(code, fallback, true);
   const on = () => read(part.code, false) === true;
   // A value neither the device nor the account has given yet. Where a guess would look like a
   // safe state (a door shut, no leak), Apple Home is told the device is not responding instead.
   const UNKNOWN = Symbol('unknown');
   const known = (code) => {
-    const value = read(code, UNKNOWN);
+    const value = live(code, UNKNOWN);
     if (value === UNKNOWN) {
       throw new ctx.hap.HapStatusError(ctx.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
@@ -403,6 +405,7 @@ export function wirePart(ctx, part, service) {
 
     case 'battery': {
       const level = () => {
+        // Not held back: many sensors tell their battery only every few hours.
         const value = read(part.code, null);
         return part.state ? ({ low: 10, middle: 50, high: 100 }[String(value)] ?? 100) : clamp(Math.round(Number(value) || 0), 0, 100);
       };
@@ -414,7 +417,7 @@ export function wirePart(ctx, part, service) {
 
     case 'sensor': {
       const detected = () => { const now = known(part.code); return (part.on ?? [true]).some((v) => v === now || String(v) === String(now)); };
-      const value = () => (part.number ? scaled(read(part.code, null), part.number, 0) : 0);
+      const value = () => (part.number ? scaled(live(part.code, null), part.number, 0) : 0);
       switch (part.sensor) {
         case 'contact': bind(C.ContactSensorState, () => (detected() ? 1 : 0)); break;
         case 'motion': bind(C.MotionDetected, detected); break;
@@ -423,11 +426,11 @@ export function wirePart(ctx, part, service) {
         case 'smoke': bind(C.SmokeDetected, () => (detected() ? 1 : 0)); break;
         case 'co':
           bind(C.CarbonMonoxideDetected, () => (detected() ? 1 : 0));
-          if (part.level) { bind(C.CarbonMonoxideLevel, () => clamp(scaled(read(part.level.code, null), part.level, 0), 0, 100)); }
+          if (part.level) { bind(C.CarbonMonoxideLevel, () => clamp(scaled(live(part.level.code, null), part.level, 0), 0, 100)); }
           break;
         case 'co2':
           bind(C.CarbonDioxideDetected, () => (detected() ? 1 : 0));
-          if (part.level) { bind(C.CarbonDioxideLevel, () => clamp(scaled(read(part.level.code, null), part.level, 0), 0, 100000)); }
+          if (part.level) { bind(C.CarbonDioxideLevel, () => clamp(scaled(live(part.level.code, null), part.level, 0), 0, 100000)); }
           break;
         case 'temperature': bind(C.CurrentTemperature, () => clamp(value(), -270, 100)); break;
         case 'humidity': bind(C.CurrentRelativeHumidity, () => clamp(value(), 0, 100)); break;

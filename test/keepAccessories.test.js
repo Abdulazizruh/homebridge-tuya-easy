@@ -163,3 +163,41 @@ test('an outlet kept while its device could not be reached answers "In Use" agai
   assert.equal(await inUse().handleGetRequest(), true, 'answers again without a restart');
   platform.stop();
 });
+
+test('a sensor waits for its own first value: one value from the device does not let the old reading through', async () => {
+  const storage = tmpDir();
+  const api = makeApi(storage);
+  const fnOf = (type, values = {}) => ({ type, values: JSON.stringify(values) });
+  const kettle = {
+    ...records.plug, id: 'plugtemp000000000046', name: 'Kettle',
+    functions: { switch_1: fnOf('Boolean') },
+    statusRange: { switch_1: fnOf('Boolean'), temp_current: fnOf('Integer', { min: 0, max: 1000, scale: 1, unit: '℃' }) },
+    dpMap: { switch_1: { dp: 1, local: true }, temp_current: { dp: 6, local: true } },
+    status: { switch_1: true, temp_current: 250 }, // 25 °C when it was brought
+  };
+  writeJson(pluginPaths(storage).devices, { devices: { [kettle.id]: kettle }, savedAt: 1 });
+  const config = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'local', devices: [{ id: kettle.id, name: 'Kettle' }] };
+  const made = [];
+  const platform = new TuyaEasyPlatform(quietLog, config, api, {
+    createScanner: () => new FakeScanner({ [kettle.id]: { id: kettle.id, ip: '192.168.1.41', version: '3.4' } }),
+    createDevice: (options) => { const d = new FakeTuya(options, { dps: { 1: true, 6: 297 }, quiet: true }); made.push(d); return d; },
+    graceMs: 40,
+  });
+  await platform.start();
+  await waitFor(() => made[0]?.connected);
+  const accessory = () => platform.devices.get(kettle.id).accessory;
+  const temp = () => accessory().getService(api.hap.Service.TemperatureSensor).getCharacteristic(api.hap.Characteristic.CurrentTemperature);
+  const on = () => accessory().services.find((s) => s.testCharacteristic(api.hap.Characteristic.On)).getCharacteristic(api.hap.Characteristic.On);
+  const told = [];
+  temp().on('change', ({ newValue }) => told.push(newValue));
+  await new Promise((r) => { setTimeout(r, 100); });
+  made[0].press({ 1: false }); // only the switch is heard
+  await new Promise((r) => { setTimeout(r, 100); });
+  await waitFor(async () => (await on().handleGetRequest().catch(() => null)) === false);
+  await assert.rejects(temp().handleGetRequest(), 'not responding rather than the old 25 °C');
+  assert.ok(!told.includes(25), 'the old reading is never sent');
+  made[0].press({ 6: 297 });
+  await waitFor(async () => Math.abs((await temp().handleGetRequest().catch(() => 0)) - 29.7) < 0.01);
+  assert.ok(!told.includes(25));
+  platform.stop();
+});

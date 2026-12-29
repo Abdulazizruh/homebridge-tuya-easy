@@ -545,3 +545,82 @@ test('a timer is named after its switch as the owner named it: the word typed fo
   assert.deepEqual(b.api.registered[0].accessory.services.filter((s) => s.UUID === Service.LightSensor.UUID).map((s) => s.displayName), ['Kitchen Toaster USB Timer']);
   b.platform.stop();
 });
+
+/** A home link whose commands wait until let go, one by one: `pending[i].ok()` or `.fail()`. */
+function slowLocal() {
+  const local = Object.assign(new EventEmitter(), { online: true, state: {}, pending: [], start() {}, stop() {} });
+  local.set = (dps, { still = () => true } = {}) => new Promise((resolve, reject) => {
+    local.pending.push({
+      dps,
+      ok: () => {
+        const changed = {};
+        for (const [dp, value] of Object.entries(dps)) {
+          if (still(dp)) { local.state[dp] = value; changed[dp] = value; }
+        }
+        if (Object.keys(changed).length) local.emit('state', local.state, changed);
+        resolve();
+      },
+      fail: () => reject(new Error('The device did not answer the command in time.')),
+    });
+  });
+  return local;
+}
+
+test('hybrid: an "on" that times out is not sent again through the cloud after a newer "off" went', async () => {
+  const local = slowLocal();
+  const hub = new FakeHub({ dev1: true });
+  hub.up();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'hybrid', dps: { switch_1: 1 }, local, hub, holdMs: 0 });
+  channel.start();
+  const on = channel.set({ switch_1: true });
+  const off = channel.set({ switch_1: false });
+  local.pending[1].ok(); // the newer "off" goes through at home
+  await off;
+  local.pending[0].fail(); // the older "on" then times out
+  await on;
+  assert.deepEqual(hub.sent, [], 'nothing is sent through the cloud');
+  assert.equal(channel.state.switch_1, false);
+});
+
+test('hybrid: of a command that times out, only the codes no newer command took go through the cloud', async () => {
+  const local = slowLocal();
+  const hub = new FakeHub({ dev1: true });
+  hub.up();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'hybrid', dps: { switch_1: 1, bright_value: 2 }, local, hub, holdMs: 0 });
+  channel.start();
+  const both = channel.set({ switch_1: true, bright_value: 500 });
+  const off = channel.set({ switch_1: false });
+  local.pending[1].ok();
+  await off;
+  local.pending[0].fail();
+  await both;
+  assert.deepEqual(hub.sent.map(([, commands]) => commands), [[{ code: 'bright_value', value: 500 }]]);
+  assert.equal(channel.state.switch_1, false);
+  assert.equal(channel.state.bright_value, 500);
+});
+
+test('a late answer to an older command is not shown over a newer one', async () => {
+  const local = slowLocal();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'local', dps: { switch_1: 1 }, local, holdMs: 0 });
+  channel.start();
+  const on = channel.set({ switch_1: true });
+  const off = channel.set({ switch_1: false });
+  local.pending[1].ok();
+  await off;
+  local.pending[0].ok(); // the "on" answers after the "off"
+  await on;
+  assert.equal(channel.state.switch_1, false);
+});
+
+test('a command that alone holds its code still goes through the cloud when home times out', async () => {
+  const local = slowLocal();
+  const hub = new FakeHub({ dev1: true });
+  hub.up();
+  const channel = new DeviceChannel({ id: 'dev1', mode: 'hybrid', dps: { switch_1: 1 }, local, hub, holdMs: 0 });
+  channel.start();
+  const on = channel.set({ switch_1: true });
+  local.pending[0].fail();
+  await on;
+  assert.deepEqual(hub.sent.map(([, commands]) => commands), [[{ code: 'switch_1', value: true }]]);
+  assert.equal(channel.state.switch_1, true);
+});

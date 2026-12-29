@@ -328,8 +328,12 @@ export class DeviceLink extends EventEmitter {
     return this.waiting;
   }
 
-  /** Send data points to the device. Rejects when the device is not reachable or does not answer. */
-  async set(dps) {
+  /**
+   * Send data points to the device. Rejects when the device is not reachable or does not answer.
+   * `still(dp)`, when given, says whether this is still the newest command for a data point: an
+   * answer that comes after a newer command is not shown over it.
+   */
+  async set(dps, { still = () => true } = {}) {
     const dev = this.device;
     if (!dev || !this.online) {
       throw new Error('The device is not reachable.');
@@ -348,7 +352,7 @@ export class DeviceLink extends EventEmitter {
     // Shown at once; the device's own report follows and wins.
     const changed = {};
     for (const [dp, value] of Object.entries(data)) {
-      if (this.state[dp] !== value) {
+      if (still(dp) && this.state[dp] !== value) {
         this.state[dp] = value;
         changed[dp] = value;
       }

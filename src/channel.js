@@ -45,6 +45,10 @@ export class DeviceChannel extends EventEmitter {
     this.local = mode === 'cloud' ? null : local;
     this.hub = mode === 'local' ? null : hub;
     this.state = {}; // function code -> last value
+    // Each command is numbered per function code: a command that a newer one for the same code has
+    // overtaken is never sent again through the cloud, nor shown (see set()).
+    this.sent = 0;
+    this.latest = {}; // function code -> number of the newest command for it
     // True once the device or the cloud has given values in this run: until then nothing is
     // answered from the values kept from when the devices were brought (deviceAccessory.js).
     this.heard = false;
@@ -257,23 +261,43 @@ export class DeviceChannel extends EventEmitter {
    */
   async set(codes) {
     const pick = (value, way) => (value && typeof value === 'object' && 'local' in value && 'cloud' in value ? value[way] : value);
-    const entries = Object.entries(codes);
+    const number = ++this.sent;
+    for (const code of Object.keys(codes)) {
+      this.latest[code] = number;
+    }
+    // Only the codes this command is still the newest for: a later "off" is never undone by an
+    // earlier "on" that comes late or is sent again through the cloud.
+    const current = (list) => list.filter(([code]) => this.latest[code] === number);
+    let entries = Object.entries(codes);
     // A short loss on the home network with no cloud to fall back on: the command waits a few
     // seconds for the device to come back rather than being refused at once.
     if (this.local && !this.local.online && !this.#cloudUp()) {
       await this.local.waitOnline?.(COMMAND_WAIT_MS);
+      entries = current(entries);
+      if (!entries.length) {
+        return;
+      }
     }
     const localOk = this.local?.online && entries.every(([code]) => Number.isFinite(this.#dpOf(code)));
     if (localOk) {
       try {
-        await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.#dpOf(code), pick(value, 'local')])));
+        const codeAt = new Map(entries.map(([code]) => [String(this.#dpOf(code)), code]));
+        await this.local.set(Object.fromEntries(entries.map(([code, value]) => [this.#dpOf(code), pick(value, 'local')])), {
+          still: (dp) => this.latest[codeAt.get(String(dp))] === number,
+        });
         return;
       } catch (err) {
         // The home network looked open but the command did not go through. With the cloud as a
         // fallback it is sent that way now, in the same breath. Every command is a value to hold
-        // (on, off, a level), never "the other way round", so sending it twice changes nothing.
+        // (on, off, a level), never "the other way round", so sending it twice changes nothing,
+        // unless a newer command for the same code came meanwhile: that one decides, and the
+        // older one is left out.
         if (!this.#cloudUp()) {
           throw err;
+        }
+        entries = current(entries);
+        if (!entries.length) {
+          return;
         }
       }
     }
@@ -282,7 +306,7 @@ export class DeviceChannel extends EventEmitter {
     }
     const commands = entries.map(([code, value]) => ({ code, value: pick(value, 'cloud') }));
     await this.hub.send(this.id, commands);
-    // Shown at once; the device's own report follows and wins.
-    this.#take(Object.fromEntries(commands.map((c) => [c.code, c.value])));
+    // Shown at once, unless a newer command came while this one went; the device's own report follows and wins.
+    this.#take(Object.fromEntries(current(commands.map((c) => [c.code, c.value]))));
   }
 }

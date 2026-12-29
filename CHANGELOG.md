@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.12
+
+Three fixes found while checking 1.5.11 before the Homebridge review (homebridge/plugins#1418).
+
+- **A command overtaken by a newer one is never sent again.** In hybrid mode, when a command (say "on") did not get an answer at home in time, it was sent again through the cloud. If a newer command for the same thing ("off") had gone through at home meanwhile, the old "on" won and the device stayed on. Each command is now numbered per data point: one that a newer command has overtaken is left out of the cloud fallback, and a late answer to it is not shown over the newer one. A command that touches several data points still sends the ones no newer command took.
+- **A sensor waits for its own first value.** Until now, once the device had given any value in this run, a reading it had not given yet (a temperature, a contact, a leak) was answered from the values kept from when the devices were brought: a plug whose switch was heard first could show an old temperature. Each such reading now waits for its own first value; until then Apple Home is told the sensor is not responding, and Matter is told nothing for it. Switches and settings are not held back, and commands still work at once. A battery level is not held back either, since many sensors tell it only every few hours.
+- **Over Matter, power is "not known" before the first reading.** Power, voltage and current were shown as 0 until the plug's first report. They are now sent as not known until a real reading comes. The energy total is unchanged: it is the plug's own count, kept across restarts.
+
+**بالعربية**
+
+ثلاثة إصلاحات ظهرت عند فحص 1.5.11 قبل مراجعة Homebridge (homebridge/plugins#1418).
+
+- **الأمر الذي سبقه أمر أحدث لا يُرسل مرة أخرى.** في الوضع الهجين، إذا لم يصل رد على أمر (مثل «تشغيل») في المنزل في وقته، كان يُرسل مرة أخرى عبر السحابة. فإذا نجح في الأثناء أمر أحدث للشيء نفسه («إطفاء»)، يغلب الأمر القديم ويبقى الجهاز يعمل. الآن يُرقَّم كل أمر لكل نقطة بيانات: الأمر الذي سبقه أمر أحدث يُترك ولا يُرسل عبر السحابة، ولا يُعرض رده المتأخر فوق الأمر الأحدث. والأمر الذي يشمل عدة نقاط يُرسل منها ما لم يأخذه أمر أحدث.
+- **كل حساس ينتظر أول قيمة له.** كانت الإضافة، بمجرد أن يرسل الجهاز أي قيمة في هذا التشغيل، تجيب عن قراءة لم تصل بعد (حرارة، باب، تسرب) من القيم المحفوظة منذ إحضار الأجهزة: فالمقبس الذي وصل مفتاحه أولًا قد يظهر بحرارة قديمة. الآن تنتظر كل قراءة من هذا النوع أول قيمة لها؛ وحتى تصل يُقال لـ Apple Home إن الحساس لا يستجيب، ولا يُرسل لـ Matter شيء عنه. المفاتيح والإعدادات لا تُحجب، والأوامر تعمل فورًا. ولا يُحجب مستوى البطارية، لأن أجهزة كثيرة ترسله كل بضع ساعات.
+- **عبر Matter تظهر القدرة «غير معروفة» قبل أول قراءة.** كانت القدرة والجهد والتيار تظهر 0 حتى أول تقرير من المقبس. الآن تُرسل «غير معروفة» حتى تصل قراءة حقيقية. ومجموع الطاقة لم يتغير: هو عدّ المقبس نفسه، محفوظ بين التشغيلات.
+
 ## 1.5.11
 
 A change asked for in the Homebridge review (homebridge/plugins#1418), correcting a side effect of 1.5.10.
