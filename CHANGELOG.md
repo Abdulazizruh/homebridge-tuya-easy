@@ -2,7 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
-## 1.5.7
+## 1.5.8
+
+1.5.7 never reached npm: a test that was too quick for the release runner stopped it. 1.5.8 is 1.5.7 with that test made to wait.
 
 Changes asked for in the Homebridge review (homebridge/plugins#1418).
 
@@ -12,6 +14,8 @@ Changes asked for in the Homebridge review (homebridge/plugins#1418).
 - Nothing changes for devices that work now, on the home network, in Apple Home or over Matter.
 
 **بالعربية**
+
+لم يصل 1.5.7 إلى npm، لأن اختبارًا كان أسرع مما يحتمله جهاز النشر فأوقفه. والإصدار 1.5.8 هو 1.5.7 نفسه بعد أن صار ذلك الاختبار ينتظر.
 
 تعديلات طلبتها مراجعة Homebridge (homebridge/plugins#1418).
 

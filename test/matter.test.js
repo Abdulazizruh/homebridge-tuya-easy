@@ -89,7 +89,7 @@ test('a plug shown both ways: one state, commands from either side, HomeKit unto
   const b = await open(records.plug, { 1: false, 9: 0 }, { extra: { via: 'both' } });
   const { Service: S, Characteristic: C } = b.api.hap;
   assert.equal(b.api.registered.length, 1, 'still in HomeKit');
-  assert.equal(b.state('switch_1', 'onOff').onOff, false);
+  await waitFor(() => b.state('switch_1', 'onOff')?.onOff === false, 15_000);
 
   await b.command('switch_1', 'onOff', 'on');
   await waitFor(() => b.made[0].sent.length === 1);
@@ -125,7 +125,8 @@ test('a device moved to Matter alone leaves HomeKit, and comes back when chosen 
   }
   const b = await open(records.plug, { 1: true, 9: 0 }, { extra: { via: 'matter' } });
   assert.equal(b.api.registered.length, 0, 'not in HomeKit');
-  assert.equal(b.state('switch_1', 'onOff').onOff, true);
+  // The Matter server can take a moment to hold it on a slow runner.
+  await waitFor(() => b.state('switch_1', 'onOff')?.onOff === true, 15_000);
   await b.command('switch_1', 'onOff', 'off');
   await waitFor(() => b.made[0].sent.length === 1);
 
@@ -231,7 +232,7 @@ test('Matter alone: time left set to its own accessory stays in HomeKit, the plu
   assert.equal(inHomeKit.length, 1, 'only the time left');
   assert.ok(inHomeKit[0].services.some((s) => s.UUID === S.LightSensor.UUID));
   assert.ok(!inHomeKit[0].services.some((s) => s.UUID === S.Outlet.UUID));
-  assert.equal(b.state('switch_1', 'onOff').onOff, true, 'the plug is over Matter');
+  await waitFor(() => b.state('switch_1', 'onOff')?.onOff === true, 15_000);
   b.platform.stop();
 });
 
