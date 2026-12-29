@@ -31,6 +31,9 @@ export class CloudHub extends EventEmitter {
     this.ready = false; // the cloud answered: state is known and commands can be sent
     this.problem = null;
     this.onlineById = new Map();
+    // The last value of each function, by device, as the cloud last gave it: a device opened again
+    // (a name or an option saved in the settings) starts from these, not from an empty state.
+    this.lastById = new Map();
     this.client = null;
     this.live = false; // changes arrive by themselves (MQTT connected)
     this.failures = 0;
@@ -44,6 +47,37 @@ export class CloudHub extends EventEmitter {
 
   isOnline(id) {
     return this.onlineById.get(id) === true;
+  }
+
+  /** The last values the cloud gave for one device, as report items (an empty list when none came yet). */
+  lastOf(id) {
+    return [...(this.lastById.get(id)?.values() ?? [])];
+  }
+
+  #remember(id, items) {
+    const last = this.lastById.get(id) ?? new Map();
+    for (const item of items) {
+      last.set('code' in item && item.code !== undefined ? `c:${item.code}` : `d:${item.dpId}`, { ...item });
+    }
+    this.lastById.set(id, last);
+  }
+
+  /** Ask the cloud for one device's present state: when that device is opened again. */
+  async refreshDevice(id) {
+    const run = this.run;
+    const [dev] = await this.cloud.status([id]);
+    if (!dev || run !== this.run || this.stopped) {
+      return;
+    }
+    const before = this.onlineById.get(dev.id);
+    this.onlineById.set(dev.id, dev.online);
+    const items = Object.entries(dev.status).map(([code, value]) => ({ code, value }));
+    items.own = false;
+    this.#remember(dev.id, items);
+    this.emit('report', dev.id, items);
+    if (before !== dev.online) {
+      this.emit('online', dev.id);
+    }
   }
 
   async start() {
@@ -98,6 +132,7 @@ export class CloudHub extends EventEmitter {
         // An answer to a question, not the device's own report: an amount of energy is not counted from it.
         const items = Object.entries(dev.status).map(([code, value]) => ({ code, value }));
         items.own = false;
+        this.#remember(dev.id, items);
         this.emit('report', dev.id, items);
         if (before !== dev.online) {
           this.emit('online', dev.id);
@@ -231,7 +266,9 @@ export class CloudHub extends EventEmitter {
     }
     const data = msg?.data ?? {};
     if (msg.protocol === DEVICE_REPORT && data.devId && Array.isArray(data.status)) {
-      this.emit('report', data.devId, data.status.filter((s) => s && 'value' in s && ('code' in s || 'dpId' in s)));
+      const items = data.status.filter((s) => s && 'value' in s && ('code' in s || 'dpId' in s));
+      this.#remember(data.devId, items);
+      this.emit('report', data.devId, items);
     } else if (msg.protocol === OTHER && data.bizData?.devId && (data.bizCode === 'online' || data.bizCode === 'offline')) {
       this.onlineById.set(data.bizData.devId, data.bizCode === 'online');
       this.emit('online', data.bizData.devId);

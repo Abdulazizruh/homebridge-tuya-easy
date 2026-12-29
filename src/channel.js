@@ -99,6 +99,17 @@ export class DeviceChannel extends EventEmitter {
       this.hub.on('report', this.onHubReport);
       this.hub.on('online', this.onHubChange);
       this.hub.on('ready', this.onHubChange);
+      // Opened again (a name or an option saved): start from the last values the cloud gave, and
+      // ask the cloud for the present ones, so nothing old from when the devices were brought shows.
+      const last = this.hub.lastOf?.(this.id) ?? [];
+      if (last.length) {
+        const items = [...last];
+        items.own = false;
+        this.onHubReport(this.id, items);
+      }
+      if (this.hub.ready && this.hub.refreshDevice) {
+        this.hub.refreshDevice(this.id).catch(() => {});
+      }
     }
     this.#reach();
   }
@@ -130,7 +141,6 @@ export class DeviceChannel extends EventEmitter {
     this.more = Object.fromEntries(Object.entries(dps ?? {}).filter(([code, dp]) => Number.isFinite(dp) && !Number.isFinite(this.dps[code])));
   }
 
-  /** The data point of a function code on the home network: a part's, else one of the device's settings. */
   /**
    * Data points the device sends on the home network that its account does not list (a star
    * projector's lasers, say), by number, with a text given by its length only. For the support
@@ -147,6 +157,7 @@ export class DeviceChannel extends EventEmitter {
     return out;
   }
 
+  /** The data point of a function code on the home network: a part's, else one of the device's settings. */
   #dpOf(code) {
     return Number.isFinite(this.dps[code]) ? this.dps[code] : this.more[code];
   }

@@ -208,7 +208,9 @@ export class FakeHub extends EventEmitter {
   up() { this.ready = true; this.emit('ready', undefined); }
   down(problem = 'no internet') { this.ready = false; this.problem = problem; this.emit('ready', undefined); }
   setOnline(id, online) { this.onlineById.set(id, online); this.emit('online', id); }
-  report(id, items) { this.emit('report', id, items); }
+  report(id, items) { (this.last ??= new Map()).set(id, items.map((i) => ({ ...i }))); this.emit('report', id, items); }
+  lastOf(id) { return [...(this.last?.get(id) ?? [])]; }
+  async refreshDevice(id) { (this.asked ??= []).push(id); }
 
   async send(id, commands) {
     if (!this.accept) {

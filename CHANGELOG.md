@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.9
+
+One more change asked for in the Homebridge review (homebridge/plugins#1418).
+
+- **A cloud device opened again shows its present state.** Saving a name or an option opens the device again. A device reached through the cloud now starts from the last values the cloud gave, and its present state is asked for at once. Before, it could show the value from when the devices were brought, weeks old: an open door could show as closed until the device reported again.
+- Nothing changes for devices on the home network, in Apple Home or over Matter.
+
+**بالعربية**
+
+تعديل آخر طلبته مراجعة Homebridge (homebridge/plugins#1418).
+
+- **الجهاز السحابي إذا فُتح من جديد يعرض حالته الحالية.** حفظ اسم أو خيار يفتح الجهاز من جديد. والجهاز الذي يصل عبر السحابة صار يبدأ من آخر قيم أرسلتها السحابة، وتُطلب حالته الحالية في الحال. كان من قبل قد يعرض القيمة التي كانت وقت إحضار الأجهزة، وقد تكون قبل أسابيع، فقد يظهر الباب المفتوح مغلقًا حتى يرسل الجهاز حالته من جديد.
+- لا يتغير شيء للأجهزة على الشبكة المنزلية، ولا في تطبيق المنزل، ولا عبر Matter.
+
 ## 1.5.8
 
 1.5.7 never reached npm: a test that was too quick for the release runner stopped it. 1.5.8 is 1.5.7 with that test made to wait.

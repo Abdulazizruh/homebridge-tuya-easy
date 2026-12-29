@@ -58,3 +58,28 @@ test('a cloud that does not answer leaves the hub not ready and says why', async
   assert.match(hub.problem, /did not answer/);
   hub.stop();
 });
+
+test('the hub keeps each device\'s last values, and can ask for one device\'s present state', async () => {
+  let asked = [];
+  let door = false;
+  const hub = new CloudHub({ cloud: cloudOf({ async status(ids) { asked.push(ids); return ids.map((id) => ({ id, online: true, status: { doorcontact_state: door } })); } }), devices: [{ id: 'd1', local: false }], connect: () => new FakeMqtt() });
+  const clients = [];
+  hub.connect = () => { const c = new FakeMqtt(); clients.push(c); return c; };
+  await hub.start();
+  assert.deepEqual(hub.lastOf('d1'), [{ code: 'doorcontact_state', value: false }]);
+  await waitFor(() => clients.length);
+  clients[0].emit('connect');
+  clients[0].emit('message', 't', Buffer.from(JSON.stringify({ protocol: 4, data: { devId: 'd1', status: [{ code: 'doorcontact_state', value: true, t: 5 }] } })));
+  assert.deepEqual(hub.lastOf('d1'), [{ code: 'doorcontact_state', value: true, t: 5 }], 'a later report replaces the value');
+  assert.deepEqual(hub.lastOf('nobody'), []);
+  await new Promise((resolve) => setTimeout(resolve, 50)); // the catch-up read after connecting
+  asked = [];
+  door = false;
+  const reports = [];
+  hub.on('report', (id, items) => reports.push([id, items.map((i) => ({ ...i })), items.own]));
+  await hub.refreshDevice('d1');
+  assert.deepEqual(asked, [['d1']], 'only that device is asked for');
+  assert.deepEqual(reports, [['d1', [{ code: 'doorcontact_state', value: false }], false]]);
+  assert.deepEqual(hub.lastOf('d1'), [{ code: 'doorcontact_state', value: false }]);
+  hub.stop();
+});

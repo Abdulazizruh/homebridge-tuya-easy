@@ -73,3 +73,35 @@ test('a garage door or a leak sensor whose state is not known yet is not respond
   assert.equal(await leak.getCharacteristic(C.LeakDetected).handleGetRequest(), 1);
   assert.equal(await garage.getCharacteristic(C.CurrentDoorState).handleGetRequest(), C.CurrentDoorState.CLOSED);
 });
+
+test('a cloud device opened again (its name saved) shows the cloud\'s last value, and its present state is asked for', async () => {
+  const storage = tmpDir();
+  const configPath = path.join(storage, 'config.json');
+  const api = makeApi(storage);
+  const paths = pluginPaths(storage);
+  const door = { id: records.sensor.id, name: 'Door' };
+  // Brought weeks ago while the door was shut.
+  writeJson(paths.devices, { devices: { [records.sensor.id]: records.sensor }, savedAt: 1 });
+  writeJson(paths.account, { endpoint: 'https://x', refreshToken: 'r', accessToken: 'a', uid: 'u1', linkedAt: 1 });
+  const block = { platform: 'TuyaEasy', name: 'Tuya Easy', mode: 'hybrid', devices: [door] };
+  fs.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  const hub = new FakeHub({ [records.sensor.id]: true });
+  const platform = new TuyaEasyPlatform(quietLog, block, api, {
+    createScanner: () => new FakeScanner({}), createDevice: (options) => new FakeTuya(options), createHub: () => hub,
+    configPath, needAccount: true, graceMs: 40, holdMs: 15,
+  });
+  await platform.start();
+  await waitFor(() => platform.devices.size === 1);
+  const contact = () => platform.devices.get(records.sensor.id).accessory.getService(api.hap.Service.ContactSensor).getCharacteristic(api.hap.Characteristic.ContactSensorState);
+  hub.report(records.sensor.id, [{ code: 'doorcontact_state', value: true }]);
+  await waitFor(async () => (await contact().handleGetRequest()) === 1);
+  hub.asked = [];
+  // The owner renames it in the settings: the device is opened again.
+  block.devices = [{ ...door, name: 'Front Door' }];
+  platform.apply(block);
+  await waitFor(() => platform.devices.get(records.sensor.id)?.name === 'Front Door' && platform.devices.get(records.sensor.id).link.started, 4000);
+  await waitFor(() => hub.asked.length > 0, 4000);
+  assert.equal(await contact().handleGetRequest(), 1, 'still open, not the shut door from when it was brought');
+  assert.deepEqual(hub.asked, [records.sensor.id], 'its present state is asked for');
+  platform.stop();
+});
