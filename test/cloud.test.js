@@ -181,3 +181,22 @@ test('a link that has really ended is said once, without a loop', async () => {
   await assert.rejects(cloud.homes(), /token is expired/);
   assert.deepEqual(calls, ['/v1.0/m/life/users/homes', '/v1.0/m/token/r1']);
 });
+
+test('a detail Tuya refuses once is asked again; one it keeps refusing is named, not saved as empty', async () => {
+  const session = { endpoint: 'https://apigw.example', accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 };
+  let specAsked = 0;
+  let statusAsked = 0;
+  const { fetchImpl } = fakeTuya(session, (path) => {
+    if (path === '/v1.0/m/life/users/homes') { return [{ ownerId: 77, name: 'Home' }]; }
+    if (path === '/v1.0/m/life/ha/home/devices') { return [{ id: 'd1', name: 'Kitchen Boiler', local_key: '0123456789abcdef', category: 'cz', sub: false, online: true, status: [] }]; }
+    if (path === '/v1.1/m/life/d1/specifications') { specAsked += 1; return specAsked === 1 ? undefined : { functions: [{ code: 'switch_1', type: 'Boolean', values: '{}' }], status: [] }; }
+    if (path === '/v1.0/m/life/devices/d1/status') { statusAsked += 1; return undefined; }
+    if (path === '/v1.0/m/thing/ha/d1/room') { return { name: 'Kitchen' }; }
+    return undefined;
+  });
+  const [record] = await new TuyaCloud(session, { fetchImpl, retryMs: 1 }).devices();
+  assert.equal(specAsked, 2, 'asked again after one refusal');
+  assert.deepEqual(Object.keys(record.functions), ['switch_1']);
+  assert.equal(statusAsked, 3, 'three tries in all');
+  assert.deepEqual(record.incomplete, ['dataPoints']);
+});

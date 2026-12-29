@@ -88,3 +88,33 @@ export function readRecords(paths) {
   }
   return records;
 }
+
+/**
+ * The devices brought from the account, joined with what was kept: a device added by hand or from
+ * another plugin is not lost, and a detail Tuya did not give this time (record.incomplete) is kept
+ * from before rather than saved as empty.
+ */
+export function joinBrought(kept, list, at = Date.now()) {
+  const devices = { ...(kept ?? {}) };
+  for (const record of list) {
+    const before = devices[record.id];
+    const fresh = { ...record, source: 'account', broughtAt: at };
+    let missing = [...(record.incomplete ?? [])];
+    if (missing.includes('functions') && Object.keys(before?.functions ?? {}).length) {
+      fresh.functions = before.functions;
+      fresh.statusRange = before.statusRange ?? {};
+      missing = missing.filter((x) => x !== 'functions');
+    }
+    if (missing.includes('dataPoints') && Object.keys(before?.dpMap ?? {}).length) {
+      fresh.dpMap = before.dpMap;
+      missing = missing.filter((x) => x !== 'dataPoints');
+    }
+    if (missing.length) {
+      fresh.incomplete = missing;
+    } else {
+      delete fresh.incomplete;
+    }
+    devices[record.id] = fresh;
+  }
+  return devices;
+}

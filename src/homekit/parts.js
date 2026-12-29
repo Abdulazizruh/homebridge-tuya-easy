@@ -61,6 +61,16 @@ export function wirePart(ctx, part, service) {
   const { Characteristic: C } = ctx.hap;
   const { read, send } = ctx;
   const on = () => read(part.code, false) === true;
+  // A value neither the device nor the account has given yet. Where a guess would look like a
+  // safe state (a door shut, no leak), Apple Home is told the device is not responding instead.
+  const UNKNOWN = Symbol('unknown');
+  const known = (code) => {
+    const value = read(code, UNKNOWN);
+    if (value === UNKNOWN) {
+      throw new ctx.hap.HapStatusError(ctx.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
+    return value;
+  };
   const shows = [];
   const cleanups = [];
   /** A characteristic that is read from the device and, when `set` is given, written to it. */
@@ -270,8 +280,8 @@ export function wirePart(ctx, part, service) {
     }
 
     case 'garage': {
-      const open = () => (part.contact ? read(part.contact, false) === true : on());
-      bind(C.TargetDoorState, () => (on() ? C.TargetDoorState.OPEN : C.TargetDoorState.CLOSED), (v) => send({ [part.code]: v === C.TargetDoorState.OPEN }));
+      const open = () => (part.contact ? known(part.contact) === true : known(part.code) === true);
+      bind(C.TargetDoorState, () => (known(part.code) === true ? C.TargetDoorState.OPEN : C.TargetDoorState.CLOSED), (v) => send({ [part.code]: v === C.TargetDoorState.OPEN }));
       bind(C.CurrentDoorState, () => (open() ? C.CurrentDoorState.OPEN : C.CurrentDoorState.CLOSED));
       bind(C.ObstructionDetected, () => false);
       break;
@@ -394,7 +404,7 @@ export function wirePart(ctx, part, service) {
     }
 
     case 'sensor': {
-      const detected = () => (part.on ?? [true]).some((v) => v === read(part.code, null) || String(v) === String(read(part.code, null)));
+      const detected = () => { const now = known(part.code); return (part.on ?? [true]).some((v) => v === now || String(v) === String(now)); };
       const value = () => (part.number ? scaled(read(part.code, null), part.number, 0) : 0);
       switch (part.sensor) {
         case 'contact': bind(C.ContactSensorState, () => (detected() ? 1 : 0)); break;

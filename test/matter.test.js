@@ -336,3 +336,16 @@ test('the main part put first in HomeKit: over Matter the device stays the same 
   await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
   b.platform.stop();
 });
+
+test('over Matter too: a device still in the settings that cannot be opened now keeps its accessory', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const b = await open(records.plug, { 1: false }, { extra: { via: 'both' } });
+  // One kept from an earlier run for a device still listed, and one for a device that is gone.
+  b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid('listedButClosed00001', 'switch_1'), context: { device: 'listedButClosed00001' } });
+  b.platform.matterSide.configure({ UUID: b.platform.matterSide.uuid('goneFromSettings0001', 'switch_1'), context: { device: 'goneFromSettings0001' } });
+  assert.equal(await b.platform.matterSide.sweep(new Set(['listedButClosed00001'])), 1, 'only the one of the device that is gone');
+  b.platform.stop();
+});

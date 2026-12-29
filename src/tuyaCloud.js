@@ -124,7 +124,7 @@ export function signRequest(hashKey, headers, queryData = '', bodyData = '') {
  * refuses a token, the kept tokens are taken when they are newer than the ones held here.
  */
 export class TuyaCloud {
-  constructor(session, { fetchImpl = fetch, onSession = null, readSession = null, now = () => Date.now() } = {}) {
+  constructor(session, { fetchImpl = fetch, onSession = null, readSession = null, now = () => Date.now(), retryMs = 1500 } = {}) {
     if (!session?.endpoint || !session?.refreshToken) {
       throw new TuyaCloudError('The account is not linked.', 'not_linked');
     }
@@ -132,6 +132,7 @@ export class TuyaCloud {
     this.fetchImpl = fetchImpl;
     this.onSession = onSession;
     this.readSession = readSession;
+    this.retryMs = retryMs;
     this.now = now;
     this.renewing = null;
   }
@@ -281,8 +282,30 @@ export class TuyaCloud {
   }
 
   /**
-   * Every device of the account with what local control needs. One device that cannot be read
-   * (its details refused) is still listed, without its data points.
+   * One read of a device's details, tried again a few times when it fails (a busy moment at Tuya),
+   * so a passing failure is not saved as a device without functions. An ended link is not retried.
+   */
+  async #detail(path) {
+    let last;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.get(path);
+      } catch (err) {
+        if (err?.code === 'link_ended') {
+          throw err;
+        }
+        last = err;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, this.retryMs * (attempt + 1)));
+        }
+      }
+    }
+    throw last;
+  }
+
+  /**
+   * Every device of the account with what local control needs. A detail that still cannot be
+   * read after a few tries is named in record.incomplete, so the details kept from before stay.
    * @param {{onProgress?: (p: {stage: string, done: number, total: number}) => void}} [options]
    */
   async devices({ onProgress = () => {} } = {}) {
@@ -316,23 +339,37 @@ export class TuyaCloud {
         statusRange: {},
         dpMap: {},
       };
+      const incomplete = [];
       try {
-        const spec = (await this.get(`/v1.1/m/life/${item.id}/specifications`)).result ?? {};
+        const spec = (await this.#detail(`/v1.1/m/life/${item.id}/specifications`)).result ?? {};
         for (const f of spec.functions ?? []) {
           record.functions[f.code] = { type: f.type, values: f.values, name: f.name ?? null, desc: f.desc ?? null };
         }
         for (const s of spec.status ?? []) {
           record.statusRange[s.code] = { type: s.type, values: s.values };
         }
-      } catch { /* listed without its functions */ }
+      } catch (err) {
+        if (err?.code === 'link_ended') {
+          throw err;
+        }
+        incomplete.push('functions');
+      }
       try {
-        const rel = (await this.get(`/v1.0/m/life/devices/${item.id}/status`)).result ?? {};
+        const rel = (await this.#detail(`/v1.0/m/life/devices/${item.id}/status`)).result ?? {};
         for (const dto of rel.dpStatusRelationDTOS ?? []) {
           if (dto?.statusCode && dto.dpId !== undefined && dto.dpId !== null) {
             record.dpMap[dto.statusCode] = { dp: Number(dto.dpId), local: dto.supportLocal !== false };
           }
         }
-      } catch { /* the usual data points of its kind are used */ }
+      } catch (err) {
+        if (err?.code === 'link_ended') {
+          throw err;
+        }
+        incomplete.push('dataPoints');
+      }
+      if (incomplete.length) {
+        record.incomplete = incomplete;
+      }
       try {
         const room = (await this.get(`/v1.0/m/thing/ha/${item.id}/room`)).result;
         record.room = room?.name ?? null;

@@ -379,3 +379,9 @@ test('a star projector of category xktyd shows background, lasers and rotation; 
   const other = describeDevice({ ...projector, id: 'prj00000000000000033', productId: 'someotherproduct' });
   assert.equal(other.parts.some((p) => p.key === 'laser'), false, 'another product of the same category gains no projector parts');
 });
+
+test('a device brought without all its details is not judged: neither cloud only nor unsupported', () => {
+  const described = describeDevice({ ...records.plug, functions: {}, statusRange: {}, dpMap: {}, incomplete: ['functions', 'dataPoints'] });
+  assert.equal(described.reason, 'incomplete');
+  assert.equal(described.cloudOnly, false);
+});

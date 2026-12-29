@@ -482,7 +482,10 @@ export function describeDevice(record) {
     reason = record?.localKey ? null : 'no_key';
     return { kind, parts, dps, supported: !reason, reason, guessed: false, trial: true, cloudOnly: false };
   }
-  if (!parts.length) {
+  if (record?.incomplete?.length) {
+    // Tuya did not give all its details when it was brought: it is not judged until it is brought again.
+    reason = 'incomplete';
+  } else if (!parts.length) {
     reason = 'unsupported_kind';
   } else if (record?.sub) {
     reason = 'through_hub';
@@ -491,7 +494,7 @@ export function describeDevice(record) {
   } else if (cloudOnly) {
     reason = 'cloud_only';
   }
-  return { kind: kind ?? 'other', parts, dps, supported: parts.length > 0 && !reason, reason, guessed, trial, cloudOnly: Boolean(reason && reason !== 'unsupported_kind') };
+  return { kind: kind ?? 'other', parts, dps, supported: parts.length > 0 && !reason, reason, guessed, trial, cloudOnly: Boolean(reason && reason !== 'unsupported_kind' && reason !== 'incomplete') };
 }
 
 /** HomeKit percent (0–100) ↔ the device's own level. */

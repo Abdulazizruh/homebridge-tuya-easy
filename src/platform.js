@@ -278,6 +278,10 @@ export class TuyaEasyPlatform {
         continue;
       }
       const described = describeDevice(record);
+      if (described.reason === 'incomplete') {
+        this.#say(`[${name}] was brought without all its details (Tuya did not answer in time): open the plugin settings and bring your devices again. If it was in Apple Home, it stays there meanwhile.`);
+        continue;
+      }
       if (!described.parts.length) {
         this.#say(described.kind === 'remote'
           ? `[${name}] has not been taught a button yet: open its options in the plugin settings and teach it one.`
@@ -288,7 +292,7 @@ export class TuyaEasyPlatform {
       if (mode === 'local' && (!reachable || described.cloudOnly)) {
         this.#say(!record.localKey
           ? `[${name}] has no local key yet: open the plugin settings and bring your devices from the account.`
-          : `[${name}] cannot be reached on the home network alone (it works through a hub or the cloud): choose "Local first, cloud as a fallback" in the settings to use it.`);
+          : `[${name}] cannot be reached on the home network alone (it works through a hub or the cloud): choose "Local first, cloud as a fallback" in the settings to use it. If it was in Apple Home, it stays there meanwhile.`);
         continue;
       }
       // What the device was when it was brought, without the values it had at that moment.
@@ -544,20 +548,68 @@ export class TuyaEasyPlatform {
     }
     const timer = setTimeout(() => {
       this.timers.delete(timer);
-      this.matterSide.sweep().catch(() => {});
+      // Devices still in the settings keep their Matter accessories too, like in HomeKit.
+      this.matterSide.sweep(new Set([...this.#listedIds()].filter((id) => !this.devices.has(id)))).catch(() => {});
     }, this.overrides.matterSweepMs ?? 3000);
     timer.unref?.();
     this.timers.add(timer);
   }
 
-  /** Accessories of devices that are no longer in the settings leave Apple Home. */
+  /** The ids of the devices the owner has in the settings now (switched off ones left out). */
+  #listedIds() {
+    return new Set((Array.isArray(this.config.devices) ? this.config.devices : []).filter((d) => d && d.id && d.enabled !== false).map((d) => d.id));
+  }
+
+  /**
+   * Accessories of devices that are no longer in the settings leave Apple Home. A device still in
+   * the settings that cannot be opened now (the account link ended, the cloud is off, a detail is
+   * missing) keeps its accessory, shown as not responding, until the owner removes it.
+   */
   #prune() {
+    const listed = this.#listedIds();
     const kept = new Set([...this.devices.values()].flatMap((d) => [d.accessory.UUID, ...(d.satellites ?? []).map((a) => a.UUID)]));
+    const { uuid } = this.api.hap;
+    const waiting = [];
+    for (const entry of (Array.isArray(this.config.devices) ? this.config.devices : [])) {
+      if (!entry?.id || !listed.has(entry.id) || this.devices.has(entry.id)) {
+        continue;
+      }
+      // The device's own accessory, and those of its parts it was asked to show on their own.
+      const own = [uuid.generate(UUID_NAMESPACE + entry.id), ...Object.entries(entry.features ?? {}).filter(([, v]) => v === 'own').map(([key]) => uuid.generate(`${UUID_NAMESPACE}${entry.id}:${key}`))];
+      for (const id of own) {
+        kept.add(id);
+        const accessory = this.cached.get(id);
+        if (accessory) {
+          waiting.push(accessory);
+        }
+      }
+    }
+    waiting.forEach((accessory) => this.#unreachable(accessory));
     const stale = [...this.cached.values()].filter((a) => !kept.has(a.UUID));
     if (stale.length) {
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
       stale.forEach((a) => this.cached.delete(a.UUID));
       this.#homeLater('an accessory was removed in the settings');
+    }
+  }
+
+  /** A kept accessory that no device answers for now: Apple Home shows it as not responding. */
+  #unreachable(accessory) {
+    const { Service, HapStatusError, HAPStatus } = this.api.hap;
+    const fail = () => { throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE); };
+    for (const service of accessory.services) {
+      if (service.UUID === Service.AccessoryInformation.UUID) {
+        continue;
+      }
+      for (const characteristic of service.characteristics) {
+        if (characteristic.UUID === this.api.hap.Characteristic.Name.UUID || characteristic.UUID === this.api.hap.Characteristic.ConfiguredName?.UUID) {
+          continue;
+        }
+        characteristic.onGet(fail);
+        if (characteristic.props?.perms?.includes('pw')) {
+          characteristic.onSet(fail);
+        }
+      }
     }
   }
 

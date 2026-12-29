@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.7
+
+Changes asked for in the Homebridge review (homebridge/plugins#1418).
+
+- **Accessories are kept until you remove them.** When the account link ends, or the cloud is no longer chosen, a device that needs the cloud stays in Apple Home and shows "No Response". Before, it and the devices behind a hub were removed. The same holds over Matter. An accessory leaves only when its device is taken out of the settings or switched off there.
+- **A passing failure at Tuya is not saved as a device without functions.** When the devices are brought, each detail is asked up to three times. If Tuya still does not answer, the details kept from before stay. A device brought for the first time without them is marked "Details missing: bring the devices again" and is not treated as cloud only.
+- **An unknown state is not shown as a safe one.** A garage door, or a contact, leak, smoke, CO or CO2 sensor, whose state neither the device nor the account has given yet shows "No Response" instead of "closed" or "no leak".
+- Nothing changes for devices that work now, on the home network, in Apple Home or over Matter.
+
+**بالعربية**
+
+تعديلات طلبتها مراجعة Homebridge (homebridge/plugins#1418).
+
+- **تبقى الملحقات حتى تحذفها أنت.** إذا انتهى ربط الحساب، أو أُلغي اختيار السحابة، يبقى الجهاز الذي يحتاج السحابة في تطبيق المنزل ويظهر «لا يستجيب». كان يُحذف من قبل، ومعه الأجهزة التي خلف موزّع. ويسري هذا على Matter أيضًا. ولا يخرج الملحق إلا إذا حُذف جهازه من الإعدادات أو أُوقف فيها.
+- **لا يُحفظ عطل عابر في Tuya على أنه جهاز بلا وظائف.** عند إحضار الأجهزة يُطلب كل تفصيل حتى ثلاث مرات. وإذا لم تجب Tuya بقيت التفاصيل المحفوظة من قبل. والجهاز الذي يُحضر أول مرة بلا تفاصيله يُعلَّم بعبارة «تنقصه تفاصيل: أحضر الأجهزة مرة أخرى»، ولا يُعامل على أنه سحابي فقط.
+- **لا تُعرض الحالة المجهولة على أنها آمنة.** باب المرآب، وحساسات الباب والتسرب والدخان وأول أكسيد الكربون وثاني أكسيد الكربون، إذا لم يرسل الجهاز ولا الحساب حالتها بعد، تظهر «لا يستجيب» بدل «مغلق» أو «لا يوجد تسرب».
+- لا يتغير شيء للأجهزة التي تعمل الآن، لا على الشبكة المنزلية ولا في تطبيق المنزل ولا عبر Matter.
+
 ## 1.5.6
 
 One more star projector: product 4sgpxbypfkfiveru (Smart-Star-Projector), reported and tested on a real device by andrew-snape (#3).

@@ -263,7 +263,7 @@
       bringNote: 'Names, rooms and local keys come from your account; then each device is looked for on your home network.',
       pgConnect: 'Account', pgBring: 'Devices', pgScan: 'Network', pgMatch: 'Match', pgOf: 'of',
       newDevices: 'Ready to add', addTicked: 'Add the ticked devices', nothingNew: 'Every device of the account is already added.',
-      stLocal: 'Found on the network', stMissing: 'Not on the network now', stNeedsCloud: 'Needs the cloud as a fallback (choose it in step 1)', stViaCloud: 'Through the cloud', stKind: 'Not supported yet',
+      stLocal: 'Found on the network', stMissing: 'Not on the network now', stNeedsCloud: 'Needs the cloud as a fallback (choose it in step 1)', stViaCloud: 'Through the cloud', stKind: 'Not supported yet', stIncomplete: 'Details missing: bring the devices again',
       trialKind: 'Trial', trialKindNote: 'This kind of device follows Tuya\'s standard functions and has not been confirmed on a real one yet. If something is wrong, report it on GitHub.', kFan: 'Fans', kCover: 'Curtains and doors', kClimate: 'Heating and cooling', kAir: 'Air', kSensor: 'Sensors', kValve: 'Valves', viaCloud: 'Connected · cloud', reversed: 'Open and closed are the wrong way round: reverse them', searchAgain: 'Search the network again', searching: 'Listening on the network…',
       missingNote: 'A device that is switched off can still be added; it connects by itself when it is back.',
       kButton: 'Buttons', kRemote: 'Remotes', partButton: 'Button', partBattery: 'Battery', partAdaptive: 'Adaptive Lighting: the light\'s warmth follows the hours of the day',
@@ -335,7 +335,7 @@
       bringNote: 'تأتي الأسماء والغرف والمفاتيح المحلية من حسابك، ثم يُبحث عن كل جهاز على شبكة بيتك.',
       pgConnect: 'الحساب', pgBring: 'الأجهزة', pgScan: 'الشبكة', pgMatch: 'المطابقة', pgOf: 'من',
       newDevices: 'جاهزة للإضافة', addTicked: 'أضف الأجهزة المحددة', nothingNew: 'كل أجهزة الحساب مضافة.',
-      stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stNeedsCloud: 'يحتاج السحابة بديلًا (اخترها في الخطوة 1)', stViaCloud: 'عبر السحابة', stKind: 'غير مدعوم بعد',
+      stLocal: 'موجود على الشبكة', stMissing: 'غير موجود على الشبكة الآن', stNeedsCloud: 'يحتاج السحابة بديلًا (اخترها في الخطوة 1)', stViaCloud: 'عبر السحابة', stKind: 'غير مدعوم بعد', stIncomplete: 'تنقصه تفاصيل: أحضر الأجهزة مرة أخرى',
       trialKind: 'تجريبي', trialKindNote: 'هذا النوع من الأجهزة مبني على وظائف Tuya القياسية ولم يُؤكَّد بعد على جهاز حقيقي. إذا ظهر خطأ فأبلغ عنه على GitHub.', kFan: 'المراوح', kCover: 'الستائر والأبواب', kClimate: 'التدفئة والتبريد', kAir: 'الهواء', kSensor: 'الحساسات', kValve: 'الصمامات', viaCloud: 'متصل · السحابة', reversed: 'الفتح والإغلاق معكوسان: اعكسهما', searchAgain: 'ابحث في الشبكة من جديد', searching: 'جارٍ الاستماع على الشبكة…',
       missingNote: 'يمكن إضافة الجهاز المطفأ، ويتصل بنفسه عند عودته.',
       kButton: 'الأزرار', kRemote: 'الريموت', partButton: 'الزر', partBattery: 'البطارية', partAdaptive: 'Adaptive Lighting: دفء الضوء يتبع ساعات اليوم',
@@ -424,6 +424,7 @@
 
   function statusPill(d) {
     if (d.reason === 'unsupported_kind') { return `<span class="te-pill">${t('stKind')}</span>`; }
+    if (d.reason === 'incomplete') { return `<span class="te-pill te-warn">${t('stIncomplete')}</span>`; }
     if (d.cloudOnly) { return config.mode === 'local' ? `<span class="te-pill te-warn">${t('stNeedsCloud')}</span>` : `<span class="te-pill te-ok">${t('stViaCloud')}</span>`; }
     return d.ip ? `<span class="te-pill te-ok">${t('stLocal')}</span> <span class="te-muted" dir="ltr">${esc(d.ip)}</span>` : `<span class="te-pill te-warn">${t('stMissing')}</span>`;
   }

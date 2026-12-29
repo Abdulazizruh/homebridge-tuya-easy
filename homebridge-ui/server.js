@@ -9,7 +9,7 @@ import { OTHER_LOCAL_PLATFORMS, PLATFORM_NAME } from '../src/settings.js';
 import { settingShown, settingsOf, settingValue } from '../src/deviceSettings.js';
 import { buildReport } from '../src/diagnostics.js';
 import { manualFields } from '../src/capabilities/templates.js';
-import { bridgeRunning, ensureDir, pluginPaths, readJson, readRecords, wipePluginData, writeJson } from '../src/storage.js';
+import { bridgeRunning, ensureDir, joinBrought, pluginPaths, readJson, readRecords, wipePluginData, writeJson } from '../src/storage.js';
 import { addButton, learnSignal, playSignal, removeButton, taughtButtons } from '../src/irRemote.js';
 import { TuyaCloud, pollLink, startLink } from '../src/tuyaCloud.js';
 
@@ -215,12 +215,8 @@ class UiServer extends HomebridgePluginUiServer {
       const list = await cloud.devices({
         onProgress: (p) => { this.progress = { ...this.progress, stage: p.stage === 'homes' ? 'connect' : 'bring', done: p.done, total: p.total }; },
       });
-      // Joined with what was kept: a device added by hand or from another plugin is not lost.
-      const saved = this.#records();
-      const devices = { ...(saved.devices ?? {}) };
-      for (const record of list) {
-        devices[record.id] = { ...record, source: 'account', broughtAt: Date.now() };
-      }
+      // Joined with what was kept: nothing added by hand is lost, and no detail is saved as empty.
+      const devices = joinBrought(this.#records().devices, list);
       writeJson(this.paths.devices, { devices, savedAt: Date.now() });
       this.progress = { ...this.progress, stage: 'scan', done: 0, total: 0 };
       await this.scan({});

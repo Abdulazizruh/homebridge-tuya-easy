@@ -388,7 +388,7 @@ export class MatterSide {
       if (this.live.has(uuid)) {
         this.live.get(uuid).targets = targets;
       } else {
-        this.live.set(uuid, { kind, targets });
+        this.live.set(uuid, { kind, targets, device: deviceId });
         fresh.push(whole
           ? {
               ...common,
@@ -600,9 +600,11 @@ export class MatterSide {
   }
 
   /** Whatever is registered, now or from an earlier run, and belongs to no device shown: removed. */
-  async sweep() {
+  async sweep(listed = new Set()) {
     const wanted = new Set([...this.shown.values()].flatMap((s) => s.uuids));
-    const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid));
+    // A device still in the settings that is not shown now (it cannot be reached) keeps its accessories.
+    const ownerOf = (uuid) => this.live.get(uuid)?.device ?? this.kept.get(uuid)?.context?.device;
+    const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid) && !listed.has(ownerOf(uuid)));
     await this.#unregister(gone);
     return gone.length;
   }
