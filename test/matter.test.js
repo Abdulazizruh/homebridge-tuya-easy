@@ -410,3 +410,24 @@ test('over Matter, power is "not known" until a real reading came, never a made-
   await waitFor(() => b.state('switch_1', 'electricalPowerMeasurement')?.activePower === 115_000, 15_000);
   b.platform.stop();
 });
+
+test('over Matter, a shutter that tells no position is "not known" until a command works, then follows the wall switch', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const shutter = {
+    ...records.curtain, id: 'sht00000000000000032', name: 'Bedroom Shutter',
+    functions: { control: records.curtain.functions.control }, statusRange: {}, dpMap: { control: { dp: 1, local: true } }, status: { control: 'stop' },
+  };
+  const b = await open(shutter, { 1: 'stop' }, { via: 'both' });
+  await waitFor(() => b.state('cover', 'windowCovering') !== undefined, 15_000);
+  assert.equal(b.state('cover', 'windowCovering').currentPositionLiftPercent100ths, null);
+  await b.command('cover', 'windowCovering', 'downOrClose');
+  await waitFor(() => b.made[0].sent.length === 1);
+  assert.deepEqual(b.made[0].sent[0], { 1: 'close' });
+  await waitFor(() => b.state('cover', 'windowCovering')?.currentPositionLiftPercent100ths === 10_000, 15_000);
+  b.made[0].press({ 1: 'open' });
+  await waitFor(() => b.state('cover', 'windowCovering')?.currentPositionLiftPercent100ths === 0, 15_000);
+  b.platform.stop();
+});

@@ -268,23 +268,56 @@ export function wirePart(ctx, part, service) {
         open: part.control.range.find((c) => /^(open|ZZ)$/i.test(c)) ?? 'open',
         close: part.control.range.find((c) => /^(close|FZ)$/i.test(c)) ?? 'close',
       } : null;
+      // Where the device tells no position: what a command of ours made it, once the command
+      // worked, until the device reports another command (a wall switch); else what the device
+      // last reported (open or close). Never known: Apple Home is told it is not responding.
       let asked = null;
+      let ours = null; // the control value our command sent
+      let reported = null; // open (100) or closed (0), from the device's own last report
+      const heardOr = (code, fallback) => {
+        try {
+          return live(code, fallback);
+        } catch {
+          return fallback;
+        }
+      };
       const position = () => {
-        const from = part.position ?? part.target;
-        const raw = from ? Number(read(from.code, null)) : NaN;
+        const raw = part.position ? Number(heardOr(part.position.code, null)) : part.target ? Number(read(part.target.code, null)) : NaN;
         if (Number.isFinite(raw)) {
           return clamp(flip(Math.round(raw)), 0, 100);
         }
-        const last = named ? String(read(part.control.code, '')) : '';
-        return asked ?? (last === named?.open ? 100 : 0);
+        const last = named ? heardOr(part.control.code, null) : null;
+        if (last !== null && String(last) !== ours) {
+          asked = null; // the device was moved another way
+          ours = null;
+        }
+        if (String(last) === named?.open) {
+          reported = 100;
+        } else if (String(last) === named?.close) {
+          reported = 0;
+        }
+        const now = asked ?? reported;
+        if (now === null) {
+          throw new ctx.hap.HapStatusError(ctx.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
+        return now;
       };
       bind(C.CurrentPosition, position);
-      bind(C.TargetPosition, () => asked ?? position(), (v) => {
-        asked = Number(v);
-        if (part.target && !(named && (asked === 0 || asked === 100))) {
-          return send({ [part.target.code]: clamp(flip(asked), part.target.min, part.target.max) });
+      bind(C.TargetPosition, () => asked ?? position(), async (v) => {
+        const want = Number(v);
+        if (part.target && !(named && (want === 0 || want === 100))) {
+          await send({ [part.target.code]: clamp(flip(want), part.target.min, part.target.max) });
+          asked = want;
+          return;
         }
-        return named ? send({ [part.control.code]: asked >= 50 ? named.open : named.close }) : send({ [part.target.code]: flip(asked) });
+        if (named) {
+          const control = want >= 50 ? named.open : named.close;
+          await send({ [part.control.code]: control });
+          ours = control;
+        } else {
+          await send({ [part.target.code]: flip(want) });
+        }
+        asked = want; // only once the command worked
       });
       bind(C.PositionState, () => C.PositionState.STOPPED);
       break;

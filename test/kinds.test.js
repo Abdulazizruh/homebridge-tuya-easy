@@ -385,3 +385,39 @@ test('a device brought without all its details is not judged: neither cloud only
   assert.equal(described.reason, 'incomplete');
   assert.equal(described.cloudOnly, false);
 });
+
+test('a shutter that tells no position: known only from a command that worked or the device\'s own report', async () => {
+  records.shutter = {
+    ...records.curtain, id: 'sht00000000000000031', name: 'Bedroom Shutter',
+    functions: { control: records.curtain.functions.control }, statusRange: {}, dpMap: { control: { dp: 1, local: true } }, status: { control: 'stop' },
+  };
+  try {
+    const { acc, S, C, sent, made, platform } = await local(records.shutter, { 1: 'stop' });
+    const cover = acc.getServiceById(S.WindowCovering, 'cover');
+    const current = () => cover.getCharacteristic(C.CurrentPosition).handleGetRequest();
+    const target = () => cover.getCharacteristic(C.TargetPosition).handleGetRequest();
+    await assert.rejects(current(), 'never known: not responding rather than "closed"');
+
+    // A command that fails changes nothing.
+    const send = made[0].set;
+    made[0].set = async () => { throw new Error('no answer'); };
+    await assert.rejects(cover.getCharacteristic(C.TargetPosition).handleSetRequest(0));
+    await assert.rejects(current(), 'still not known after a command that failed');
+    made[0].set = send;
+
+    // Closed in Apple Home, then opened with the wall switch.
+    await cover.getCharacteristic(C.TargetPosition).handleSetRequest(0);
+    assert.deepEqual(sent().at(-1), { 1: 'close' });
+    assert.equal(await current(), 0);
+    made[0].press({ 1: 'open' });
+    await waitFor(async () => (await current().catch(() => null)) === 100);
+    assert.equal(await target(), 100, 'the wall switch wins over what Apple Home asked');
+    // Stopped half way by the wall switch: the last report it gave still stands.
+    made[0].press({ 1: 'stop' });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(await current(), 100);
+    platform.stop();
+  } finally {
+    delete records.shutter;
+  }
+});

@@ -136,12 +136,17 @@ function mappers(hap, matter) {
   const cover = {
     kind: () => T.WindowCovering,
     follow: [C.CurrentPosition, C.TargetPosition],
-    state: (s) => ({
-      windowCovering: {
-        currentPositionLiftPercent100ths: closed(val(s, C.CurrentPosition, 0)),
-        targetPositionLiftPercent100ths: closed(val(s, C.TargetPosition, val(s, C.CurrentPosition, 0))),
-      },
-    }),
+    // A position not known yet in this run is null (Matter's "not known"), never a made-up "closed".
+    state: (s) => {
+      const known = (type) => heard.has(s.getCharacteristic(type));
+      const now = known(C.CurrentPosition) ? closed(val(s, C.CurrentPosition, 0)) : null;
+      return {
+        windowCovering: {
+          currentPositionLiftPercent100ths: now,
+          targetPositionLiftPercent100ths: known(C.TargetPosition) ? closed(val(s, C.TargetPosition, 0)) : now,
+        },
+      };
+    },
     handlers: (s, put) => ({
       windowCovering: {
         upOrOpen: () => put(C.TargetPosition, 100),

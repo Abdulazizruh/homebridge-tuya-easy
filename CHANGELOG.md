@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.13
+
+A change asked for in the Homebridge review (homebridge/plugins#1418).
+
+- **A curtain or shutter that tells no position no longer shows "closed" while it is open.** The position Apple Home had asked for was kept before the command was sent, kept when the command failed, and won over what the device reported later: closed in Apple Home and then opened with the wall switch, it stayed "closed". Now the asked position is kept only once the command worked, and is dropped when the device reports another command; the device's own last report (open or close) is shown after that. When the position was never known in this run, Apple Home is told the device is not responding, as for a garage door, and Matter is told the position is not known, instead of a made-up "closed".
+
+**بالعربية**
+
+تعديل طلبته مراجعة Homebridge (homebridge/plugins#1418).
+
+- **الستارة أو الشتر الذي لا يرسل موضعه لم يعد يظهر «مغلقًا» وهو مفتوح.** كان الموضع الذي طلبه Apple Home يُحفظ قبل إرسال الأمر، ويبقى إذا فشل الأمر، ويغلب ما يرسله الجهاز بعد ذلك: فإذا أُغلق من Apple Home ثم فُتح من مفتاح الجدار يبقى «مغلقًا». الآن لا يُحفظ الموضع المطلوب إلا بعد نجاح الأمر، ويُترك إذا أرسل الجهاز أمرًا آخر، فيظهر آخر ما أرسله الجهاز نفسه (فتح أو إغلاق). وإذا لم يُعرف الموضع أبدًا في هذا التشغيل يُقال لـ Apple Home إن الجهاز لا يستجيب، كما في باب المرآب، ويُقال لـ Matter إن الموضع غير معروف، بدل «مغلق» غير حقيقي.
+
 ## 1.5.12
 
 Three fixes found while checking 1.5.11 before the Homebridge review (homebridge/plugins#1418).
