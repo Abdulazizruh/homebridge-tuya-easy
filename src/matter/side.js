@@ -247,9 +247,11 @@ function mappers(hap, matter) {
     handlers: (s, put) => ({ valveConfigurationAndControl: { open: () => put(C.Active, 1), close: () => put(C.Active, 0) } }),
   };
 
-  // A sensor is shown only from a real value: until its HomeKit value has been given one in this
-  // run, Matter is told nothing (a contact is not sent as "closed", a leak sensor as "no leak").
-  const sensor = (kind, follow, state) => ({ kind: () => kind, follow, real: follow, state, handlers: () => ({}) });
+  // A sensor's value is sent only once its HomeKit value has been given one in this run: until then
+  // Matter is told nothing about it (a contact is not sent as "closed", a leak sensor as "no leak").
+  // The accessory itself is registered at once, so its other parts answer commands from the start.
+  const known = (s, follow) => follow.every((type) => !s.testCharacteristic(type) || heard.has(s.getCharacteristic(type)));
+  const sensor = (kind, follow, state) => ({ kind: () => kind, follow, state: (s) => (known(s, follow) ? state(s) : {}), handlers: () => ({}) });
   // A wireless button: nothing to hold and nothing to command; each press is passed on as it comes.
   const button = { kind: () => T.GenericSwitch, follow: [], state: () => ({}), handlers: () => ({}), press: C.ProgrammableSwitchEvent };
   return new Map([
@@ -376,8 +378,6 @@ export class MatterSide {
     const uuids = [];
     const fresh = [];
     const places = new Map();
-    const ready = (group) => group.every(({ service, map }) => !map.real || map.real.every((type) => !service.testCharacteristic(type) || heard.has(service.getCharacteristic(type))));
-    let waiting = false;
     for (const group of groups) {
       // The identity of a whole carries its shape, because a controller that meets the same
       // identity with other parts keeps a broken record of it; another shape is another accessory.
@@ -392,9 +392,6 @@ export class MatterSide {
       group.forEach((i) => places.set(i.service.subtype, whole ? { uuid, partId: i.service.subtype } : { uuid }));
       if (this.live.has(uuid)) {
         this.live.get(uuid).targets = targets;
-      } else if (!ready(group)) {
-        // Taken over Matter once its first real value is in; until then what Matter has stays.
-        waiting = true;
       } else {
         this.live.set(uuid, { kind, targets, device: deviceId });
         fresh.push(whole
@@ -458,17 +455,6 @@ export class MatterSide {
           undo.push(() => c.removeListener(E.CHANGE, pressed));
         }
       }
-    }
-    if (waiting) {
-      // Looked at again each second; shown as a whole once every sensor has a real value.
-      const look = setInterval(() => {
-        if (!this.stopped && groups.every(ready)) {
-          clearInterval(look);
-          this.show(deviceId, what).catch(() => {});
-        }
-      }, 1000);
-      look.unref?.();
-      undo.push(() => clearInterval(look));
     }
     this.shown.set(deviceId, { uuids, undo, places });
     if (fresh.length) {

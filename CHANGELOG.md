@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.5.11
+
+A change asked for in the Homebridge review (homebridge/plugins#1418), correcting a side effect of 1.5.10.
+
+- **Over Matter, a device is registered at once again; only its sensor's value waits.** In 1.5.10 a device with a switch and a sensor was registered over Matter only once every sensor had a value. After a restart, Homebridge had already put the saved accessory online without the plugin's handlers, so a command in that time was reported as done and lost: a plug with a temperature sensor could show "off" while it stayed on. Now the accessory is registered straight away, so a command works (or is refused as not reachable), and only the sensor's value is held back until it comes in this run.
+
+**بالعربية**
+
+تعديل طلبته مراجعة Homebridge (homebridge/plugins#1418)، يصحح أثرًا جانبيًا لإصدار 1.5.10.
+
+- **عبر Matter يُسجَّل الجهاز فورًا من جديد، وتنتظر قيمة الحساس وحدها.** في 1.5.10 كان الجهاز الذي فيه مفتاح وحساس لا يُسجَّل عبر Matter إلا بعد أن تصل قيم كل حساساته. وبعد إعادة التشغيل يكون Homebridge قد أظهر الملحق المحفوظ بلا معالجات الإضافة، فالأمر في هذه المدة يُبلَّغ أنه تم ثم يضيع: فالمقبس الذي فيه حساس حرارة قد يظهر «مطفأ» وهو ما زال يعمل. الآن يُسجَّل الملحق في الحال، فيعمل الأمر (أو يُرفض بأن الجهاز لا يُصل إليه)، ولا تُحجب إلا قيمة الحساس حتى تصل في هذا التشغيل.
+
 ## 1.5.10
 
 Changes asked for in the Homebridge review (homebridge/plugins#1418).

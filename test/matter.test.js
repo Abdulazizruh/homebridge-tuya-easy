@@ -351,21 +351,47 @@ test('over Matter too: a device still in the settings that cannot be opened now 
   b.platform.stop();
 });
 
-test('over Matter, a contact sensor is taken only once it has a real value in this run', async (t) => {
+test('over Matter, a sensor is registered at once but its value is held back until a real one comes in this run', async (t) => {
   if (!real) {
     t.skip('the Matter server could not be built here');
     return;
   }
-  // On the home network, brought while the door was shut; it is open now.
-  const door = { ...records.sensor, id: 'sens0000000000000044', sub: false, status: { doorcontact_state: false } };
-  const b = await open(door, { 1: true }, { via: 'both', quiet: true });
-  await new Promise((r) => { setTimeout(r, 300); });
-  const places = () => [...(b.platform.matterSide.shown.get(door.id)?.places?.values() ?? [])];
-  assert.ok(places().length, 'the sensor is known to the Matter side');
-  assert.ok(places().every((p) => real.server.getAccessoryState(p.uuid, 'booleanState') === undefined), 'not taken before a value (no "closed")');
-  b.made[0].answer();
-  await waitFor(() => places().some((p) => real.server.getAccessoryState(p.uuid, 'booleanState') !== undefined), 15_000);
-  const [place] = places();
-  assert.equal(real.server.getAccessoryState(place.uuid, 'booleanState').stateValue, false, 'open, as the device says');
+  // On the home network, brought while the door was open; it is shut now.
+  const door = { ...records.sensor, id: 'sens0000000000000044', sub: false, status: { doorcontact_state: true } };
+  const told = [];
+  const { registerPlatformAccessories, updateAccessoryState } = real.matter;
+  real.matter.registerPlatformAccessories = (plugin, platform, list) => { told.push(...list.flatMap((a) => [a.clusters, ...(a.parts ?? []).map((p) => p.clusters)])); return registerPlatformAccessories.call(real.matter, plugin, platform, list); };
+  real.matter.updateAccessoryState = (uuid, cluster, attributes, part) => { told.push({ [cluster]: attributes }); return updateAccessoryState.call(real.matter, uuid, cluster, attributes, part); };
+  try {
+    const b = await open(door, { 1: false }, { via: 'both', quiet: true });
+    await new Promise((r) => { setTimeout(r, 300); });
+    const places = () => [...(b.platform.matterSide.shown.get(door.id)?.places?.values() ?? [])];
+    await waitFor(() => places().length && real.server.getAccessoryState(places()[0].uuid, 'booleanState') !== undefined, 15_000);
+    assert.ok(!told.some((c) => c && 'booleanState' in c && 'stateValue' in (c.booleanState ?? {})), 'registered at once, with no value from when it was brought');
+    b.made[0].answer();
+    await waitFor(() => real.server.getAccessoryState(places()[0].uuid, 'booleanState')?.stateValue === true, 15_000);
+    b.platform.stop();
+  } finally {
+    Object.assign(real.matter, { registerPlatformAccessories, updateAccessoryState });
+  }
+});
+
+test('over Matter, a plug with a temperature sensor answers a command before the sensor has a value', async (t) => {
+  if (!real) {
+    t.skip('the Matter server could not be built here');
+    return;
+  }
+  const fnOf = (type, values = {}) => ({ type, values: JSON.stringify(values) });
+  const plug = {
+    ...records.plug, id: 'plugtemp000000000045', name: 'Kettle',
+    functions: { switch_1: fnOf('Boolean') },
+    statusRange: { switch_1: fnOf('Boolean'), temp_current: fnOf('Integer', { min: 0, max: 1000, scale: 1, unit: '℃' }) },
+    dpMap: { switch_1: { dp: 1, local: true }, temp_current: { dp: 6, local: true } },
+    status: { switch_1: true, temp_current: 250 },
+  };
+  const b = await open(plug, { 1: true }, { via: 'both', quiet: true });
+  await b.command('switch_1', 'onOff', 'off');
+  await waitFor(() => b.made[0].sent.length === 1);
+  assert.deepEqual(b.made[0].sent[0], { 1: false }, 'the command reached the plug');
   b.platform.stop();
 });
