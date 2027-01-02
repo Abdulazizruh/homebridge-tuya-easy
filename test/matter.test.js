@@ -260,6 +260,8 @@ test('a value the Matter server did not take is sent again', async (t) => {
     return;
   }
   const b = await open(records.plug, { 1: false, 9: 0 }, { extra: { via: 'both' }, over: { matterRetryMs: 40 } });
+  // The server has the plug before the test starts (a slow runner can take a moment).
+  await waitFor(() => b.state('switch_1', 'onOff') !== undefined, 15_000);
   const send = real.matter.updateAccessoryState;
   let refused = 0;
   real.matter.updateAccessoryState = (...args) => {
@@ -272,7 +274,7 @@ test('a value the Matter server did not take is sent again', async (t) => {
   t.after(() => { real.matter.updateAccessoryState = send; });
   b.made[0].press({ 1: true });
   await waitFor(() => refused === 1);
-  await waitFor(() => b.state('switch_1', 'onOff').onOff === true);
+  await waitFor(() => b.state('switch_1', 'onOff')?.onOff === true, 15_000);
   b.platform.stop();
 });
 

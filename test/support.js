@@ -109,12 +109,20 @@ export class FakeScanner extends EventEmitter {
 export async function waitFor(check, timeoutMs = 4000, stepMs = 20) {
   const end = Date.now() + timeoutMs;
   for (;;) {
-    const value = await check();
+    // A check that reads something not there yet (the Matter server still registering on a slow
+    // runner) is "not yet", not a failure; its error is shown only if time runs out.
+    let value;
+    let error;
+    try {
+      value = await check();
+    } catch (err) {
+      error = err;
+    }
     if (value) {
       return value;
     }
     if (Date.now() > end) {
-      throw new Error('waitFor: condition not met in time');
+      throw error ?? new Error('waitFor: condition not met in time');
     }
     await new Promise((r) => setTimeout(r, stepMs));
   }
